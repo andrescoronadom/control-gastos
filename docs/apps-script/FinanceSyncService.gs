@@ -2,28 +2,47 @@
  * FinanceSyncService.gs — Servicio de sincronización para la app Control de Gastos
  *
  * INSTRUCCIONES DE INSTALACIÓN EN TU PROYECTO APPS SCRIPT EXISTENTE:
- * 1. Crea un archivo nuevo llamado `FinanceSyncService` en tu proyecto Apps Script
+ * 1. Crea o actualiza un archivo llamado `FinanceSyncService` en tu proyecto Apps Script
  *    y pega este contenido completo.
- * 2. En `Code.gs` dentro de `doPost(e)`, agrega estas 3 rutas JUSTO DESPUÉS de
- *    `const body = JSON.parse(contents);` y ANTES de cualquier validación de PIN admin:
- *      if (body && body.accion === 'listarPedidosFinanzas') {
- *        return jsonResponse_(FinanceSyncService_listOrders_(body.token));
+ * 2. En `Code.gs` dentro de `doPost(e)`, coloca estas 3 rutas ANTES de `if (body.pin !== ADMIN_PIN)`:
+ *      if (accion === 'listarPedidosFinanzas') {
+ *        return jsonResponse(FinanceSyncService_listOrders_(body.token));
  *      }
- *      if (body && body.accion === 'actualizarEstadoPedido') {
- *        return jsonResponse_(FinanceSyncService_updateStatus_(body.token, body.datos));
+ *      if (accion === 'actualizarEstadoPedido') {
+ *        return jsonResponse(FinanceSyncService_updateStatus_(body.token, body.datos));
  *      }
- *      if (body && body.accion === 'registrarPagoPedido') {
- *        return jsonResponse_(FinanceSyncService_recordPayment_(body.token, body.datos));
+ *      if (accion === 'registrarPagoPedido') {
+ *        return jsonResponse(FinanceSyncService_recordPayment_(body.token, body.datos));
  *      }
+ *    (Nota: si tu helper en Code.gs se llama `jsonResponse_` con guion bajo, úsalo con guion bajo).
  * 3. En Apps Script → Configuración del proyecto → Propiedades del script:
  *    agrega la propiedad `FINANCE_API_TOKEN` con una clave secreta larga que tú inventes.
  * 4. Implementa una NUEVA VERSIÓN de tu Web App ("Implementar → Gestionar implementaciones → Editar"):
  *    - Versión: "Nueva versión"
  *    - Ejecutar como: "Yo"
- *    - Quién tiene acceso: "Cualquier usuario" (obligatorio para que funcione CORS desde la web/app)
- *    y pega la URL terminada en `/exec` + tu `FINANCE_API_TOKEN` en la app Control de Gastos
- *    (Gestión → Configuración → Conexión Google Sheets).
+ *    - Quién tiene acceso: "Cualquier usuario"
+ *    y pega la URL terminada en `/exec` + tu `FINANCE_API_TOKEN` en la app Control de Gastos.
  */
+
+function FinanceSyncService_getConfig_() {
+  const cfg = typeof APP_CONFIG !== 'undefined' && APP_CONFIG ? APP_CONFIG : null;
+  const fallbackId =
+    typeof SPREADSHEET_ID !== 'undefined' && SPREADSHEET_ID ? String(SPREADSHEET_ID) : '';
+  return {
+    spreadsheetId: (cfg && cfg.spreadsheetId) || fallbackId,
+    timeZone: (cfg && cfg.timeZone) || Session.getScriptTimeZone() || 'America/Bogota',
+    ordersSheetName: (cfg && cfg.sheets && cfg.sheets.orders) || 'Pedidos',
+    detailsSheetName: (cfg && cfg.sheets && cfg.sheets.orderDetails) || 'Detalle_Pedidos'
+  };
+}
+
+function FinanceSyncService_openSpreadsheet_() {
+  const cfg = FinanceSyncService_getConfig_();
+  if (cfg.spreadsheetId) {
+    return SpreadsheetApp.openById(cfg.spreadsheetId);
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
 
 function FinanceSyncService_assertToken_(providedToken) {
   const expected = PropertiesService.getScriptProperties().getProperty('FINANCE_API_TOKEN');
@@ -35,9 +54,9 @@ function FinanceSyncService_assertToken_(providedToken) {
   }
 }
 
-function FinanceSyncService_toYmd_(value) {
+function FinanceSyncService_toYmd_(value, timeZone) {
   if (value instanceof Date && !isNaN(value.getTime())) {
-    return Utilities.formatDate(value, APP_CONFIG.timeZone, 'yyyy-MM-dd');
+    return Utilities.formatDate(value, timeZone, 'yyyy-MM-dd');
   }
   const text = String(value || '').trim();
   const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -56,9 +75,10 @@ function FinanceSyncService_listOrders_(token) {
   try {
     FinanceSyncService_assertToken_(token);
 
-    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
-    const ordersSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
-    const detailsSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orderDetails);
+    const cfg = FinanceSyncService_getConfig_();
+    const spreadsheet = FinanceSyncService_openSpreadsheet_();
+    const ordersSheet = spreadsheet.getSheetByName(cfg.ordersSheetName);
+    const detailsSheet = spreadsheet.getSheetByName(cfg.detailsSheetName);
     if (!ordersSheet || !detailsSheet) {
       return { ok: false, code: 'NOT_FOUND', message: 'No existen las hojas Pedidos y Detalle_Pedidos.' };
     }
@@ -93,9 +113,9 @@ function FinanceSyncService_listOrders_(token) {
         if (!externalId) return;
 
         const orderedOn =
-          FinanceSyncService_toYmd_(row[1]) ||
-          Utilities.formatDate(new Date(), APP_CONFIG.timeZone, 'yyyy-MM-dd');
-        const deliveryOn = FinanceSyncService_toYmd_(row[4]) || undefined;
+          FinanceSyncService_toYmd_(row[1], cfg.timeZone) ||
+          Utilities.formatDate(new Date(), cfg.timeZone, 'yyyy-MM-dd');
+        const deliveryOn = FinanceSyncService_toYmd_(row[4], cfg.timeZone) || undefined;
         const franjaRaw = String(row[5] || '').trim();
         const deliverySlot = franjaRaw === 'Mañana' || franjaRaw === 'Tarde' ? franjaRaw : undefined;
         const metodoRaw = String(row[10] || '').trim();
@@ -139,8 +159,9 @@ function FinanceSyncService_updateStatus_(token, datos) {
       return { ok: false, code: 'BAD_REQUEST', message: 'Falta orderId o estado.' };
     }
 
-    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
-    const sheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
+    const cfg = FinanceSyncService_getConfig_();
+    const spreadsheet = FinanceSyncService_openSpreadsheet_();
+    const sheet = spreadsheet.getSheetByName(cfg.ordersSheetName);
     if (!sheet) {
       return { ok: false, code: 'NOT_FOUND', message: 'No existe la hoja Pedidos.' };
     }
@@ -175,7 +196,7 @@ function FinanceSyncService_recordPayment_(token, datos) {
       return { ok: false, code: 'BAD_REQUEST', message: 'Datos de pago incompletos.' };
     }
 
-    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
+    const spreadsheet = FinanceSyncService_openSpreadsheet_();
     let sheet = spreadsheet.getSheetByName('Pagos_Pedidos');
     if (!sheet) {
       sheet = spreadsheet.insertSheet('Pagos_Pedidos');
