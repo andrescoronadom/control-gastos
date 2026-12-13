@@ -58,7 +58,9 @@ export class AppsScriptSyncError extends Error {
 export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
   private readonly fetchImpl: typeof fetch;
 
-  constructor(fetchImpl: typeof fetch = fetch) {
+  constructor(
+    fetchImpl: typeof fetch = (...args) => globalThis.fetch(...args),
+  ) {
     this.fetchImpl = fetchImpl;
   }
 
@@ -108,7 +110,9 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
     let response: Response;
     try {
       // text/plain + credentials:'omit' + redirect:'follow' evita bloqueos CORS en Apps Script Web Apps.
-      response = await this.fetchImpl(url, {
+      // Desacoplamos doFetch para que `this` no apunte a la instancia (Illegal invocation en window.fetch).
+      const doFetch = this.fetchImpl;
+      response = await doFetch(url, {
         method: 'POST',
         credentials: 'omit',
         redirect: 'follow',

@@ -116,4 +116,26 @@ describe('AppsScriptOrderSyncAdapter', () => {
       }),
     ).rejects.toThrow('PIN de administrador incorrecto.');
   });
+
+  it('invoca fetch sin vincular this a la instancia del adaptador (evita Illegal invocation)', async () => {
+    const strictWindowFetch = function (
+      this: unknown,
+    ): Promise<Response> {
+      if (this instanceof AppsScriptOrderSyncAdapter) {
+        throw new TypeError(
+          "Failed to execute 'fetch' on 'Window': Illegal invocation",
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ ok: true, orders: [] }), { status: 200 }),
+      );
+    } as typeof fetch;
+
+    const adapter = new AppsScriptOrderSyncAdapter(strictWindowFetch);
+    const result = await adapter.testConnection({
+      webAppUrl: 'https://script.google.com/macros/s/test/exec',
+      apiToken: 'valid-token',
+    });
+    expect(result).toEqual({ count: 0 });
+  });
 });

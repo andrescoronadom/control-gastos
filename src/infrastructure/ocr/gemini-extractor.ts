@@ -117,7 +117,8 @@ export class GeminiVisionExtractor implements IReceiptExtractor {
     this.apiKey = config.apiKey?.trim() || undefined;
     this.proxyUrl = config.proxyUrl?.trim() || undefined;
     this.model = config.model ?? 'gemini-2.5-flash';
-    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.fetchImpl =
+      config.fetchImpl ?? ((...args) => globalThis.fetch(...args));
   }
 
   async extract(
@@ -157,7 +158,8 @@ export class GeminiVisionExtractor implements IReceiptExtractor {
       ? this.proxyUrl
       : `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${encodeURIComponent(this.apiKey ?? '')}`;
 
-    const response = await this.fetchImpl(endpoint, {
+    const doFetch = this.fetchImpl;
+    const response = await doFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(requestBody),
