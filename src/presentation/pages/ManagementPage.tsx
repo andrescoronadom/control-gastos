@@ -51,6 +51,7 @@ import {
   parseBackupJson,
   type BackupPayload,
 } from '../../infrastructure/export/json-backup-service';
+import { validateSupabaseCredentials } from '../../infrastructure/supabase/client';
 import { GroupBudgetBars } from '../components/charts/GroupBudgetBars';
 import { AppShell } from '../components/layout/AppShell';
 import { BudgetFormSheet } from '../components/management/BudgetFormSheet';
@@ -491,8 +492,9 @@ export function ManagementPage() {
     setFeedback(null);
     const url = supabaseUrlInput.trim();
     const key = supabaseKeyInput.trim();
-    if (!url || !key) {
-      setActionError('Ingresa tanto la URL del proyecto como la Anon Key.');
+    const validationError = validateSupabaseCredentials(url, key);
+    if (validationError) {
+      setActionError(validationError);
       return;
     }
     await repos.settings.update({
@@ -1085,6 +1087,21 @@ export function ManagementPage() {
                 grupos, pedidos y presupuestos entre celular y PC usando tu
                 propia cuenta privada.
               </p>
+
+              {cloud.configError ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+                >
+                  <AlertCircle
+                    className="h-4 w-4 shrink-0 mt-0.5 text-[#D97706]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Configuración de Supabase inválida: {cloud.configError}
+                  </span>
+                </div>
+              ) : null}
 
               {cloud.configSource !== 'env' ? (
                 <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">

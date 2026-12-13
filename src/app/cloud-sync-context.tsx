@@ -32,6 +32,7 @@ export type CloudSyncStatus =
 export interface CloudSyncContextValue {
   isConfigured: boolean;
   configSource: SupabaseConfigSource;
+  configError: string | null;
   user: User | null;
   status: CloudSyncStatus;
   lastSyncedAt?: string;
@@ -49,6 +50,7 @@ export interface CloudSyncContextValue {
 const DEFAULT_CONTEXT: CloudSyncContextValue = {
   isConfigured: false,
   configSource: 'none',
+  configError: null,
   user: null,
   status: 'idle',
   lastSyncedAt: undefined,
@@ -79,7 +81,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const { db } = useDatabase();
   const { settings } = useSettings();
 
-  const resolvedConfig = useMemo(
+  const resolution = useMemo(
     () =>
       resolveSupabaseConfig({
         supabaseUrl: settings.supabaseUrl,
@@ -87,6 +89,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       }),
     [settings.supabaseUrl, settings.supabaseAnonKey],
   );
+
+  const resolvedConfig = resolution.config;
+  const configError = resolution.configError;
 
   const client = useMemo(
     () =>
@@ -310,8 +315,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CloudSyncContextValue>(
     () => ({
-      isConfigured: Boolean(resolvedConfig),
+      isConfigured: Boolean(resolvedConfig && client),
       configSource: resolvedConfig?.source ?? 'none',
+      configError,
       user,
       status,
       lastSyncedAt: lastResult?.syncedAt ?? settings.lastCloudSyncAt,
@@ -324,6 +330,8 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     }),
     [
       resolvedConfig,
+      client,
+      configError,
       user,
       status,
       lastResult,
