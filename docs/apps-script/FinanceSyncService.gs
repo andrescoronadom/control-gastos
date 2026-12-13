@@ -4,7 +4,8 @@
  * INSTRUCCIONES DE INSTALACIÓN EN TU PROYECTO APPS SCRIPT EXISTENTE:
  * 1. Crea un archivo nuevo llamado `FinanceSyncService` en tu proyecto Apps Script
  *    y pega este contenido completo.
- * 2. En `Code.gs` dentro de `doPost(e)`, agrega estas 3 rutas antes del fallback:
+ * 2. En `Code.gs` dentro de `doPost(e)`, agrega estas 3 rutas JUSTO DESPUÉS de
+ *    `const body = JSON.parse(contents);` y ANTES de cualquier validación de PIN admin:
  *      if (body && body.accion === 'listarPedidosFinanzas') {
  *        return jsonResponse_(FinanceSyncService_listOrders_(body.token));
  *      }
@@ -15,9 +16,12 @@
  *        return jsonResponse_(FinanceSyncService_recordPayment_(body.token, body.datos));
  *      }
  * 3. En Apps Script → Configuración del proyecto → Propiedades del script:
- *    agrega la propiedad `FINANCE_API_TOKEN` con una clave secreta larga.
- * 4. Implementa una nueva versión de tu Web App ("Implementar → Gestionar implementaciones")
- *    y pega la URL de Web App + tu `FINANCE_API_TOKEN` en la app Control de Gastos
+ *    agrega la propiedad `FINANCE_API_TOKEN` con una clave secreta larga que tú inventes.
+ * 4. Implementa una NUEVA VERSIÓN de tu Web App ("Implementar → Gestionar implementaciones → Editar"):
+ *    - Versión: "Nueva versión"
+ *    - Ejecutar como: "Yo"
+ *    - Quién tiene acceso: "Cualquier usuario" (obligatorio para que funcione CORS desde la web/app)
+ *    y pega la URL terminada en `/exec` + tu `FINANCE_API_TOKEN` en la app Control de Gastos
  *    (Gestión → Configuración → Conexión Google Sheets).
  */
 

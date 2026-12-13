@@ -36,6 +36,7 @@ const sheetOrderSchema = z.object({
 const listOrdersResponseSchema = z.object({
   ok: z.boolean(),
   message: z.string().optional(),
+  error: z.string().optional(),
   code: z.string().optional(),
   orders: z.array(sheetOrderSchema).optional(),
 });
@@ -43,6 +44,7 @@ const listOrdersResponseSchema = z.object({
 const mutationResponseSchema = z.object({
   ok: z.boolean(),
   message: z.string().optional(),
+  error: z.string().optional(),
   code: z.string().optional(),
 });
 
@@ -75,17 +77,52 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
       );
     }
 
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new AppsScriptSyncError(
+        'La URL de Apps Script no es válida. Debe empezar por https://script.google.com/macros/s/.../exec',
+      );
+    }
+
+    if (
+      parsedUrl.hostname === 'docs.google.com' &&
+      parsedUrl.pathname.includes('/spreadsheets')
+    ) {
+      throw new AppsScriptSyncError(
+        'Pegaste el enlace de Google Sheets, no la URL de Apps Script. Usa la URL de implementación Web App (https://script.google.com/macros/s/.../exec).',
+      );
+    }
+
+    if (
+      parsedUrl.pathname.endsWith('/dev') ||
+      (parsedUrl.hostname === 'script.google.com' &&
+        !parsedUrl.pathname.endsWith('/exec'))
+    ) {
+      throw new AppsScriptSyncError(
+        'La URL de Apps Script debe terminar en /exec (usa la URL de implementación Web App publicada, no /dev ni el editor).',
+      );
+    }
+
     let response: Response;
     try {
-      // text/plain evita CORS preflight OPTIONS en Google Apps Script Web Apps.
+      // text/plain + credentials:'omit' + redirect:'follow' evita bloqueos CORS en Apps Script Web Apps.
       response = await this.fetchImpl(url, {
         method: 'POST',
+        credentials: 'omit',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ accion, token, datos }),
       });
     } catch {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new AppsScriptSyncError(
+          'Sin conexión a internet. Tus pedidos locales siguen disponibles.',
+        );
+      }
       throw new AppsScriptSyncError(
-        'Sin conexión con Google Sheets. Tus pedidos locales siguen disponibles.',
+        'No se pudo conectar con Apps Script (bloqueo CORS o permisos). Verifica en Apps Script que "Quién tiene acceso" sea "Cualquier usuario" y que hayas publicado una "Nueva versión".',
       );
     }
 
@@ -120,6 +157,7 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
     const payload = parsed.data as {
       ok: boolean;
       message?: string;
+      error?: string;
       code?: string;
     };
     if (!payload.ok) {
@@ -129,7 +167,9 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
         );
       }
       throw new AppsScriptSyncError(
-        payload.message || 'No se pudo completar la sincronización con Sheets.',
+        payload.message ||
+          payload.error ||
+          'No se pudo completar la sincronización con Sheets.',
       );
     }
 

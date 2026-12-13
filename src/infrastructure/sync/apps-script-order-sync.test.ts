@@ -46,6 +46,8 @@ describe('AppsScriptOrderSyncAdapter', () => {
     expect(calledUrl).toBe('https://script.google.com/macros/s/test/exec');
     expect(String(calledUrl)).not.toContain('secret-token-123');
     expect(init?.method).toBe('POST');
+    expect(init?.credentials).toBe('omit');
+    expect(init?.redirect).toBe('follow');
     expect(init?.headers).toEqual({
       'Content-Type': 'text/plain;charset=utf-8',
     });
@@ -79,5 +81,39 @@ describe('AppsScriptOrderSyncAdapter', () => {
         apiToken: 'wrong-token',
       }),
     ).rejects.toThrow('Token de sincronización inválido');
+  });
+
+  it('rechaza enlaces de Sheets o /dev y muestra el campo error devuelto por Apps Script', async () => {
+    const mockFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'PIN de administrador incorrecto.',
+        }),
+        { status: 200 },
+      ),
+    );
+    const adapter = new AppsScriptOrderSyncAdapter(mockFetch);
+
+    await expect(
+      adapter.fetchOrders({
+        webAppUrl: 'https://docs.google.com/spreadsheets/d/123/edit',
+        apiToken: 'token',
+      }),
+    ).rejects.toThrow(/enlace de Google Sheets/i);
+
+    await expect(
+      adapter.fetchOrders({
+        webAppUrl: 'https://script.google.com/macros/s/test/dev',
+        apiToken: 'token',
+      }),
+    ).rejects.toThrow(/terminar en \/exec/i);
+
+    await expect(
+      adapter.fetchOrders({
+        webAppUrl: 'https://script.google.com/macros/s/test/exec',
+        apiToken: 'token',
+      }),
+    ).rejects.toThrow('PIN de administrador incorrecto.');
   });
 });
