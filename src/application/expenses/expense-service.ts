@@ -82,6 +82,48 @@ function assertNotFutureDate(occurredOn: string, today: string): void {
   }
 }
 
+async function buildAndValidateAllocations(
+  repos: ExpenseServiceRepos,
+  expenseId: string,
+  data: ReturnType<typeof parseExpenseInput>,
+): Promise<ExpenseAllocation[]> {
+  const sourceLines =
+    data.allocations && data.allocations.length > 0
+      ? data.allocations
+      : [
+          {
+            groupId: data.groupId,
+            categoryId: data.categoryId,
+            orderId: data.orderId,
+            amountMinor: data.amountMinor,
+            memo: undefined,
+          },
+        ];
+
+  const allocations: ExpenseAllocation[] = [];
+  for (const line of sourceLines) {
+    await assertValidReferences(repos, line.groupId, line.categoryId);
+    allocations.push({
+      id: createId(),
+      expenseId,
+      groupId: line.groupId,
+      categoryId: line.categoryId,
+      orderId: line.orderId ?? data.orderId,
+      amountMinor: line.amountMinor,
+      memo: line.memo,
+    });
+  }
+
+  const validation = validateAllocations(data.amountMinor, allocations);
+  if (!validation.ok) {
+    throw new DomainValidationError(validation.errors[0], {
+      allocations: validation.errors[0],
+    });
+  }
+
+  return allocations;
+}
+
 export async function createExpense(
   repos: ExpenseServiceRepos,
   input: ExpenseInput,
@@ -90,7 +132,9 @@ export async function createExpense(
   const data = parseExpenseInput(input);
   const today = options.today ?? todayYmd();
   assertNotFutureDate(data.occurredOn, today);
-  await assertValidReferences(repos, data.groupId, data.categoryId);
+
+  const expenseId = createId();
+  const allocations = await buildAndValidateAllocations(repos, expenseId, data);
 
   if (!options.allowDuplicate) {
     const windowStart = addDaysYmd(data.occurredOn, -1);
@@ -110,19 +154,6 @@ export async function createExpense(
   }
 
   const settings = await repos.settings.get();
-  const expenseId = createId();
-  const allocation: ExpenseAllocation = {
-    id: createId(),
-    expenseId,
-    groupId: data.groupId,
-    categoryId: data.categoryId,
-    amountMinor: data.amountMinor,
-  };
-
-  const validation = validateAllocations(data.amountMinor, [allocation]);
-  if (!validation.ok) {
-    throw new DomainValidationError(validation.errors[0]);
-  }
 
   const nowIso = new Date().toISOString();
   const receiptRecord: ReceiptAttachment | undefined = options.receipt
@@ -153,7 +184,7 @@ export async function createExpense(
     receiptId: receiptRecord?.id,
     items: options.items && options.items.length > 0 ? options.items : undefined,
     tags: [],
-    allocations: [allocation],
+    allocations,
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -180,7 +211,8 @@ export async function updateExpense(
   const data = parseExpenseInput(input);
   const today = options.today ?? todayYmd();
   assertNotFutureDate(data.occurredOn, today);
-  await assertValidReferences(repos, data.groupId, data.categoryId);
+
+  const allocations = await buildAndValidateAllocations(repos, existing.id, data);
 
   if (!options.allowDuplicate) {
     const windowStart = addDaysYmd(data.occurredOn, -1);
@@ -201,19 +233,6 @@ export async function updateExpense(
     }
   }
 
-  const allocation: ExpenseAllocation = {
-    id: createId(),
-    expenseId: existing.id,
-    groupId: data.groupId,
-    categoryId: data.categoryId,
-    amountMinor: data.amountMinor,
-  };
-
-  const validation = validateAllocations(data.amountMinor, [allocation]);
-  if (!validation.ok) {
-    throw new DomainValidationError(validation.errors[0]);
-  }
-
   const updated: Expense = {
     ...existing,
     totalAmountMinor: data.amountMinor,
@@ -222,7 +241,7 @@ export async function updateExpense(
     merchant: data.merchant,
     note: data.note,
     paymentMethod: data.paymentMethod,
-    allocations: [allocation],
+    allocations,
     updatedAt: new Date().toISOString(),
   };
 

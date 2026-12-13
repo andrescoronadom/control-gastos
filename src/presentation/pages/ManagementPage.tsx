@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
   Eye,
   EyeOff,
   Plus,
+  Repeat,
   RotateCcw,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { DomainValidationError } from '../../application/errors';
 import { restoreCategory } from '../../application/management/category-service';
@@ -16,32 +19,67 @@ import {
   restoreGroup,
   setDefaultGroup,
 } from '../../application/management/group-service';
+import { confirmRecurringExpense } from '../../application/management/recurring-service';
 import { useDatabase } from '../../app/database-context';
+import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
 import type { CategoryScope, GroupKind } from '../../domain/models/common';
 import type { ExpenseGroup } from '../../domain/models/group';
-import type { AppSettings } from '../../domain/models/settings';
+import type { OrderPayment } from '../../domain/models/order';
+import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
+import { formatMoney } from '../../domain/services/money';
+import { resolvePeriodRange, todayYmd } from '../../domain/services/period';
+import { computePnlReport } from '../../domain/services/pnl-calculator';
+import {
+  isRecurringDue,
+  RECURRING_FREQUENCY_LABELS,
+} from '../../domain/services/recurring-schedule';
+import {
+  buildExpensesCsv,
+  buildOrderPaymentsCsv,
+  buildOrdersCsv,
+  buildPnlSummaryCsv,
+  downloadTextFile,
+} from '../../infrastructure/export/csv-exporter';
+import {
+  exportJsonBackup,
+  importJsonBackup,
+  parseBackupJson,
+  type BackupPayload,
+} from '../../infrastructure/export/json-backup-service';
+import { GroupBudgetBars } from '../components/charts/GroupBudgetBars';
 import { AppShell } from '../components/layout/AppShell';
+import { BudgetFormSheet } from '../components/management/BudgetFormSheet';
 import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { GroupFormSheet } from '../components/management/GroupFormSheet';
+import { RecurringFormSheet } from '../components/management/RecurringFormSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { getIcon } from '../components/ui/icon-registry';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
+import { useBudgets } from '../hooks/useBudgets';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
 import { useReceiptsStorageStats } from '../hooks/useReceipt';
+import { useRecurringTemplates } from '../hooks/useRecurringTemplates';
 import { useSettings } from '../hooks/useSettings';
 
-type ManagementTab = 'groups' | 'categories' | 'budgets' | 'config';
+type ManagementTab =
+  | 'groups'
+  | 'categories'
+  | 'budgets'
+  | 'recurring'
+  | 'config';
 type ScopeFilter = 'all' | CategoryScope;
 
 const TABS: { id: ManagementTab; label: string }[] = [
   { id: 'groups', label: 'Grupos' },
   { id: 'categories', label: 'Categorías' },
   { id: 'budgets', label: 'Presupuestos' },
+  { id: 'recurring', label: 'Recurrentes' },
   { id: 'config', label: 'Configuración' },
 ];
 
@@ -74,14 +112,24 @@ const OCR_OPTIONS: Array<{
 ];
 
 export function ManagementPage() {
-  const { repos } = useDatabase();
-  const { activeGroups, archivedGroups, isLoading: loadingGroups } = useGroups();
+  const { db, repos, services } = useDatabase();
   const {
+    allGroups,
+    activeGroups,
+    archivedGroups,
+    isLoading: loadingGroups,
+  } = useGroups();
+  const {
+    allCategories,
     activeCategories,
     archivedCategories,
     isLoading: loadingCategories,
   } = useCategories();
   const { settings } = useSettings();
+  const { evaluations: budgetEvaluations, isLoading: loadingBudgets } =
+    useBudgets();
+  const { templates: recurringTemplates, isLoading: loadingRecurring } =
+    useRecurringTemplates();
   const receiptStats = useReceiptsStorageStats();
 
   const [activeTab, setActiveTab] = useState<ManagementTab>('groups');
@@ -95,6 +143,27 @@ export function ManagementPage() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [showArchivedCategories, setShowArchivedCategories] = useState(false);
 
+  const [budgetSheetOpen, setBudgetSheetOpen] = useState(false);
+  const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
+
+  const [recurringSheetOpen, setRecurringSheetOpen] = useState(false);
+  const [editingRecurring, setEditingRecurring] =
+    useState<RecurringTemplate | null>(null);
+  const [confirmingRecurringId, setConfirmingRecurringId] = useState<
+    string | null
+  >(null);
+
+  // Estado de exportación y respaldo JSON
+  const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [pendingRestoreRaw, setPendingRestoreRaw] = useState<string | null>(
+    null,
+  );
+  const [pendingRestorePreview, setPendingRestorePreview] =
+    useState<BackupPayload | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
+
   // Estado de configuración OCR
   const [ocrProvider, setOcrProvider] = useState<AppSettings['ocrProvider']>(
     settings.ocrProvider,
@@ -105,6 +174,19 @@ export function ManagementPage() {
   );
   const [showApiKey, setShowApiKey] = useState(false);
 
+  // Estado de conexión Google Sheets
+  const [sheetsWebAppUrl, setSheetsWebAppUrl] = useState(
+    settings.sheetsWebAppUrl ?? '',
+  );
+  const [sheetsApiToken, setSheetsApiToken] = useState(
+    settings.sheetsApiToken ?? '',
+  );
+  const [sheetsWriteBackEnabled, setSheetsWriteBackEnabled] = useState(
+    settings.sheetsWriteBackEnabled,
+  );
+  const [showSheetsToken, setShowSheetsToken] = useState(false);
+  const [testingSheets, setTestingSheets] = useState(false);
+
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -112,7 +194,17 @@ export function ManagementPage() {
     setOcrProvider(settings.ocrProvider);
     setGeminiApiKey(settings.geminiApiKey ?? '');
     setGeminiProxyUrl(settings.geminiProxyUrl ?? '');
-  }, [settings.ocrProvider, settings.geminiApiKey, settings.geminiProxyUrl]);
+    setSheetsWebAppUrl(settings.sheetsWebAppUrl ?? '');
+    setSheetsApiToken(settings.sheetsApiToken ?? '');
+    setSheetsWriteBackEnabled(settings.sheetsWriteBackEnabled);
+  }, [
+    settings.ocrProvider,
+    settings.geminiApiKey,
+    settings.geminiProxyUrl,
+    settings.sheetsWebAppUrl,
+    settings.sheetsApiToken,
+    settings.sheetsWriteBackEnabled,
+  ]);
 
   function notifySuccess(message: string) {
     setActionError(null);
@@ -175,6 +267,202 @@ export function ManagementPage() {
       notifySuccess('API Key eliminada del dispositivo');
     } catch (error) {
       handleActionError(error);
+    }
+  }
+
+  async function handleSaveSheetsConfig() {
+    try {
+      await repos.settings.update({
+        sheetsWebAppUrl: sheetsWebAppUrl.trim() || undefined,
+        sheetsApiToken: sheetsApiToken.trim() || undefined,
+        sheetsWriteBackEnabled,
+      });
+      notifySuccess('Conexión con Google Sheets guardada');
+    } catch (error) {
+      handleActionError(error);
+    }
+  }
+
+  async function handleTestSheetsConnection() {
+    setTestingSheets(true);
+    setFeedback(null);
+    setActionError(null);
+    try {
+      const res = await services.orderSync.testConnection({
+        webAppUrl: sheetsWebAppUrl,
+        apiToken: sheetsApiToken,
+      });
+      notifySuccess(
+        `Conexión exitosa con Google Sheets (${res.count} pedidos encontrados).`,
+      );
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos conectar con Google Sheets.',
+      );
+    } finally {
+      setTestingSheets(false);
+    }
+  }
+
+  async function handleConfirmRecurringNow(tpl: RecurringTemplate) {
+    setConfirmingRecurringId(tpl.id);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      await confirmRecurringExpense(repos, tpl.id);
+      setFeedback(`"${tpl.title}" registrado y próxima fecha actualizada.`);
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo confirmar el gasto recurrente.',
+      );
+    } finally {
+      setConfirmingRecurringId(null);
+    }
+  }
+
+  async function handleExportCsv(
+    kind: 'expenses' | 'orders' | 'payments' | 'pnl',
+  ) {
+    setExportBusy(true);
+    setActionError(null);
+    try {
+      const today = todayYmd();
+      const groupsById = new Map(allGroups.map((g) => [g.id, g]));
+      const categoriesById = new Map(allCategories.map((c) => [c.id, c]));
+
+      if (kind === 'expenses') {
+        const expenses = await db.expenses.toArray();
+        const csv = buildExpensesCsv(expenses, groupsById, categoriesById);
+        downloadTextFile(`movimientos-${today}.csv`, csv);
+        setFeedback('Movimientos exportados a CSV.');
+      } else if (kind === 'orders') {
+        const [orders, payments] = await Promise.all([
+          db.orders.toArray(),
+          db.orderPayments.toArray(),
+        ]);
+        const paymentsByOrder = new Map<string, OrderPayment[]>();
+        for (const p of payments) {
+          const list = paymentsByOrder.get(p.orderId);
+          if (list) list.push(p);
+          else paymentsByOrder.set(p.orderId, [p]);
+        }
+        const csv = buildOrdersCsv(orders, paymentsByOrder, groupsById);
+        downloadTextFile(`pedidos-${today}.csv`, csv);
+        setFeedback('Pedidos exportados a CSV.');
+      } else if (kind === 'payments') {
+        const [orders, payments] = await Promise.all([
+          db.orders.toArray(),
+          db.orderPayments.toArray(),
+        ]);
+        const ordersById = new Map(orders.map((o) => [o.id, o]));
+        const csv = buildOrderPaymentsCsv(payments, ordersById);
+        downloadTextFile(`pagos-pedidos-${today}.csv`, csv);
+        setFeedback('Pagos de pedidos exportados a CSV.');
+      } else {
+        const range = resolvePeriodRange('month', today);
+        const [orders, payments, expenses, allocations] = await Promise.all([
+          db.orders.toArray(),
+          db.orderPayments.toArray(),
+          db.expenses.toArray(),
+          db.allocations.toArray(),
+        ]);
+        const businessGroupIds = allGroups
+          .filter((g) => g.groupKind === 'business')
+          .map((g) => g.id);
+        const report = computePnlReport({
+          orders,
+          payments,
+          expenses,
+          allocations,
+          categories: allCategories,
+          includedGroupIds: businessGroupIds,
+          start: range.start,
+          end: range.end,
+        });
+        const csv = buildPnlSummaryCsv(report, settings.baseCurrency);
+        downloadTextFile(`resumen-ganancias-perdidas-${today}.csv`, csv);
+        setFeedback('Resumen P&L del mes exportado a CSV.');
+      }
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos generar el archivo CSV.',
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  async function handleExportJsonBackup() {
+    setExportBusy(true);
+    setActionError(null);
+    try {
+      const payload = await exportJsonBackup(db, {
+        includeReceipts: includeReceiptsInBackup,
+      });
+      const today = todayYmd();
+      downloadTextFile(
+        `respaldo-control-gastos-${today}.json`,
+        JSON.stringify(payload, null, 2),
+        'application/json;charset=utf-8;',
+      );
+      setFeedback('Respaldo JSON completo descargado.');
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos generar el respaldo JSON.',
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  async function handleSelectRestoreFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const raw = await file.text();
+      const preview = parseBackupJson(raw);
+      setPendingRestoreRaw(raw);
+      setPendingRestorePreview(preview);
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'El archivo seleccionado no es un respaldo válido.',
+      );
+    }
+  }
+
+  async function handleConfirmRestore() {
+    if (!pendingRestoreRaw) return;
+    setRestoreBusy(true);
+    setActionError(null);
+    try {
+      const summary = await importJsonBackup(db, pendingRestoreRaw);
+      setPendingRestoreRaw(null);
+      setPendingRestorePreview(null);
+      setFeedback(
+        `Respaldo restaurado: ${summary.expenses} gastos, ${summary.orders} pedidos y ${summary.groups} grupos.`,
+      );
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos restaurar el archivo JSON.',
+      );
+    } finally {
+      setRestoreBusy(false);
     }
   }
 
@@ -492,15 +780,163 @@ export function ManagementPage() {
 
         {/* Pestaña Presupuestos */}
         {activeTab === 'budgets' && (
-          <Card className="space-y-2">
-            <h3 className="text-sm font-semibold text-[#0F172A]">
-              Presupuestos y alertas de umbral (Fase 5)
-            </h3>
-            <p className="text-xs text-[#64748B]">
-              Semáforos de consumo: verde (&lt; 75%), ámbar (75%–99%) y rojo
-              (≥ 100%).
-            </p>
-          </Card>
+          <div className="space-y-4">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => {
+                setEditingBudget(null);
+                setBudgetSheetOpen(true);
+              }}
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              <span>Nuevo presupuesto</span>
+            </Button>
+
+            <Card className="space-y-1.5 p-3.5">
+              <p className="text-xs text-[#64748B]">
+                Semáforos de consumo: verde (&lt; umbral), ámbar (umbral–99%) y
+                rojo (≥ 100%). Toca cualquier presupuesto para editarlo o
+                eliminarlo.
+              </p>
+            </Card>
+
+            {loadingBudgets ? (
+              <Card className="py-6 text-center text-sm text-[#64748B]">
+                Cargando presupuestos…
+              </Card>
+            ) : budgetEvaluations.length === 0 ? (
+              <Card className="py-8 text-center space-y-2">
+                <p className="text-sm font-medium text-[#0F172A]">
+                  Aún no has definido presupuestos
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  Crea topes por grupo (ej. Emprendimiento o Navidad) o por
+                  categoría (ej. Restaurantes) para recibir alertas visuales.
+                </p>
+              </Card>
+            ) : (
+              <Card className="p-3.5">
+                <GroupBudgetBars
+                  evaluations={budgetEvaluations}
+                  groupsById={
+                    new Map(activeGroups.map((g) => [g.id, g]))
+                  }
+                  categoriesById={
+                    new Map(activeCategories.map((c) => [c.id, c]))
+                  }
+                  currency={settings.baseCurrency}
+                  onSelectBudget={(ev) => {
+                    setEditingBudget(ev.budget);
+                    setBudgetSheetOpen(true);
+                  }}
+                />
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* Pestaña Recurrentes */}
+        {activeTab === 'recurring' && (
+          <div className="space-y-4">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => {
+                setEditingRecurring(null);
+                setRecurringSheetOpen(true);
+              }}
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              <span>Nuevo gasto recurrente</span>
+            </Button>
+
+            {loadingRecurring ? (
+              <Card className="py-6 text-center text-sm text-[#64748B]">
+                Cargando plantillas…
+              </Card>
+            ) : recurringTemplates.length === 0 ? (
+              <Card className="py-8 text-center space-y-2">
+                <Repeat
+                  className="h-7 w-7 mx-auto text-[#64748B]"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-medium text-[#0F172A]">
+                  Sin gastos fijos programados
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  Crea plantillas para arriendo, internet o suscripciones y
+                  confírmalas en un toque.
+                </p>
+              </Card>
+            ) : (
+              <div className="space-y-2.5">
+                {recurringTemplates.map((tpl) => {
+                  const due = isRecurringDue(tpl);
+                  const groupName =
+                    allGroups.find((g) => g.id === tpl.groupId)?.name ?? 'Grupo';
+                  const catName =
+                    allCategories.find((c) => c.id === tpl.categoryId)?.name ??
+                    'Categoría';
+
+                  return (
+                    <Card key={tpl.id} className="space-y-3 p-3.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRecurring(tpl);
+                          setRecurringSheetOpen(true);
+                        }}
+                        className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h4 className="text-sm font-semibold text-[#0F172A] truncate">
+                              {tpl.title}
+                            </h4>
+                            {!tpl.isActive ? (
+                              <StatusBadge tone="neutral" label="Pausado" />
+                            ) : due ? (
+                              <StatusBadge tone="warning" label="Por confirmar" />
+                            ) : (
+                              <StatusBadge tone="info" label="Programado" />
+                            )}
+                          </div>
+                          <p className="text-xs text-[#64748B] mt-0.5">
+                            {tpl.merchant} · {groupName} / {catName}
+                          </p>
+                          <p className="text-xs text-[#64748B] font-mono-tabular">
+                            {RECURRING_FREQUENCY_LABELS[tpl.frequency]} · Próximo:{' '}
+                            {tpl.nextDueOn}
+                          </p>
+                        </div>
+                        <span className="text-sm font-bold font-mono-tabular text-[#0F172A] shrink-0">
+                          {formatMoney(tpl.amountMinor, tpl.currency)}
+                        </span>
+                      </button>
+
+                      {tpl.isActive ? (
+                        <div className="pt-2 border-t border-slate-100 flex justify-end">
+                          <Button
+                            variant="secondary"
+                            size="md"
+                            disabled={confirmingRecurringId === tpl.id}
+                            onClick={() => void handleConfirmRecurringNow(tpl)}
+                          >
+                            {confirmingRecurringId === tpl.id
+                              ? 'Registrando…'
+                              : 'Registrar ahora'}
+                          </Button>
+                        </div>
+                      ) : null}
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Pestaña Configuración */}
@@ -619,15 +1055,211 @@ export function ManagementPage() {
               </div>
             </Card>
 
-            <Card className="space-y-2">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
-                Conexión Google Sheets (Pedidos Web — Fase 4)
-              </h3>
+            <Card className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  Conexión Google Sheets (Pedidos Web)
+                </h3>
+                {settings.lastOrdersSyncAt ? (
+                  <StatusBadge tone="success" label="Conectado" />
+                ) : (
+                  <StatusBadge tone="neutral" label="Opcional" />
+                )}
+              </div>
+
+              <TextField
+                label="URL de implementación Web App (Apps Script)"
+                placeholder="https://script.google.com/macros/s/.../exec"
+                value={sheetsWebAppUrl}
+                onChange={(e) => setSheetsWebAppUrl(e.target.value)}
+              />
+
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <TextField
+                    label="Token secreto (FINANCE_API_TOKEN)"
+                    type={showSheetsToken ? 'text' : 'password'}
+                    placeholder="Tu token configurado en Apps Script"
+                    value={sheetsApiToken}
+                    onChange={(e) => setSheetsApiToken(e.target.value)}
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  aria-label={
+                    showSheetsToken ? 'Ocultar token' : 'Mostrar token'
+                  }
+                  onClick={() => setShowSheetsToken((v) => !v)}
+                >
+                  {showSheetsToken ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </Button>
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 text-xs text-[#475569] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sheetsWriteBackEnabled}
+                  onChange={(e) => setSheetsWriteBackEnabled(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <strong>Sincronizar estados y pagos hacia el Sheet:</strong>{' '}
+                  actualiza la columna Estado de Pedidos (ej. &quot;Cancelado&quot;
+                  para liberar cupos web) y registra abonos en Pagos_Pedidos.
+                </span>
+              </label>
+
+              {settings.lastOrdersSyncAt ? (
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  Última sincronización:{' '}
+                  {new Intl.DateTimeFormat('es-CO', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(settings.lastOrdersSyncAt))}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => void handleSaveSheetsConfig()}
+                >
+                  Guardar conexión
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={testingSheets}
+                  onClick={() => void handleTestSheetsConnection()}
+                >
+                  {testingSheets ? 'Probando...' : 'Probar conexión'}
+                </Button>
+              </div>
+            </Card>
+
+            {/* Exportación CSV (Excel) (RF-10) */}
+            <Card className="space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  Exportar a CSV (Excel)
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  Archivos UTF-8 listos para abrir en Excel o Google Sheets sin
+                  dañar tildes ni decimales.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={exportBusy}
+                  onClick={() => void handleExportCsv('expenses')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Movimientos CSV</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={exportBusy}
+                  onClick={() => void handleExportCsv('orders')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Pedidos CSV</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={exportBusy}
+                  onClick={() => void handleExportCsv('payments')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Pagos de pedidos CSV</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={exportBusy}
+                  onClick={() => void handleExportCsv('pnl')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Resumen P&amp;L del mes</span>
+                </Button>
+              </div>
+            </Card>
+
+            {/* Respaldo y Restauración JSON completo (RF-10) */}
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  Respaldo y Restauración JSON
+                </h3>
+                <StatusBadge tone="success" label="Portabilidad local" />
+              </div>
               <p className="text-xs text-[#64748B]">
-                En Fase 4 se habilitará la configuración de URL de Apps Script y
-                token secreto para sincronizar las hojas Pedidos y
-                Detalle_Pedidos.
+                Guarda una copia completa de gastos, pedidos, abonos, grupos,
+                presupuestos y plantillas para cambiar de dispositivo sin
+                perder datos.
               </p>
+
+              <label className="flex items-center gap-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 text-xs text-[#334155] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeReceiptsInBackup}
+                  onChange={(e) => setIncludeReceiptsInBackup(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#0E6F55]"
+                />
+                <span>
+                  Incluir fotos de facturas comprimidas ({receiptStats.totalKb}{' '}
+                  KB)
+                </span>
+              </label>
+
+              {settings.lastBackupAt ? (
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  Último respaldo:{' '}
+                  {new Intl.DateTimeFormat('es-CO', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(settings.lastBackupAt))}
+                </p>
+              ) : null}
+
+              <input
+                ref={backupFileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => void handleSelectRestoreFile(e)}
+              />
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={exportBusy}
+                  onClick={() => void handleExportJsonBackup()}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Exportar respaldo JSON</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={restoreBusy}
+                  onClick={() => backupFileInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  <span>Importar respaldo JSON</span>
+                </Button>
+              </div>
             </Card>
           </div>
         )}
@@ -645,6 +1277,43 @@ export function ManagementPage() {
         category={editingCategory}
         onClose={() => setCategorySheetOpen(false)}
         onSaved={notifySuccess}
+      />
+
+      <BudgetFormSheet
+        open={budgetSheetOpen}
+        budget={editingBudget}
+        groups={activeGroups}
+        categories={activeCategories}
+        currency={settings.baseCurrency}
+        onClose={() => setBudgetSheetOpen(false)}
+        onSaved={notifySuccess}
+      />
+
+      <RecurringFormSheet
+        open={recurringSheetOpen}
+        template={editingRecurring}
+        groups={activeGroups}
+        categories={activeCategories}
+        currency={settings.baseCurrency}
+        onClose={() => setRecurringSheetOpen(false)}
+        onSaved={notifySuccess}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingRestorePreview)}
+        title="Restaurar respaldo JSON"
+        description={
+          pendingRestorePreview
+            ? `Esta acción reemplazará todos los datos locales actuales con el respaldo (${pendingRestorePreview.expenses.length} gastos, ${pendingRestorePreview.orders.length} pedidos, ${pendingRestorePreview.groups.length} grupos y ${pendingRestorePreview.receipts.length} fotos).`
+            : ''
+        }
+        confirmLabel="Sí, reemplazar datos"
+        busy={restoreBusy}
+        onConfirm={() => void handleConfirmRestore()}
+        onCancel={() => {
+          setPendingRestoreRaw(null);
+          setPendingRestorePreview(null);
+        }}
       />
     </AppShell>
   );

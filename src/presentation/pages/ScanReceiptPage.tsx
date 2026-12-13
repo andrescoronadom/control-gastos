@@ -26,6 +26,13 @@ import type {
 import type { CompressedImage } from '../../domain/ports/media';
 import { formatMoney, parseMoneyInput } from '../../domain/services/money';
 import { todayYmd } from '../../domain/services/period';
+import { validateAllocations } from '../../domain/services/split-validator';
+import {
+  parseSplitRows,
+  seedSplitRows,
+  SplitEditor,
+  type SplitDraftRow,
+} from '../components/expenses/SplitEditor';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
@@ -35,6 +42,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
+import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS } from '../labels';
 import { useFilterStore } from '../state/filter-store';
@@ -68,6 +76,7 @@ export function ScanReceiptPage() {
   const { settings } = useSettings();
   const { activeGroups } = useGroups();
   const { activeCategories } = useCategories();
+  const { orders } = useOrders();
   const { groupId: filterGroupId, buildQueryString } = useFilterStore();
 
   const today = useMemo(() => todayYmd(), []);
@@ -94,6 +103,9 @@ export function ScanReceiptPage() {
   const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [note, setNote] = useState('');
+  const [linkedOrderId, setLinkedOrderId] = useState('');
+  const [splitMode, setSplitMode] = useState(false);
+  const [splitRows, setSplitRows] = useState<SplitDraftRow[]>([]);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -283,6 +295,7 @@ export function ScanReceiptPage() {
           : 'manual';
 
     try {
+      const parsedSplitRows = parseSplitRows(splitRows, settings.baseCurrency);
       const created = await createExpense(
         repos,
         {
@@ -291,9 +304,18 @@ export function ScanReceiptPage() {
           merchant,
           note,
           paymentMethod,
-          groupId,
-          categoryId,
+          groupId: splitMode ? (parsedSplitRows[0]?.groupId ?? groupId) : groupId,
+          categoryId: splitMode
+            ? (parsedSplitRows[0]?.categoryId ?? categoryId)
+            : categoryId,
+          orderId: linkedOrderId || undefined,
           taxAmountMinor: parsedTaxMinor,
+          allocations: splitMode
+            ? parsedSplitRows.map((line) => ({
+                ...line,
+                orderId: linkedOrderId || undefined,
+              }))
+            : undefined,
         },
         {
           allowDuplicate,
@@ -335,6 +357,8 @@ export function ScanReceiptPage() {
     setItems([]);
     setCategoryId('');
     setNote('');
+    setSplitMode(false);
+    setSplitRows([]);
     setFieldErrors({});
     setFormError(null);
     setDuplicateMatches(null);
@@ -737,118 +761,166 @@ export function ScanReceiptPage() {
               </Card>
             ) : null}
 
-            <Card className="space-y-2">
-              <span className="block text-xs font-medium text-[#475569]">
-                Grupo
-              </span>
-              <div
-                role="radiogroup"
-                aria-label="Grupo de gasto"
-                className="flex flex-wrap gap-2"
-              >
-                {activeGroups.map((group) => {
-                  const Icon = getIcon(group.icon);
-                  const selected = groupId === group.id;
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => {
-                        setGroupId(group.id);
-                        const currentCat = activeCategories.find(
-                          (c) => c.id === categoryId,
-                        );
-                        if (
-                          currentCat &&
-                          !isCategoryCompatible(currentCat, group)
-                        ) {
-                          setCategoryId('');
-                        }
-                      }}
-                      style={selected ? { borderColor: group.color } : undefined}
-                      className={[
-                        'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
-                        selected
-                          ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
-                      ].join(' ')}
-                    >
-                      <Icon
-                        className="h-4 w-4 shrink-0"
-                        style={{ color: group.color }}
-                        aria-hidden="true"
-                      />
-                      <span>{group.name}</span>
-                      {selected ? (
-                        <Check
-                          className="h-3.5 w-3.5 text-[#0E6F55]"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-              {fieldErrors.groupId ? (
-                <p role="alert" className="text-xs text-[#DC2626] font-medium">
-                  {fieldErrors.groupId}
-                </p>
-              ) : null}
+            <Card className="p-3.5">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <span className="text-sm font-medium text-[#0F172A] block">
+                    Dividir factura entre varios grupos/categorías
+                  </span>
+                  <span className="text-xs text-[#64748B]">
+                    Reparte un comprobante mixto conservando esta misma foto.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={splitMode}
+                  onChange={(e) => {
+                    const enabled = e.target.checked;
+                    setSplitMode(enabled);
+                    if (enabled && splitRows.length < 2) {
+                      setSplitRows(
+                        seedSplitRows({
+                          totalAmountMinor: parsedAmountMinor,
+                          currency: settings.baseCurrency,
+                          currentGroupId: groupId,
+                          currentCategoryId: categoryId,
+                          groups: activeGroups,
+                          categories: activeCategories,
+                        }),
+                      );
+                    }
+                  }}
+                  className="h-5 w-5 rounded accent-[#0E6F55] shrink-0"
+                />
+              </label>
             </Card>
 
-            <Card className="space-y-2">
-              <span className="block text-xs font-medium text-[#475569]">
-                Categoría
-              </span>
-              <div
-                role="radiogroup"
-                aria-label="Categoría del gasto"
-                className="grid grid-cols-2 gap-2"
-              >
-                {compatibleCategories.map((cat) => {
-                  const Icon = getIcon(cat.icon);
-                  const selected = categoryId === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setCategoryId(cat.id)}
-                      style={selected ? { borderColor: cat.color } : undefined}
-                      className={[
-                        'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
-                        selected
-                          ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
-                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
-                      ].join(' ')}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Icon
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: cat.color }}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{cat.name}</span>
-                      </span>
-                      {selected ? (
-                        <Check
-                          className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-              {fieldErrors.categoryId ? (
-                <p role="alert" className="text-xs text-[#DC2626] font-medium">
-                  {fieldErrors.categoryId}
-                </p>
-              ) : null}
-            </Card>
+            {splitMode ? (
+              <SplitEditor
+                totalAmountMinor={parsedAmountMinor}
+                currency={settings.baseCurrency}
+                groups={activeGroups}
+                categories={activeCategories}
+                rows={splitRows}
+                onChange={setSplitRows}
+                error={fieldErrors.allocations}
+              />
+            ) : (
+              <>
+                <Card className="space-y-2">
+                  <span className="block text-xs font-medium text-[#475569]">
+                    Grupo
+                  </span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Grupo de gasto"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {activeGroups.map((group) => {
+                      const Icon = getIcon(group.icon);
+                      const selected = groupId === group.id;
+                      return (
+                        <button
+                          key={group.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            setGroupId(group.id);
+                            const currentCat = activeCategories.find(
+                              (c) => c.id === categoryId,
+                            );
+                            if (
+                              currentCat &&
+                              !isCategoryCompatible(currentCat, group)
+                            ) {
+                              setCategoryId('');
+                            }
+                          }}
+                          style={selected ? { borderColor: group.color } : undefined}
+                          className={[
+                            'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                            selected
+                              ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
+                              : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                          ].join(' ')}
+                        >
+                          <Icon
+                            className="h-4 w-4 shrink-0"
+                            style={{ color: group.color }}
+                            aria-hidden="true"
+                          />
+                          <span>{group.name}</span>
+                          {selected ? (
+                            <Check
+                              className="h-3.5 w-3.5 text-[#0E6F55]"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.groupId ? (
+                    <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                      {fieldErrors.groupId}
+                    </p>
+                  ) : null}
+                </Card>
+
+                <Card className="space-y-2">
+                  <span className="block text-xs font-medium text-[#475569]">
+                    Categoría
+                  </span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Categoría del gasto"
+                    className="grid grid-cols-2 gap-2"
+                  >
+                    {compatibleCategories.map((cat) => {
+                      const Icon = getIcon(cat.icon);
+                      const selected = categoryId === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setCategoryId(cat.id)}
+                          style={selected ? { borderColor: cat.color } : undefined}
+                          className={[
+                            'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                            selected
+                              ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
+                              : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                          ].join(' ')}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <Icon
+                              className="h-4 w-4 shrink-0"
+                              style={{ color: cat.color }}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{cat.name}</span>
+                          </span>
+                          {selected ? (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.categoryId ? (
+                    <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                      {fieldErrors.categoryId}
+                    </p>
+                  ) : null}
+                </Card>
+              </>
+            )}
 
             <Card className="space-y-3">
               <span className="block text-xs font-medium text-[#475569]">
@@ -887,6 +959,30 @@ export function ScanReceiptPage() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="scan-linked-order"
+                  className="block text-xs font-medium text-[#475569]"
+                >
+                  Vincular a pedido (gasto directo opcional)
+                </label>
+                <select
+                  id="scan-linked-order"
+                  value={linkedOrderId}
+                  onChange={(e) => setLinkedOrderId(e.target.value)}
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                >
+                  <option value="">Sin vincular a un pedido</option>
+                  {orders
+                    .filter((o) => o.status !== 'cancelled')
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.orderNumber} — {o.customerName}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </Card>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -894,7 +990,14 @@ export function ScanReceiptPage() {
                 variant="primary"
                 size="lg"
                 fullWidth
-                disabled={saving}
+                disabled={
+                  saving ||
+                  (splitMode &&
+                    !validateAllocations(
+                      parsedAmountMinor,
+                      parseSplitRows(splitRows, settings.baseCurrency),
+                    ).ok)
+                }
                 onClick={() => void handleSave(false)}
               >
                 {saving ? 'Guardando...' : 'Confirmar y Guardar'}

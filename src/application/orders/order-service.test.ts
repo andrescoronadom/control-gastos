@@ -1,0 +1,205 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
+import { createId } from '../../domain/services/id';
+import { calculateOrderBalance } from '../../domain/services/order-balance';
+import {
+  createDatabase,
+  type AppDatabase,
+} from '../../infrastructure/persistence/dexie-db';
+import { DexieCategoryRepository } from '../../infrastructure/persistence/repositories/dexie-category-repository';
+import { DexieExpenseRepository } from '../../infrastructure/persistence/repositories/dexie-expense-repository';
+import { DexieGroupRepository } from '../../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieOrderRepository } from '../../infrastructure/persistence/repositories/dexie-order-repository';
+import { DexieSettingsRepository } from '../../infrastructure/persistence/repositories/dexie-settings-repository';
+import {
+  DEFAULT_GROUP_IDS,
+  seedDatabase,
+} from '../../infrastructure/persistence/seeds';
+import { createExpense } from '../expenses/expense-service';
+import {
+  createOrder,
+  refundOrderPayment,
+  registerOrderPayment,
+  updateOrderStatus,
+} from './order-service';
+import { syncOrdersFromSheet } from './sync-orders';
+
+const openDbs: AppDatabase[] = [];
+
+async function setupSeeded() {
+  const database = createDatabase(`test-${createId()}`);
+  openDbs.push(database);
+  await database.open();
+  await seedDatabase(database);
+  return {
+    database,
+    repos: {
+      orders: new DexieOrderRepository(database),
+      expenses: new DexieExpenseRepository(database),
+      groups: new DexieGroupRepository(database),
+      categories: new DexieCategoryRepository(database),
+      settings: new DexieSettingsRepository(database),
+    },
+  };
+}
+
+afterEach(async () => {
+  while (openDbs.length > 0) {
+    const database = openDbs.pop();
+    if (database) {
+      await database.delete();
+    }
+  }
+});
+
+describe('order-service & sync-orders integration', () => {
+  it('crea pedido, registra abonos parciales con comprobante, vincula gasto directo y reembolsa', async () => {
+    const { database, repos } = await setupSeeded();
+
+    const order = await createOrder(repos, {
+      customerName: 'Ana Martínez',
+      groupId: DEFAULT_GROUP_IDS.business,
+      orderedOn: '2026-12-10',
+      deliveryOn: '2026-12-12',
+      items: [
+        {
+          description: 'Caja galletas',
+          quantity: 2,
+          unitPriceMinor: 50000,
+          totalPriceMinor: 100000,
+        },
+      ],
+      deliveryFeeMinor: 10000,
+      discountMinor: 0,
+    });
+
+    expect(order.orderNumber).toBe('PED-001');
+    expect(order.totalAmountMinor).toBe(110000);
+
+    const { payment: p1 } = await registerOrderPayment(
+      repos,
+      order.id,
+      {
+        amountMinor: 55000,
+        paidOn: '2026-12-10',
+        paymentMethod: 'transfer',
+        reference: 'Nequi 123',
+      },
+      {
+        receiptCompressed: {
+          blob: new Blob(['transfer-proof'], { type: 'image/webp' }),
+          mimeType: 'image/webp',
+          sizeBytes: 42000,
+          width: 600,
+          height: 900,
+        },
+      },
+    );
+
+    expect(p1.receiptId).toBeTruthy();
+    expect(await database.receipts.count()).toBe(1);
+
+    await registerOrderPayment(repos, order.id, {
+      amountMinor: 55000,
+      paidOn: '2026-12-12',
+      paymentMethod: 'cash',
+    });
+
+    await createExpense(
+      repos,
+      {
+        amountMinor: 35000,
+        occurredOn: '2026-12-11',
+        merchant: 'Empaques Dulces',
+        paymentMethod: 'cash',
+        groupId: DEFAULT_GROUP_IDS.business,
+        categoryId: 'cat-empaques',
+        orderId: order.id,
+      },
+      { today: '2026-12-12' },
+    );
+
+    const directAllocs = await repos.orders.listDirectAllocationsByOrder(
+      order.id,
+    );
+    const payments = await repos.orders.listPaymentsByOrder(order.id);
+    const prof = calculateOrderBalance(
+      order,
+      payments,
+      directAllocs.reduce((s, a) => s + a.amountMinor, 0),
+    );
+
+    expect(prof.paidConfirmedMinor).toBe(110000);
+    expect(prof.balanceDueMinor).toBe(0);
+    expect(prof.paymentStatus).toBe('paid');
+    expect(prof.directExpensesMinor).toBe(35000);
+    expect(prof.directMarginMinor).toBe(75000);
+
+    await refundOrderPayment(repos, p1.id);
+    await updateOrderStatus(repos, order.id, 'cancelled', {
+      refundConfirmedPayments: true,
+    });
+    const afterCancel = await repos.orders.listPaymentsByOrder(order.id);
+    expect(afterCancel.every((p) => p.status === 'refunded')).toBe(true);
+  });
+
+  it('sincroniza pedidos desde Sheets de forma idempotente sin duplicar y preservando abonos locales', async () => {
+    const { database, repos } = await setupSeeded();
+    await repos.settings.update({
+      sheetsWebAppUrl: 'https://script.google.com/macros/s/test/exec',
+      sheetsApiToken: 'token-ok',
+    });
+
+    const mockAdapter: IOrderSyncAdapter = {
+      async fetchOrders() {
+        return [
+          {
+            externalId: 'QG-20261212-11223344',
+            orderedOn: '2026-12-12',
+            customerName: 'Carlos Ruiz',
+            totalAmountMinor: 80000,
+            externalStatusRaw: 'Pendiente Pago',
+            items: [
+              {
+                description: 'Budín navideño',
+                quantity: 1,
+                unitPriceMinor: 80000,
+                totalPriceMinor: 80000,
+              },
+            ],
+          },
+        ];
+      },
+      async updateOrderStatus() {},
+      async recordOrderPayment() {},
+      async testConnection() {
+        return { count: 1 };
+      },
+    };
+
+    const firstSync = await syncOrdersFromSheet({
+      repos,
+      syncAdapter: mockAdapter,
+    });
+    expect(firstSync.imported).toBe(1);
+    expect(await database.orders.count()).toBe(1);
+
+    const syncedOrder = (await repos.orders.listAll())[0];
+    await registerOrderPayment(repos, syncedOrder.id, {
+      amountMinor: 40000,
+      paidOn: '2026-12-12',
+      paymentMethod: 'transfer',
+    });
+
+    const secondSync = await syncOrdersFromSheet({
+      repos,
+      syncAdapter: mockAdapter,
+    });
+    expect(secondSync.imported).toBe(0);
+    expect(secondSync.updated).toBe(1);
+    expect(await database.orders.count()).toBe(1);
+    expect(await repos.orders.listPaymentsByOrder(syncedOrder.id)).toHaveLength(
+      1,
+    );
+  });
+});

@@ -1,4 +1,22 @@
-import type { PaymentMethod } from '../domain/models/common';
+import type {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from '../domain/models/common';
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pending: 'Pendiente',
+  in_progress: 'En preparación',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: 'Sin pagar',
+  partial: 'Abonado',
+  paid: 'Pagado',
+  overpaid: 'Excedido',
+};
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Efectivo',

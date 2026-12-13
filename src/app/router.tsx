@@ -5,12 +5,17 @@ import { HomePage } from '../presentation/pages/HomePage';
 import { ManagementPage } from '../presentation/pages/ManagementPage';
 import { ManualExpensePage } from '../presentation/pages/ManualExpensePage';
 import { MovementsPage } from '../presentation/pages/MovementsPage';
+import { OrderDetailPage } from '../presentation/pages/OrderDetailPage';
+import { OrderFormPage } from '../presentation/pages/OrderFormPage';
 import { OrdersPage } from '../presentation/pages/OrdersPage';
 import { ScanReceiptPage } from '../presentation/pages/ScanReceiptPage';
 
 export const appRoutes = [
   { path: '/', element: <HomePage /> },
   { path: '/pedidos', element: <OrdersPage /> },
+  { path: '/pedidos/nuevo', element: <OrderFormPage /> },
+  { path: '/pedidos/:id', element: <OrderDetailPage /> },
+  { path: '/pedidos/:id/editar', element: <OrderFormPage /> },
   { path: '/movimientos', element: <MovementsPage /> },
   { path: '/tableros', element: <DashboardPage /> },
   { path: '/gestion', element: <ManagementPage /> },

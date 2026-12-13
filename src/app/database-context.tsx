@@ -1,20 +1,28 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { IImageCompressor } from '../domain/ports/media';
+import type { IOrderSyncAdapter } from '../domain/ports/order-sync';
 import type {
+  IBudgetRepository,
   ICategoryRepository,
   IExpenseRepository,
   IGroupRepository,
+  IOrderRepository,
   IReceiptRepository,
+  IRecurringRepository,
   ISettingsRepository,
 } from '../domain/ports/repositories';
 import { CanvasImageCompressor } from '../infrastructure/media/canvas-compressor';
 import { createReceiptExtractor } from '../infrastructure/ocr/extractor-factory';
 import { db, type AppDatabase } from '../infrastructure/persistence/dexie-db';
+import { DexieBudgetRepository } from '../infrastructure/persistence/repositories/dexie-budget-repository';
 import { DexieCategoryRepository } from '../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieOrderRepository } from '../infrastructure/persistence/repositories/dexie-order-repository';
 import { DexieReceiptRepository } from '../infrastructure/persistence/repositories/dexie-receipt-repository';
+import { DexieRecurringRepository } from '../infrastructure/persistence/repositories/dexie-recurring-repository';
 import { DexieSettingsRepository } from '../infrastructure/persistence/repositories/dexie-settings-repository';
+import { AppsScriptOrderSyncAdapter } from '../infrastructure/sync/apps-script-order-sync';
 
 export interface DatabaseContextValue {
   db: AppDatabase;
@@ -22,12 +30,16 @@ export interface DatabaseContextValue {
     expenses: IExpenseRepository;
     groups: IGroupRepository;
     categories: ICategoryRepository;
+    orders: IOrderRepository;
     receipts: IReceiptRepository;
     settings: ISettingsRepository;
+    budgets: IBudgetRepository;
+    recurring: IRecurringRepository;
   };
   services: {
     compressor: IImageCompressor;
     extractorFactory: typeof createReceiptExtractor;
+    orderSync: IOrderSyncAdapter;
   };
 }
 
@@ -38,6 +50,7 @@ export interface DatabaseProviderProps {
   services?: {
     compressor?: IImageCompressor;
     extractorFactory?: typeof createReceiptExtractor;
+    orderSync?: IOrderSyncAdapter;
   };
   children: ReactNode;
 }
@@ -49,6 +62,7 @@ export function DatabaseProvider({
 }: DatabaseProviderProps) {
   const compressor = services?.compressor;
   const extractorFactory = services?.extractorFactory;
+  const orderSync = services?.orderSync;
 
   const value = useMemo<DatabaseContextValue>(
     () => ({
@@ -57,15 +71,19 @@ export function DatabaseProvider({
         expenses: new DexieExpenseRepository(database),
         groups: new DexieGroupRepository(database),
         categories: new DexieCategoryRepository(database),
+        orders: new DexieOrderRepository(database),
         receipts: new DexieReceiptRepository(database),
         settings: new DexieSettingsRepository(database),
+        budgets: new DexieBudgetRepository(database),
+        recurring: new DexieRecurringRepository(database),
       },
       services: {
         compressor: compressor ?? new CanvasImageCompressor(),
         extractorFactory: extractorFactory ?? createReceiptExtractor,
+        orderSync: orderSync ?? new AppsScriptOrderSyncAdapter(),
       },
     }),
-    [database, compressor, extractorFactory],
+    [database, compressor, extractorFactory, orderSync],
   );
 
   return (

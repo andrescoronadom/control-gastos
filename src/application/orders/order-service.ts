@@ -1,0 +1,338 @@
+import type { OrderStatus } from '../../domain/models/common';
+import type { Order, OrderPayment } from '../../domain/models/order';
+import type { ReceiptAttachment } from '../../domain/models/receipt';
+import type { CompressedImage } from '../../domain/ports/media';
+import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
+import type {
+  IGroupRepository,
+  IOrderRepository,
+  ISettingsRepository,
+} from '../../domain/ports/repositories';
+import { createId } from '../../domain/services/id';
+import {
+  calculateOrderBalance,
+  toExternalSheetStatus,
+} from '../../domain/services/order-balance';
+import { DomainValidationError } from '../errors';
+import { zodErrorsToFieldMap } from '../management/schemas';
+import {
+  orderInputSchema,
+  orderPaymentInputSchema,
+  type OrderInput,
+  type OrderPaymentInput,
+} from './schemas';
+
+export interface OrderServiceRepos {
+  orders: IOrderRepository;
+  groups: IGroupRepository;
+  settings: ISettingsRepository;
+}
+
+function parseOrderInput(input: OrderInput) {
+  const parsed = orderInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors = zodErrorsToFieldMap(parsed.error);
+    const firstMsg =
+      Object.values(fieldErrors)[0] ?? 'Revisa los datos del pedido.';
+    throw new DomainValidationError(firstMsg, fieldErrors);
+  }
+  return parsed.data;
+}
+
+function computeTotals(data: ReturnType<typeof parseOrderInput>) {
+  const subtotalMinor =
+    data.items.length > 0
+      ? data.items.reduce((sum, item) => sum + item.totalPriceMinor, 0)
+      : (data.manualTotalMinor ?? 0);
+  const totalAmountMinor =
+    subtotalMinor + data.deliveryFeeMinor - data.discountMinor;
+  if (totalAmountMinor <= 0) {
+    throw new DomainValidationError('El total del pedido debe ser mayor que cero.');
+  }
+  const items =
+    data.items.length > 0
+      ? data.items
+      : [
+          {
+            description: 'Pedido general',
+            quantity: 1,
+            unitPriceMinor: subtotalMinor,
+            totalPriceMinor: subtotalMinor,
+          },
+        ];
+  return { subtotalMinor, totalAmountMinor, items };
+}
+
+export async function createOrder(
+  repos: OrderServiceRepos,
+  input: OrderInput,
+): Promise<Order> {
+  const data = parseOrderInput(input);
+  const group = await repos.groups.getById(data.groupId);
+  if (!group || group.isArchived) {
+    throw new DomainValidationError('Elige un grupo válido y activo.', {
+      groupId: 'Elige un grupo válido y activo.',
+    });
+  }
+
+  const settings = await repos.settings.get();
+  const { subtotalMinor, totalAmountMinor, items } = computeTotals(data);
+  const orderNumber = await repos.orders.getNextManualOrderNumber();
+  const nowIso = new Date().toISOString();
+
+  const order: Order = {
+    id: createId(),
+    origin: 'manual',
+    orderNumber,
+    customerName: data.customerName,
+    customerPhone: data.customerPhone,
+    groupId: data.groupId,
+    items,
+    subtotalMinor,
+    deliveryFeeMinor: data.deliveryFeeMinor,
+    discountMinor: data.discountMinor,
+    totalAmountMinor,
+    currency: settings.baseCurrency,
+    orderedOn: data.orderedOn,
+    deliveryOn: data.deliveryOn,
+    deliverySlot: data.deliverySlot,
+    deliveryMethod: data.deliveryMethod,
+    deliveryAddress: data.deliveryAddress,
+    status: 'pending',
+    notes: data.notes,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  await repos.orders.save(order);
+  return order;
+}
+
+export async function updateOrder(
+  repos: OrderServiceRepos,
+  id: string,
+  input: OrderInput,
+): Promise<Order> {
+  const existing = await repos.orders.getById(id);
+  if (!existing) {
+    throw new DomainValidationError('No se encontró el pedido seleccionado.');
+  }
+
+  const data = parseOrderInput(input);
+  const group = await repos.groups.getById(data.groupId);
+  if (!group || group.isArchived) {
+    throw new DomainValidationError('Elige un grupo válido y activo.', {
+      groupId: 'Elige un grupo válido y activo.',
+    });
+  }
+
+  const { subtotalMinor, totalAmountMinor, items } = computeTotals(data);
+
+  const updated: Order = {
+    ...existing,
+    customerName: data.customerName,
+    customerPhone: data.customerPhone,
+    groupId: data.groupId,
+    items,
+    subtotalMinor,
+    deliveryFeeMinor: data.deliveryFeeMinor,
+    discountMinor: data.discountMinor,
+    totalAmountMinor,
+    orderedOn: data.orderedOn,
+    deliveryOn: data.deliveryOn,
+    deliverySlot: data.deliverySlot,
+    deliveryMethod: data.deliveryMethod,
+    deliveryAddress: data.deliveryAddress,
+    notes: data.notes,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await repos.orders.save(updated);
+  return updated;
+}
+
+export async function updateOrderStatus(
+  repos: OrderServiceRepos,
+  id: string,
+  nextStatus: OrderStatus,
+  options?: {
+    refundConfirmedPayments?: boolean;
+    syncAdapter?: IOrderSyncAdapter;
+  },
+): Promise<{ order: Order; syncWarning?: string }> {
+  const existing = await repos.orders.getById(id);
+  if (!existing) {
+    throw new DomainValidationError('No se encontró el pedido seleccionado.');
+  }
+
+  const payments = await repos.orders.listPaymentsByOrder(id);
+  if (nextStatus === 'cancelled' && options?.refundConfirmedPayments) {
+    for (const payment of payments) {
+      if (payment.status === 'confirmed') {
+        await repos.orders.updatePaymentStatus(payment.id, 'refunded');
+      }
+    }
+  }
+
+  const refreshedPayments = await repos.orders.listPaymentsByOrder(id);
+  const balance = calculateOrderBalance(
+    { ...existing, status: nextStatus },
+    refreshedPayments,
+  );
+  const sheetStatus = toExternalSheetStatus(nextStatus, balance.paymentStatus);
+
+  const updated: Order = {
+    ...existing,
+    status: nextStatus,
+    externalStatusRaw: existing.externalId ? sheetStatus : existing.externalStatusRaw,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await repos.orders.save(updated);
+
+  let syncWarning: string | undefined;
+  const settings = await repos.settings.get();
+  if (
+    updated.externalId &&
+    settings.sheetsWriteBackEnabled &&
+    settings.sheetsWebAppUrl &&
+    settings.sheetsApiToken &&
+    options?.syncAdapter
+  ) {
+    try {
+      await options.syncAdapter.updateOrderStatus(
+        {
+          webAppUrl: settings.sheetsWebAppUrl,
+          apiToken: settings.sheetsApiToken,
+        },
+        updated.externalId,
+        sheetStatus,
+      );
+    } catch (err) {
+      syncWarning =
+        err instanceof Error
+          ? err.message
+          : 'Guardado localmente, pero no se pudo actualizar en Google Sheets.';
+    }
+  }
+
+  return { order: updated, syncWarning };
+}
+
+export async function registerOrderPayment(
+  repos: OrderServiceRepos,
+  orderId: string,
+  input: OrderPaymentInput,
+  options?: {
+    receiptCompressed?: CompressedImage;
+    syncAdapter?: IOrderSyncAdapter;
+  },
+): Promise<{ payment: OrderPayment; syncWarning?: string }> {
+  const order = await repos.orders.getById(orderId);
+  if (!order) {
+    throw new DomainValidationError('No se encontró el pedido seleccionado.');
+  }
+  if (order.status === 'cancelled') {
+    throw new DomainValidationError(
+      'No puedes registrar pagos en un pedido cancelado.',
+    );
+  }
+
+  const parsed = orderPaymentInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors = zodErrorsToFieldMap(parsed.error);
+    const firstMsg =
+      Object.values(fieldErrors)[0] ?? 'Revisa los datos del pago.';
+    throw new DomainValidationError(firstMsg, fieldErrors);
+  }
+
+  const settings = await repos.settings.get();
+  const nowIso = new Date().toISOString();
+
+  const receiptRecord: ReceiptAttachment | undefined = options?.receiptCompressed
+    ? {
+        id: createId(),
+        mimeType: options.receiptCompressed.mimeType,
+        sizeBytes: options.receiptCompressed.sizeBytes,
+        width: options.receiptCompressed.width,
+        height: options.receiptCompressed.height,
+        imageBlob: options.receiptCompressed.blob,
+        ocrEngine: 'none',
+        createdAt: nowIso,
+      }
+    : undefined;
+
+  const payment: OrderPayment = {
+    id: createId(),
+    orderId,
+    amountMinor: parsed.data.amountMinor,
+    currency: order.currency,
+    paidOn: parsed.data.paidOn,
+    paymentMethod: parsed.data.paymentMethod,
+    status: 'confirmed',
+    reference: parsed.data.reference,
+    note: parsed.data.note,
+    receiptId: receiptRecord?.id,
+    createdAt: nowIso,
+  };
+
+  await repos.orders.savePayment(payment, receiptRecord);
+
+  let syncWarning: string | undefined;
+  if (
+    order.externalId &&
+    settings.sheetsWriteBackEnabled &&
+    settings.sheetsWebAppUrl &&
+    settings.sheetsApiToken &&
+    options?.syncAdapter
+  ) {
+    const allPayments = await repos.orders.listPaymentsByOrder(orderId);
+    const balance = calculateOrderBalance(order, allPayments);
+    const sheetStatus = toExternalSheetStatus(
+      order.status,
+      balance.paymentStatus,
+    );
+
+    try {
+      await options.syncAdapter.recordOrderPayment(
+        {
+          webAppUrl: settings.sheetsWebAppUrl,
+          apiToken: settings.sheetsApiToken,
+        },
+        order.externalId,
+        payment,
+      );
+      await options.syncAdapter.updateOrderStatus(
+        {
+          webAppUrl: settings.sheetsWebAppUrl,
+          apiToken: settings.sheetsApiToken,
+        },
+        order.externalId,
+        sheetStatus,
+      );
+      await repos.orders.save({
+        ...order,
+        externalStatusRaw: sheetStatus,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      syncWarning =
+        err instanceof Error
+          ? err.message
+          : 'Pago guardado localmente, pero falló la sincronización con Google Sheets.';
+    }
+  }
+
+  return { payment, syncWarning };
+}
+
+export async function refundOrderPayment(
+  repos: Pick<OrderServiceRepos, 'orders'>,
+  paymentId: string,
+): Promise<void> {
+  const existing = await repos.orders.getPaymentById(paymentId);
+  if (!existing) {
+    throw new DomainValidationError('No se encontró el pago seleccionado.');
+  }
+  await repos.orders.updatePaymentStatus(paymentId, 'refunded');
+}

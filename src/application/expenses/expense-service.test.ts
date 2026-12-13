@@ -206,4 +206,101 @@ describe('expense-service integration', () => {
     expect(await database.expenses.count()).toBe(0);
     expect(await database.allocations.count()).toBe(0);
   });
+
+  it('divide una factura entre varios grupos, valida suma exacta y actualiza asignaciones', async () => {
+    const { database, repos } = await setupSeeded();
+
+    await expect(
+      createExpense(
+        repos,
+        {
+          amountMinor: 100000,
+          occurredOn: '2026-12-12',
+          merchant: 'PriceSmart Mixto',
+          paymentMethod: 'credit_card',
+          groupId: DEFAULT_GROUP_IDS.business,
+          categoryId: 'cat-insumos',
+          allocations: [
+            {
+              groupId: DEFAULT_GROUP_IDS.business,
+              categoryId: 'cat-insumos',
+              amountMinor: 50000,
+            },
+            {
+              groupId: DEFAULT_GROUP_IDS.personal,
+              categoryId: 'cat-mercado-hogar',
+              amountMinor: 40000,
+            },
+          ],
+        },
+        { today: FIXED_TODAY },
+      ),
+    ).rejects.toThrow(/no coincide exactamente/i);
+
+    const created = await createExpense(
+      repos,
+      {
+        amountMinor: 100000,
+        occurredOn: '2026-12-12',
+        merchant: 'PriceSmart Mixto',
+        paymentMethod: 'credit_card',
+        groupId: DEFAULT_GROUP_IDS.business,
+        categoryId: 'cat-insumos',
+        allocations: [
+          {
+            groupId: DEFAULT_GROUP_IDS.business,
+            categoryId: 'cat-insumos',
+            amountMinor: 65000,
+            memo: 'Mantequilla y harina',
+          },
+          {
+            groupId: DEFAULT_GROUP_IDS.personal,
+            categoryId: 'cat-mercado-hogar',
+            amountMinor: 35000,
+            memo: 'Mercado casa',
+          },
+        ],
+      },
+      { today: FIXED_TODAY },
+    );
+
+    expect(created.allocations).toHaveLength(2);
+    expect(
+      await database.allocations.where('expenseId').equals(created.id).count(),
+    ).toBe(2);
+
+    const updated = await updateExpense(
+      repos,
+      created.id,
+      {
+        amountMinor: 120000,
+        occurredOn: '2026-12-12',
+        merchant: 'PriceSmart Mixto',
+        paymentMethod: 'credit_card',
+        groupId: DEFAULT_GROUP_IDS.business,
+        categoryId: 'cat-insumos',
+        allocations: [
+          {
+            groupId: DEFAULT_GROUP_IDS.business,
+            categoryId: 'cat-insumos',
+            amountMinor: 80000,
+          },
+          {
+            groupId: DEFAULT_GROUP_IDS.personal,
+            categoryId: 'cat-mercado-hogar',
+            amountMinor: 40000,
+          },
+        ],
+      },
+      { allowDuplicate: true, today: FIXED_TODAY },
+    );
+
+    expect(updated.totalAmountMinor).toBe(120000);
+    const dbAllocs = await database.allocations
+      .where('expenseId')
+      .equals(created.id)
+      .toArray();
+    expect(dbAllocs).toHaveLength(2);
+    expect(dbAllocs.reduce((sum, a) => sum + a.amountMinor, 0)).toBe(120000);
+  });
 });

@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AppsScriptOrderSyncAdapter } from './apps-script-order-sync';
+
+describe('AppsScriptOrderSyncAdapter', () => {
+  it('envía POST text/plain con token en el body (no en URL) y parsea pedidos', async () => {
+    const mockFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          orders: [
+            {
+              externalId: 'QG-20261212-AB12CD34',
+              orderedOn: '2026-12-12',
+              customerName: 'Camila Pérez',
+              customerPhone: '3005551122',
+              deliveryOn: '2026-12-18',
+              deliverySlot: 'Mañana',
+              deliveryMethod: 'Domicilio',
+              deliveryAddress: 'Calle 10 # 40-20',
+              totalAmountMinor: 120000,
+              externalStatusRaw: 'Pendiente Pago',
+              items: [
+                {
+                  productId: 'p1',
+                  description: 'Torta Navidad',
+                  quantity: 2,
+                  unitPriceMinor: 60000,
+                  totalPriceMinor: 120000,
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const adapter = new AppsScriptOrderSyncAdapter(mockFetch);
+    const orders = await adapter.fetchOrders({
+      webAppUrl: 'https://script.google.com/macros/s/test/exec',
+      apiToken: 'secret-token-123',
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = mockFetch.mock.calls[0];
+    expect(calledUrl).toBe('https://script.google.com/macros/s/test/exec');
+    expect(String(calledUrl)).not.toContain('secret-token-123');
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({
+      'Content-Type': 'text/plain;charset=utf-8',
+    });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      accion: 'listarPedidosFinanzas',
+      token: 'secret-token-123',
+      datos: {},
+    });
+
+    expect(orders).toHaveLength(1);
+    expect(orders[0].externalId).toBe('QG-20261212-AB12CD34');
+    expect(orders[0].items[0].totalPriceMinor).toBe(120000);
+  });
+
+  it('devuelve error claro si el token es inválido', async () => {
+    const mockFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'UNAUTHORIZED',
+          message: 'Token inválido',
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const adapter = new AppsScriptOrderSyncAdapter(mockFetch);
+    await expect(
+      adapter.fetchOrders({
+        webAppUrl: 'https://script.google.com/macros/s/test/exec',
+        apiToken: 'wrong-token',
+      }),
+    ).rejects.toThrow('Token de sincronización inválido');
+  });
+});

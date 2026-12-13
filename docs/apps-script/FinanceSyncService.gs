@@ -1,0 +1,208 @@
+/**
+ * FinanceSyncService.gs — Servicio de sincronización para la app Control de Gastos
+ *
+ * INSTRUCCIONES DE INSTALACIÓN EN TU PROYECTO APPS SCRIPT EXISTENTE:
+ * 1. Crea un archivo nuevo llamado `FinanceSyncService` en tu proyecto Apps Script
+ *    y pega este contenido completo.
+ * 2. En `Code.gs` dentro de `doPost(e)`, agrega estas 3 rutas antes del fallback:
+ *      if (body && body.accion === 'listarPedidosFinanzas') {
+ *        return jsonResponse_(FinanceSyncService_listOrders_(body.token));
+ *      }
+ *      if (body && body.accion === 'actualizarEstadoPedido') {
+ *        return jsonResponse_(FinanceSyncService_updateStatus_(body.token, body.datos));
+ *      }
+ *      if (body && body.accion === 'registrarPagoPedido') {
+ *        return jsonResponse_(FinanceSyncService_recordPayment_(body.token, body.datos));
+ *      }
+ * 3. En Apps Script → Configuración del proyecto → Propiedades del script:
+ *    agrega la propiedad `FINANCE_API_TOKEN` con una clave secreta larga.
+ * 4. Implementa una nueva versión de tu Web App ("Implementar → Gestionar implementaciones")
+ *    y pega la URL de Web App + tu `FINANCE_API_TOKEN` en la app Control de Gastos
+ *    (Gestión → Configuración → Conexión Google Sheets).
+ */
+
+function FinanceSyncService_assertToken_(providedToken) {
+  const expected = PropertiesService.getScriptProperties().getProperty('FINANCE_API_TOKEN');
+  if (!expected) {
+    throw { code: 'CONFIG_ERROR', message: 'Falta configurar FINANCE_API_TOKEN en Propiedades del script.' };
+  }
+  if (!providedToken || String(providedToken).trim() !== String(expected).trim()) {
+    throw { code: 'UNAUTHORIZED', message: 'Token de sincronización inválido.' };
+  }
+}
+
+function FinanceSyncService_toYmd_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, APP_CONFIG.timeZone, 'yyyy-MM-dd');
+  }
+  const text = String(value || '').trim();
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : '';
+}
+
+function FinanceSyncService_errorResponse_(err) {
+  return {
+    ok: false,
+    code: (err && err.code) || 'ERROR',
+    message: (err && err.message) || 'No se pudo procesar la solicitud financiera.'
+  };
+}
+
+function FinanceSyncService_listOrders_(token) {
+  try {
+    FinanceSyncService_assertToken_(token);
+
+    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
+    const ordersSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
+    const detailsSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orderDetails);
+    if (!ordersSheet || !detailsSheet) {
+      return { ok: false, code: 'NOT_FOUND', message: 'No existen las hojas Pedidos y Detalle_Pedidos.' };
+    }
+
+    const detailsByOrder = {};
+    const lastDetailRow = detailsSheet.getLastRow();
+    if (lastDetailRow >= 2) {
+      const detailRows = detailsSheet.getRange(2, 1, lastDetailRow - 1, 6).getValues();
+      detailRows.forEach(function(row) {
+        const orderId = String(row[1] || '').trim();
+        if (!orderId) return;
+        const quantity = Math.max(1, Number(row[4]) || 1);
+        const subtotal = Math.max(0, Math.round(Number(row[5]) || 0));
+        if (!detailsByOrder[orderId]) detailsByOrder[orderId] = [];
+        detailsByOrder[orderId].push({
+          productId: String(row[2] || '').trim() || undefined,
+          description: String(row[3] || 'Producto').trim(),
+          quantity: quantity,
+          unitPriceMinor: Math.round(subtotal / quantity),
+          totalPriceMinor: subtotal
+        });
+      });
+    }
+
+    const orders = [];
+    const lastOrderRow = ordersSheet.getLastRow();
+    if (lastOrderRow >= 2) {
+      const numCols = Math.max(12, ordersSheet.getLastColumn());
+      const orderRows = ordersSheet.getRange(2, 1, lastOrderRow - 1, numCols).getValues();
+      orderRows.forEach(function(row) {
+        const externalId = String(row[0] || '').trim();
+        if (!externalId) return;
+
+        const orderedOn =
+          FinanceSyncService_toYmd_(row[1]) ||
+          Utilities.formatDate(new Date(), APP_CONFIG.timeZone, 'yyyy-MM-dd');
+        const deliveryOn = FinanceSyncService_toYmd_(row[4]) || undefined;
+        const franjaRaw = String(row[5] || '').trim();
+        const deliverySlot = franjaRaw === 'Mañana' || franjaRaw === 'Tarde' ? franjaRaw : undefined;
+        const metodoRaw = String(row[10] || '').trim();
+        const deliveryMethod =
+          metodoRaw === 'Domicilio' || metodoRaw === 'Recoger en Envigado'
+            ? metodoRaw
+            : undefined;
+
+        orders.push({
+          externalId: externalId,
+          orderedOn: orderedOn,
+          customerName: String(row[2] || 'Cliente').trim(),
+          customerPhone: String(row[3] || '').trim() || undefined,
+          deliveryOn: deliveryOn,
+          deliverySlot: deliverySlot,
+          deliveryMethod: deliveryMethod,
+          deliveryAddress: String(row[11] || '').trim() || undefined,
+          notes: String(row[6] || '').trim() || undefined,
+          totalAmountMinor: Math.max(0, Math.round(Number(row[7]) || 0)),
+          externalStatusRaw: String(row[8] || 'Pendiente Pago').trim(),
+          externalTaskUrl: String(row[9] || '').trim() || undefined,
+          items: detailsByOrder[externalId] || []
+        });
+      });
+    }
+
+    return { ok: true, orders: orders };
+  } catch (err) {
+    return FinanceSyncService_errorResponse_(err);
+  }
+}
+
+function FinanceSyncService_updateStatus_(token, datos) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    FinanceSyncService_assertToken_(token);
+    const orderId = String((datos && datos.orderId) || '').trim();
+    const estado = String((datos && datos.estado) || '').trim();
+    if (!orderId || !estado) {
+      return { ok: false, code: 'BAD_REQUEST', message: 'Falta orderId o estado.' };
+    }
+
+    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
+    const sheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
+    if (!sheet) {
+      return { ok: false, code: 'NOT_FOUND', message: 'No existe la hoja Pedidos.' };
+    }
+
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return { ok: false, code: 'NOT_FOUND', message: 'Pedido no encontrado.' };
+    }
+
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0] || '').trim() === orderId) {
+        sheet.getRange(i + 2, 9).setValue(estado);
+        return { ok: true };
+      }
+    }
+
+    return { ok: false, code: 'NOT_FOUND', message: 'Pedido no encontrado en Pedidos.' };
+  } catch (err) {
+    return FinanceSyncService_errorResponse_(err);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function FinanceSyncService_recordPayment_(token, datos) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    FinanceSyncService_assertToken_(token);
+    if (!datos || !datos.paymentId || !datos.orderId) {
+      return { ok: false, code: 'BAD_REQUEST', message: 'Datos de pago incompletos.' };
+    }
+
+    const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
+    let sheet = spreadsheet.getSheetByName('Pagos_Pedidos');
+    if (!sheet) {
+      sheet = spreadsheet.insertSheet('Pagos_Pedidos');
+      sheet.getRange(1, 1, 1, 8).setValues([[
+        'paymentId',
+        'orderId',
+        'paidOn',
+        'amountMinor',
+        'paymentMethod',
+        'status',
+        'reference',
+        'note'
+      ]]);
+    }
+
+    const nextRow = Math.max(2, sheet.getLastRow() + 1);
+    sheet.getRange(nextRow, 1, 1, 8).setValues([[
+      String(datos.paymentId),
+      String(datos.orderId),
+      String(datos.paidOn || ''),
+      Math.round(Number(datos.amountMinor) || 0),
+      String(datos.paymentMethod || ''),
+      String(datos.status || 'confirmed'),
+      String(datos.reference || ''),
+      String(datos.note || '')
+    ]]);
+
+    return { ok: true };
+  } catch (err) {
+    return FinanceSyncService_errorResponse_(err);
+  } finally {
+    lock.releaseLock();
+  }
+}
