@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -73,6 +73,8 @@ export function OrdersPage() {
   const [syncing, setSyncing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const syncingRef = useRef(false);
+  const autoSyncedRef = useRef(false);
 
   const [payingOrder, setPayingOrder] = useState<{
     order: Order;
@@ -155,34 +157,56 @@ export function OrdersPage() {
     });
   }, [enrichedOrders, filterTab, searchQuery]);
 
-  async function handleSync() {
-    setSyncing(true);
-    setFeedback(null);
-    setSyncError(null);
-
-    try {
-      const res = await syncOrdersFromSheet({
-        repos,
-        syncAdapter: services.orderSync,
-      });
-      setFeedback(
-        `Sincronización lista: ${res.imported} nuevos, ${res.updated} actualizados (${res.total} en Sheets).`,
-      );
-    } catch (error) {
-      setSyncError(
-        error instanceof Error
-          ? error.message
-          : 'No pudimos sincronizar con Google Sheets.',
-      );
-    } finally {
-      setSyncing(false);
-    }
-  }
-
   const query = buildQueryString();
   const hasSheetsConfig = Boolean(
     settings.sheetsWebAppUrl?.trim() && settings.sheetsApiToken?.trim(),
   );
+
+  const handleSync = useCallback(
+    async (options: { silentIfOffline?: boolean } = {}) => {
+      if (syncingRef.current) return;
+      if (
+        options.silentIfOffline &&
+        typeof navigator !== 'undefined' &&
+        !navigator.onLine
+      ) {
+        return;
+      }
+
+      syncingRef.current = true;
+      setSyncing(true);
+      setFeedback(null);
+      setSyncError(null);
+
+      try {
+        const res = await syncOrdersFromSheet({
+          repos,
+          syncAdapter: services.orderSync,
+        });
+        setFeedback(
+          `Sincronización lista: ${res.imported} nuevos, ${res.updated} actualizados (${res.total} en Sheets).`,
+        );
+      } catch (error) {
+        if (!options.silentIfOffline || (typeof navigator === 'undefined' || navigator.onLine)) {
+          setSyncError(
+            error instanceof Error
+              ? error.message
+              : 'No pudimos sincronizar con Google Sheets.',
+          );
+        }
+      } finally {
+        syncingRef.current = false;
+        setSyncing(false);
+      }
+    },
+    [repos, services.orderSync],
+  );
+
+  useEffect(() => {
+    if (!hasSheetsConfig || autoSyncedRef.current) return;
+    autoSyncedRef.current = true;
+    void handleSync({ silentIfOffline: true });
+  }, [hasSheetsConfig, handleSync]);
 
   return (
     <AppShell

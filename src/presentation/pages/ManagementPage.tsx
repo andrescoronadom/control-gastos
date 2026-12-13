@@ -23,6 +23,7 @@ import {
   setDefaultGroup,
 } from '../../application/management/group-service';
 import { confirmRecurringExpense } from '../../application/management/recurring-service';
+import { syncOrdersFromSheet } from '../../application/orders/sync-orders';
 import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
 import type { Budget } from '../../domain/models/budget';
@@ -310,12 +311,17 @@ export function ManagementPage() {
     setFeedback(null);
     setActionError(null);
     try {
-      const res = await services.orderSync.testConnection({
-        webAppUrl: sheetsWebAppUrl,
-        apiToken: sheetsApiToken,
+      await repos.settings.update({
+        sheetsWebAppUrl: sheetsWebAppUrl.trim() || undefined,
+        sheetsApiToken: sheetsApiToken.trim() || undefined,
+        sheetsWriteBackEnabled,
+      });
+      const res = await syncOrdersFromSheet({
+        repos,
+        syncAdapter: services.orderSync,
       });
       notifySuccess(
-        `Conexión exitosa con Google Sheets (${res.count} pedidos encontrados).`,
+        `Conexión exitosa: ${res.total} pedidos sincronizados (${res.imported} nuevos, ${res.updated} actualizados). Ya están disponibles en Pedidos.`,
       );
     } catch (error) {
       setActionError(
