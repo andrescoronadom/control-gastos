@@ -12,6 +12,7 @@ export interface RecurringTemplate {
   frequency: 'weekly' | 'biweekly' | 'monthly' | 'yearly';
   nextDueOn: string;
   isActive: boolean;
+  updatedAt?: string;
 }
 
 export interface AppSettings {
@@ -26,4 +27,7 @@ export interface AppSettings {
   sheetsWriteBackEnabled: boolean;
   lastOrdersSyncAt?: string;
   lastBackupAt?: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+  lastCloudSyncAt?: string;
 }

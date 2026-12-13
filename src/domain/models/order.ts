@@ -54,6 +54,7 @@ export interface OrderPayment {
   note?: string;
   receiptId?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OrderProfitability {

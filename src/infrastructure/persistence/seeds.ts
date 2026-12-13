@@ -176,7 +176,9 @@ export function buildSeedCategories(nowIso: string): Category[] {
  * Siembra idempotente del catálogo inicial en IndexedDB.
  */
 export async function seedDatabase(database: AppDatabase): Promise<void> {
-  const nowIso = new Date().toISOString();
+  // Fecha fija base para que cualquier edición real en un dispositivo tenga prioridad LWW
+  // sobre una semilla recién creada en otro dispositivo.
+  const seedIso = '2025-01-01T00:00:00.000Z';
 
   await database.transaction(
     'rw',
@@ -186,12 +188,12 @@ export async function seedDatabase(database: AppDatabase): Promise<void> {
     async () => {
       const groupCount = await database.groups.count();
       if (groupCount === 0) {
-        await database.groups.bulkAdd(buildSeedGroups(nowIso));
+        await database.groups.bulkAdd(buildSeedGroups(seedIso));
       }
 
       const categoryCount = await database.categories.count();
       if (categoryCount === 0) {
-        await database.categories.bulkAdd(buildSeedCategories(nowIso));
+        await database.categories.bulkAdd(buildSeedCategories(seedIso));
       }
 
       const settings = await database.settings.get('singleton');

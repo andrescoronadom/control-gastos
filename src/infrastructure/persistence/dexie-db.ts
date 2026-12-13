@@ -7,6 +7,23 @@ import type { Order, OrderPayment } from '../../domain/models/order';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
 
+export type SyncEntityType =
+  | 'group'
+  | 'category'
+  | 'expense'
+  | 'order'
+  | 'order_payment'
+  | 'budget'
+  | 'recurring_template'
+  | 'receipt_meta';
+
+export interface SyncTombstone {
+  key: string;
+  entityType: SyncEntityType;
+  entityId: string;
+  deletedAt: string;
+}
+
 export class AppDatabase extends Dexie {
   groups!: Table<ExpenseGroup, string>;
   categories!: Table<Category, string>;
@@ -18,6 +35,7 @@ export class AppDatabase extends Dexie {
   budgets!: Table<Budget, string>;
   recurringTemplates!: Table<RecurringTemplate, string>;
   settings!: Table<AppSettings, string>;
+  syncTombstones!: Table<SyncTombstone, string>;
 
   constructor(name = 'control-gastos-qg') {
     super(name);
@@ -33,7 +51,25 @@ export class AppDatabase extends Dexie {
       recurringTemplates: 'id, nextDueOn, isActive',
       settings: 'id',
     });
+
+    this.version(2).stores({
+      syncTombstones: 'key, entityType, deletedAt',
+    });
   }
+}
+
+export async function recordSyncTombstone(
+  database: AppDatabase,
+  entityType: SyncEntityType,
+  entityId: string,
+): Promise<void> {
+  const deletedAt = new Date().toISOString();
+  await database.syncTombstones.put({
+    key: `${entityType}:${entityId}`,
+    entityType,
+    entityId,
+    deletedAt,
+  });
 }
 
 export function createDatabase(name = 'control-gastos-qg'): AppDatabase {

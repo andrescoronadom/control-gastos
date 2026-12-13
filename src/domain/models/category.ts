@@ -11,4 +11,5 @@ export interface Category {
   isSystem: boolean;
   isArchived: boolean;
   createdAt: string;
+  updatedAt?: string;
 }

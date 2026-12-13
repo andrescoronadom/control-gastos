@@ -1,0 +1,344 @@
+import type { User } from '@supabase/supabase-js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  getSupabaseClient,
+  resolveSupabaseConfig,
+  type SupabaseConfigSource,
+} from '../infrastructure/supabase/client';
+import {
+  runCloudSync,
+  SupabaseSyncTransport,
+  type CloudSyncResult,
+} from '../infrastructure/supabase/cloud-sync-engine';
+import { useSettings } from '../presentation/hooks/useSettings';
+import { useDatabase } from './database-context';
+
+export type CloudSyncStatus =
+  | 'idle'
+  | 'syncing'
+  | 'synced'
+  | 'error'
+  | 'offline';
+
+export interface CloudSyncContextValue {
+  isConfigured: boolean;
+  configSource: SupabaseConfigSource;
+  user: User | null;
+  status: CloudSyncStatus;
+  lastSyncedAt?: string;
+  lastError: string | null;
+  lastResult: CloudSyncResult | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (
+    email: string,
+    password: string,
+  ) => Promise<{ needsEmailConfirmation: boolean }>;
+  signOut: () => Promise<void>;
+  syncNow: () => Promise<CloudSyncResult | null>;
+}
+
+const DEFAULT_CONTEXT: CloudSyncContextValue = {
+  isConfigured: false,
+  configSource: 'none',
+  user: null,
+  status: 'idle',
+  lastSyncedAt: undefined,
+  lastError: null,
+  lastResult: null,
+  async signIn() {
+    throw new Error('Sincronización en la nube no configurada.');
+  },
+  async signUp() {
+    throw new Error('Sincronización en la nube no configurada.');
+  },
+  async signOut() {},
+  async syncNow() {
+    return null;
+  },
+};
+
+const CloudSyncContext = createContext<CloudSyncContextValue>(DEFAULT_CONTEXT);
+
+export function useCloudSync(): CloudSyncContextValue {
+  return useContext(CloudSyncContext);
+}
+
+const DEBOUNCE_MS = 2500;
+const VISIBILITY_MIN_GAP_MS = 15_000;
+
+export function CloudSyncProvider({ children }: { children: ReactNode }) {
+  const { db } = useDatabase();
+  const { settings } = useSettings();
+
+  const resolvedConfig = useMemo(
+    () =>
+      resolveSupabaseConfig({
+        supabaseUrl: settings.supabaseUrl,
+        supabaseAnonKey: settings.supabaseAnonKey,
+      }),
+    [settings.supabaseUrl, settings.supabaseAnonKey],
+  );
+
+  const client = useMemo(
+    () =>
+      resolvedConfig
+        ? getSupabaseClient(resolvedConfig.url, resolvedConfig.anonKey)
+        : null,
+    [resolvedConfig],
+  );
+
+  const [user, setUser] = useState<User | null>(null);
+  const [status, setStatus] = useState<CloudSyncStatus>(() =>
+    typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle',
+  );
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [lastResult, setLastResult] = useState<CloudSyncResult | null>(null);
+
+  const syncingRef = useRef(false);
+  const isApplyingRemoteRef = useRef(false);
+  const debounceTimerRef = useRef<number | null>(null);
+  const lastAttemptMsRef = useRef(0);
+
+  useEffect(() => {
+    if (!client) {
+      setUser(null);
+      return;
+    }
+
+    let mounted = true;
+    void client.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setUser(data.session?.user ?? null);
+    });
+
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [client]);
+
+  const syncNow = useCallback(async (): Promise<CloudSyncResult | null> => {
+    if (!client || !user) {
+      return null;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setStatus('offline');
+      return null;
+    }
+    if (syncingRef.current) {
+      return null;
+    }
+
+    syncingRef.current = true;
+    lastAttemptMsRef.current = Date.now();
+    setStatus('syncing');
+    setLastError(null);
+
+    try {
+      const transport = new SupabaseSyncTransport(client);
+      const result = await runCloudSync({
+        db,
+        userId: user.id,
+        transport,
+        onApplyingRemote: (active) => {
+          isApplyingRemoteRef.current = active;
+        },
+      });
+      setLastResult(result);
+      setStatus('synced');
+      return result;
+    } catch (error) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : 'Error al sincronizar con Supabase.';
+      setLastError(msg);
+      setStatus('error');
+      return null;
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [client, user, db]);
+
+  // Sincronización automática al iniciar sesión / cargar sesión guardada
+  useEffect(() => {
+    if (client && user) {
+      void syncNow();
+    }
+  }, [client, user, syncNow]);
+
+  // Reconexión automática y re-sync al volver a enfocar la pestaña/app
+  useEffect(() => {
+    if (!client || !user) return;
+
+    const handleOnline = () => {
+      void syncNow();
+    };
+    const handleOffline = () => {
+      setStatus('offline');
+    };
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastAttemptMsRef.current > VISIBILITY_MIN_GAP_MS
+      ) {
+        void syncNow();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [client, user, syncNow]);
+
+  // Escucha mutaciones locales en IndexedDB para sincronizar en segundo plano
+  useEffect(() => {
+    if (!client || !user) return;
+
+    const scheduleSync = () => {
+      if (isApplyingRemoteRef.current) return;
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        void syncNow();
+      }, DEBOUNCE_MS);
+    };
+
+    const creatingFn = () => {
+      scheduleSync();
+    };
+    const updatingFn = () => {
+      scheduleSync();
+    };
+    const deletingFn = () => {
+      scheduleSync();
+    };
+
+    const syncedTables = [
+      db.groups,
+      db.categories,
+      db.expenses,
+      db.orders,
+      db.orderPayments,
+      db.budgets,
+      db.recurringTemplates,
+      db.receipts,
+    ];
+
+    for (const table of syncedTables) {
+      table.hook('creating', creatingFn);
+      table.hook('updating', updatingFn);
+      table.hook('deleting', deletingFn);
+    }
+
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      for (const table of syncedTables) {
+        table.hook('creating').unsubscribe(creatingFn);
+        table.hook('updating').unsubscribe(updatingFn);
+        table.hook('deleting').unsubscribe(deletingFn);
+      }
+    };
+  }, [client, user, db, syncNow]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!client) {
+        throw new Error('Configura primero la URL y Key de Supabase.');
+      }
+      const { error } = await client.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        throw new Error(error.message);
+      }
+    },
+    [client],
+  );
+
+  const signUp = useCallback(
+    async (email: string, password: string) => {
+      if (!client) {
+        throw new Error('Configura primero la URL y Key de Supabase.');
+      }
+      const { data, error } = await client.auth.signUp({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        throw new Error(error.message);
+      }
+      return {
+        needsEmailConfirmation: Boolean(data.user && !data.session),
+      };
+    },
+    [client],
+  );
+
+  const signOut = useCallback(async () => {
+    if (!client) return;
+    await client.auth.signOut();
+    setUser(null);
+    setStatus('idle');
+    setLastError(null);
+  }, [client]);
+
+  const value = useMemo<CloudSyncContextValue>(
+    () => ({
+      isConfigured: Boolean(resolvedConfig),
+      configSource: resolvedConfig?.source ?? 'none',
+      user,
+      status,
+      lastSyncedAt: lastResult?.syncedAt ?? settings.lastCloudSyncAt,
+      lastError,
+      lastResult,
+      signIn,
+      signUp,
+      signOut,
+      syncNow,
+    }),
+    [
+      resolvedConfig,
+      user,
+      status,
+      lastResult,
+      settings.lastCloudSyncAt,
+      lastError,
+      signIn,
+      signUp,
+      signOut,
+      syncNow,
+    ],
+  );
+
+  return (
+    <CloudSyncContext.Provider value={value}>
+      {children}
+    </CloudSyncContext.Provider>
+  );
+}

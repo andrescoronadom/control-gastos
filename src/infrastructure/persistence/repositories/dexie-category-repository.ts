@@ -1,6 +1,6 @@
 import type { Category } from '../../../domain/models/category';
 import type { ICategoryRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 export class DexieCategoryRepository implements ICategoryRepository {
   constructor(private readonly database: AppDatabase) {}
@@ -18,11 +18,21 @@ export class DexieCategoryRepository implements ICategoryRepository {
   }
 
   async put(category: Category): Promise<void> {
-    await this.database.categories.put(category);
+    await this.database.categories.put({
+      ...category,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async delete(id: string): Promise<void> {
-    await this.database.categories.delete(id);
+    await this.database.transaction(
+      'rw',
+      [this.database.categories, this.database.syncTombstones],
+      async () => {
+        await this.database.categories.delete(id);
+        await recordSyncTombstone(this.database, 'category', id);
+      },
+    );
   }
 
   async countUsage(id: string): Promise<number> {

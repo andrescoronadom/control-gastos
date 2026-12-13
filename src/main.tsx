@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { CloudSyncProvider } from './app/cloud-sync-context';
 import { DatabaseProvider } from './app/database-context';
 import { bootstrapDatabase } from './infrastructure/persistence/bootstrap';
 import './index.css';
@@ -13,7 +14,9 @@ bootstrapDatabase()
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <DatabaseProvider>
-          <App />
+          <CloudSyncProvider>
+            <App />
+          </CloudSyncProvider>
         </DatabaseProvider>
       </StrictMode>,
     );

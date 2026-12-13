@@ -1,6 +1,6 @@
 import type { RecurringTemplate } from '../../../domain/models/settings';
 import type { IRecurringRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 export class DexieRecurringRepository implements IRecurringRepository {
   private readonly db: AppDatabase;
@@ -19,10 +19,20 @@ export class DexieRecurringRepository implements IRecurringRepository {
   }
 
   async save(template: RecurringTemplate): Promise<void> {
-    await this.db.recurringTemplates.put(template);
+    await this.db.recurringTemplates.put({
+      ...template,
+      updatedAt: template.updatedAt ?? new Date().toISOString(),
+    });
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.recurringTemplates.delete(id);
+    await this.db.transaction(
+      'rw',
+      [this.db.recurringTemplates, this.db.syncTombstones],
+      async () => {
+        await this.db.recurringTemplates.delete(id);
+        await recordSyncTombstone(this.db, 'recurring_template', id);
+      },
+    );
   }
 }

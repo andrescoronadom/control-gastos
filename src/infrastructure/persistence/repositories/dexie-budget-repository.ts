@@ -1,6 +1,6 @@
 import type { Budget } from '../../../domain/models/budget';
 import type { IBudgetRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 export class DexieBudgetRepository implements IBudgetRepository {
   private readonly db: AppDatabase;
@@ -28,6 +28,13 @@ export class DexieBudgetRepository implements IBudgetRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.budgets.delete(id);
+    await this.db.transaction(
+      'rw',
+      [this.db.budgets, this.db.syncTombstones],
+      async () => {
+        await this.db.budgets.delete(id);
+        await recordSyncTombstone(this.db, 'budget', id);
+      },
+    );
   }
 }

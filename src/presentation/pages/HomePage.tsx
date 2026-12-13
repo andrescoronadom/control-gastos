@@ -8,6 +8,7 @@ import {
   Repeat,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
 import { confirmRecurringExpense } from '../../application/management/recurring-service';
 import {
@@ -36,6 +37,7 @@ import { useFilterStore } from '../state/filter-store';
 
 export function HomePage() {
   const { repos } = useDatabase();
+  const cloud = useCloudSync();
   const { groupId, setGroupId, buildQueryString } = useFilterStore();
   const { settings } = useSettings();
   const { allGroups, activeGroups } = useGroups();
@@ -128,7 +130,37 @@ export function HomePage() {
     <AppShell
       title="Inicio"
       subtitle="Operación diaria · Personal & Emprendimiento"
-      rightSlot={<StatusBadge tone="success" label="Local-First" />}
+      rightSlot={
+        cloud.user ? (
+          <button
+            type="button"
+            onClick={() => void cloud.syncNow()}
+            aria-label="Sincronizar con la nube"
+            className="cursor-pointer"
+          >
+            <StatusBadge
+              tone={
+                cloud.status === 'error'
+                  ? 'danger'
+                  : cloud.status === 'offline'
+                    ? 'warning'
+                    : 'success'
+              }
+              label={
+                cloud.status === 'syncing'
+                  ? 'Sincronizando…'
+                  : cloud.status === 'offline'
+                    ? 'Sin red'
+                    : cloud.status === 'error'
+                      ? 'Error nube'
+                      : 'Nube activa'
+              }
+            />
+          </button>
+        ) : (
+          <StatusBadge tone="success" label="Local-First" />
+        )
+      }
     >
       <div className="space-y-4">
         {/* Selector rápido de grupo (Patrón en Z arriba izquierda) */}

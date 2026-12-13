@@ -4,10 +4,13 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Cloud,
   Download,
   Eye,
   EyeOff,
+  LogOut,
   Plus,
+  RefreshCw,
   Repeat,
   RotateCcw,
   Trash2,
@@ -20,6 +23,7 @@ import {
   setDefaultGroup,
 } from '../../application/management/group-service';
 import { confirmRecurringExpense } from '../../application/management/recurring-service';
+import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
 import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
@@ -113,6 +117,7 @@ const OCR_OPTIONS: Array<{
 
 export function ManagementPage() {
   const { db, repos, services } = useDatabase();
+  const cloud = useCloudSync();
   const {
     allGroups,
     activeGroups,
@@ -187,6 +192,18 @@ export function ManagementPage() {
   const [showSheetsToken, setShowSheetsToken] = useState(false);
   const [testingSheets, setTestingSheets] = useState(false);
 
+  // Estado de sincronización Supabase
+  const [supabaseUrlInput, setSupabaseUrlInput] = useState(
+    settings.supabaseUrl ?? '',
+  );
+  const [supabaseKeyInput, setSupabaseKeyInput] = useState(
+    settings.supabaseAnonKey ?? '',
+  );
+  const [showSupabaseKey, setShowSupabaseKey] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -197,6 +214,8 @@ export function ManagementPage() {
     setSheetsWebAppUrl(settings.sheetsWebAppUrl ?? '');
     setSheetsApiToken(settings.sheetsApiToken ?? '');
     setSheetsWriteBackEnabled(settings.sheetsWriteBackEnabled);
+    setSupabaseUrlInput(settings.supabaseUrl ?? '');
+    setSupabaseKeyInput(settings.supabaseAnonKey ?? '');
   }, [
     settings.ocrProvider,
     settings.geminiApiKey,
@@ -204,6 +223,8 @@ export function ManagementPage() {
     settings.sheetsWebAppUrl,
     settings.sheetsApiToken,
     settings.sheetsWriteBackEnabled,
+    settings.supabaseUrl,
+    settings.supabaseAnonKey,
   ]);
 
   function notifySuccess(message: string) {
@@ -462,6 +483,86 @@ export function ManagementPage() {
       );
     } finally {
       setRestoreBusy(false);
+    }
+  }
+
+  async function handleSaveSupabaseCredentials() {
+    setActionError(null);
+    setFeedback(null);
+    const url = supabaseUrlInput.trim();
+    const key = supabaseKeyInput.trim();
+    if (!url || !key) {
+      setActionError('Ingresa tanto la URL del proyecto como la Anon Key.');
+      return;
+    }
+    await repos.settings.update({
+      supabaseUrl: url,
+      supabaseAnonKey: key,
+    });
+    notifySuccess('Credenciales de Supabase guardadas en este dispositivo.');
+  }
+
+  async function handleCloudSignIn() {
+    if (!authEmail.trim() || authPassword.length < 6) {
+      setActionError('Ingresa tu correo y una contraseña de al menos 6 caracteres.');
+      return;
+    }
+    setAuthBusy(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      await cloud.signIn(authEmail, authPassword);
+      setAuthPassword('');
+      notifySuccess('Sesión iniciada. Sincronizando tus datos con Supabase…');
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos iniciar sesión en Supabase.',
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleCloudSignUp() {
+    if (!authEmail.trim() || authPassword.length < 6) {
+      setActionError('Ingresa tu correo y una contraseña de al menos 6 caracteres.');
+      return;
+    }
+    setAuthBusy(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const res = await cloud.signUp(authEmail, authPassword);
+      setAuthPassword('');
+      if (res.needsEmailConfirmation) {
+        notifySuccess(
+          'Cuenta creada. Revisa tu correo para confirmar o desactiva "Confirm email" en Supabase.',
+        );
+      } else {
+        notifySuccess('Cuenta creada. Subiendo tus datos locales a la nube…');
+      }
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos crear la cuenta en Supabase.',
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleManualCloudSync() {
+    setActionError(null);
+    const result = await cloud.syncNow();
+    if (result) {
+      notifySuccess(
+        `Sincronización completa: ${result.pushed} subidos, ${result.pulled} descargados.`,
+      );
+    } else if (cloud.lastError) {
+      setActionError(cloud.lastError);
     }
   }
 
@@ -941,6 +1042,191 @@ export function ManagementPage() {
         {/* Pestaña Configuración */}
         {activeTab === 'config' && (
           <div className="space-y-3">
+            {/* Sincronización en la Nube (Supabase) (RF-16) */}
+            <Card className="space-y-4 border-emerald-200/80">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Cloud
+                    className="h-4 w-4 text-[#0E6F55]"
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Sincronización en la Nube (Supabase)
+                  </h3>
+                </div>
+                {cloud.user ? (
+                  <StatusBadge
+                    tone={
+                      cloud.status === 'error'
+                        ? 'danger'
+                        : cloud.status === 'offline'
+                          ? 'warning'
+                          : 'success'
+                    }
+                    label={
+                      cloud.status === 'syncing'
+                        ? 'Sincronizando…'
+                        : cloud.status === 'error'
+                          ? 'Error sync'
+                          : cloud.status === 'offline'
+                            ? 'Sin red'
+                            : 'Conectado'
+                    }
+                  />
+                ) : cloud.isConfigured ? (
+                  <StatusBadge tone="info" label="Listo para entrar" />
+                ) : (
+                  <StatusBadge tone="neutral" label="Sin configurar" />
+                )}
+              </div>
+
+              <p className="text-xs text-[#64748B]">
+                Sincroniza automáticamente tus gastos, fotos de facturas,
+                grupos, pedidos y presupuestos entre celular y PC usando tu
+                propia cuenta privada.
+              </p>
+
+              {cloud.configSource !== 'env' ? (
+                <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">
+                  <TextField
+                    label="Supabase Project URL"
+                    placeholder="https://xxxx.supabase.co"
+                    value={supabaseUrlInput}
+                    onChange={(e) => setSupabaseUrlInput(e.target.value)}
+                  />
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <TextField
+                        label="Supabase Anon / Publishable Key"
+                        type={showSupabaseKey ? 'text' : 'password'}
+                        placeholder="eyJhbGci..."
+                        value={supabaseKeyInput}
+                        onChange={(e) => setSupabaseKeyInput(e.target.value)}
+                      />
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      aria-label={
+                        showSupabaseKey ? 'Ocultar Key' : 'Mostrar Key'
+                      }
+                      onClick={() => setShowSupabaseKey((v) => !v)}
+                    >
+                      {showSupabaseKey ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => void handleSaveSupabaseCredentials()}
+                  >
+                    Guardar credenciales Supabase
+                  </Button>
+                </div>
+              ) : null}
+
+              {cloud.isConfigured && !cloud.user ? (
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <TextField
+                      label="Correo electrónico"
+                      type="email"
+                      placeholder="tu@correo.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                    />
+                    <TextField
+                      label="Contraseña"
+                      type="password"
+                      placeholder="Mínimo 6 caracteres"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={authBusy}
+                      onClick={() => void handleCloudSignIn()}
+                    >
+                      {authBusy ? 'Procesando…' : 'Iniciar sesión'}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      disabled={authBusy}
+                      onClick={() => void handleCloudSignUp()}
+                    >
+                      Crear cuenta
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {cloud.user ? (
+                <div className="space-y-3">
+                  <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 text-xs space-y-1">
+                    <p className="text-[#0F172A] font-medium">
+                      Sesión activa:{' '}
+                      <span className="font-semibold text-[#0E6F55]">
+                        {cloud.user.email}
+                      </span>
+                    </p>
+                    {cloud.lastSyncedAt ? (
+                      <p className="text-[#64748B] font-mono-tabular">
+                        Última sincronización:{' '}
+                        {new Intl.DateTimeFormat('es-CO', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        }).format(new Date(cloud.lastSyncedAt))}
+                      </p>
+                    ) : null}
+                    {cloud.lastError ? (
+                      <p className="text-[#DC2626] font-medium">
+                        {cloud.lastError}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={cloud.status === 'syncing'}
+                      onClick={() => void handleManualCloudSync()}
+                    >
+                      <RefreshCw
+                        className={[
+                          'h-4 w-4',
+                          cloud.status === 'syncing' ? 'animate-spin' : '',
+                        ].join(' ')}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {cloud.status === 'syncing'
+                          ? 'Sincronizando…'
+                          : 'Sincronizar ahora'}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      disabled={cloud.status === 'syncing'}
+                      onClick={() => void cloud.signOut()}
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>Cerrar sesión</span>
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </Card>
+
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#0F172A]">

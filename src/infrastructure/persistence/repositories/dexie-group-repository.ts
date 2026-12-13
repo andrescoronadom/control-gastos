@@ -1,6 +1,6 @@
 import type { ExpenseGroup } from '../../../domain/models/group';
 import type { IGroupRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 export class DexieGroupRepository implements IGroupRepository {
   constructor(private readonly database: AppDatabase) {}
@@ -23,7 +23,14 @@ export class DexieGroupRepository implements IGroupRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.database.groups.delete(id);
+    await this.database.transaction(
+      'rw',
+      [this.database.groups, this.database.syncTombstones],
+      async () => {
+        await this.database.groups.delete(id);
+        await recordSyncTombstone(this.database, 'group', id);
+      },
+    );
   }
 
   async countUsage(id: string): Promise<number> {

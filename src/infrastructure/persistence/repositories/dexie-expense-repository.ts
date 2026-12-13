@@ -1,7 +1,7 @@
 import type { Expense } from '../../../domain/models/expense';
 import type { ReceiptAttachment } from '../../../domain/models/receipt';
 import type { IExpenseRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 function sortExpensesDesc(a: Expense, b: Expense): number {
   const byDate = b.occurredOn.localeCompare(a.occurredOn);
@@ -75,9 +75,12 @@ export class DexieExpenseRepository implements IExpenseRepository {
   async delete(id: string): Promise<void> {
     await this.database.transaction(
       'rw',
-      this.database.expenses,
-      this.database.allocations,
-      this.database.receipts,
+      [
+        this.database.expenses,
+        this.database.allocations,
+        this.database.receipts,
+        this.database.syncTombstones,
+      ],
       async () => {
         const existing = await this.database.expenses.get(id);
         await this.database.allocations
@@ -86,8 +89,14 @@ export class DexieExpenseRepository implements IExpenseRepository {
           .delete();
         if (existing?.receiptId) {
           await this.database.receipts.delete(existing.receiptId);
+          await recordSyncTombstone(
+            this.database,
+            'receipt_meta',
+            existing.receiptId,
+          );
         }
         await this.database.expenses.delete(id);
+        await recordSyncTombstone(this.database, 'expense', id);
       },
     );
   }

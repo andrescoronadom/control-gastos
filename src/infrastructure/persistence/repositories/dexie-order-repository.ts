@@ -92,7 +92,10 @@ export class DexieOrderRepository implements IOrderRepository {
     paymentId: string,
     status: OrderPaymentRecordStatus,
   ): Promise<void> {
-    await this.database.orderPayments.update(paymentId, { status });
+    await this.database.orderPayments.update(paymentId, {
+      status,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async listDirectAllocationsByOrder(
