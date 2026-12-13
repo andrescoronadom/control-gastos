@@ -9,6 +9,19 @@ import './index.css';
 
 const BOOTSTRAP_TIMEOUT_MS = 3000;
 
+if (
+  typeof navigator !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  navigator.serviceWorker.controller
+) {
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+}
+
 Promise.race([
   bootstrapDatabase(),
   new Promise<void>((resolve) => {

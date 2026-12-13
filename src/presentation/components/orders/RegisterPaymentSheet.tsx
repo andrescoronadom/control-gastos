@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useMemo,
   useState,
   type ChangeEvent,
@@ -37,7 +36,6 @@ export function RegisterPaymentSheet({
 }: RegisterPaymentSheetProps) {
   const { repos, services } = useDatabase();
   const today = useMemo(() => todayYmd(), []);
-  const receiptInputId = useId();
 
   const [amountText, setAmountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
@@ -71,7 +69,11 @@ export function RegisterPaymentSheet({
     parseMoneyInput(amountText, order.currency) ?? 0;
 
   async function handleAttachReceipt(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    window.setTimeout(() => {
+      input.value = '';
+    }, 0);
     if (!file) return;
 
     try {
@@ -259,37 +261,28 @@ export function RegisterPaymentSheet({
           />
         </div>
 
-        <div>
+        <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 w-full px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none">
           <input
-            id={receiptInputId}
             type="file"
-            accept="image/*,.jpg,.jpeg,.png,.webp"
+            accept="image/*"
             aria-label="Adjuntar comprobante"
-            onClick={(e) => {
-              e.currentTarget.value = '';
-            }}
             onChange={handleAttachReceipt}
-            className="sr-only"
+            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
           />
-          <label
-            htmlFor={receiptInputId}
-            className="inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 w-full px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none"
-          >
-            {compressedReceipt ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
-                <span>
-                  Comprobante adjunto (
-                  {Math.round(compressedReceipt.sizeBytes / 1024)} KB)
-                </span>
-              </>
-            ) : (
-              <>
-                <Paperclip className="h-4 w-4" aria-hidden="true" />
-                <span>Adjuntar comprobante (opcional)</span>
-              </>
-            )}
-          </label>
+          {compressedReceipt ? (
+            <span className="inline-flex items-center gap-2 pointer-events-none">
+              <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+              <span>
+                Comprobante adjunto (
+                {Math.round(compressedReceipt.sizeBytes / 1024)} KB)
+              </span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-2 pointer-events-none">
+              <Paperclip className="h-4 w-4" aria-hidden="true" />
+              <span>Adjuntar comprobante (opcional)</span>
+            </span>
+          )}
         </div>
 
         <Button

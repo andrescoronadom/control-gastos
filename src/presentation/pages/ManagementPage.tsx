@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -168,7 +168,6 @@ export function ManagementPage() {
   const [pendingRestorePreview, setPendingRestorePreview] =
     useState<BackupPayload | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
-  const backupInputId = useId();
 
   // Estado de configuración OCR
   const [ocrProvider, setOcrProvider] = useState<AppSettings['ocrProvider']>(
@@ -447,7 +446,11 @@ export function ManagementPage() {
   }
 
   async function handleSelectRestoreFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    window.setTimeout(() => {
+      input.value = '';
+    }, 0);
     if (!file) return;
 
     setActionError(null);
@@ -1613,18 +1616,6 @@ export function ManagementPage() {
                 </p>
               ) : null}
 
-              <input
-                id={backupInputId}
-                type="file"
-                accept=".json,application/json"
-                aria-label="Seleccionar archivo JSON de respaldo"
-                className="sr-only"
-                onClick={(e) => {
-                  e.currentTarget.value = '';
-                }}
-                onChange={(e) => void handleSelectRestoreFile(e)}
-              />
-
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   variant="primary"
@@ -1635,16 +1626,27 @@ export function ManagementPage() {
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Exportar respaldo JSON</span>
                 </Button>
-                <label
-                  htmlFor={backupInputId}
+                <div
                   className={[
-                    'inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none',
+                    'relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none',
                     restoreBusy ? 'opacity-50 pointer-events-none' : '',
                   ].join(' ')}
                 >
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  <span>Importar respaldo JSON</span>
-                </label>
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    aria-label="Seleccionar archivo JSON de respaldo"
+                    onChange={(e) => void handleSelectRestoreFile(e)}
+                    className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                  />
+                  <Upload
+                    className="h-4 w-4 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <span className="pointer-events-none">
+                    Importar respaldo JSON
+                  </span>
+                </div>
               </div>
             </Card>
           </div>

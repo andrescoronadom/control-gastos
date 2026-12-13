@@ -168,7 +168,7 @@ describe('ScanReceiptPage', () => {
     expect(await testDb.receipts.count()).toBe(1);
   });
 
-  it('usa labels nativos conectados a inputs sr-only y permite omitir OCR mientras procesa', async () => {
+  it('usa inputs táctiles directos de área completa y permite omitir OCR mientras procesa', async () => {
     const testDb = await createSeededTestDb();
     let resolvePending!: () => void;
     const hangingExtractor: IReceiptExtractor = {
@@ -203,15 +203,19 @@ describe('ScanReceiptPage', () => {
 
     const cameraInput = screen.getByLabelText('Capturar foto con cámara');
     const galleryInput = screen.getByLabelText('Seleccionar imagen de galería');
-    expect(cameraInput).toHaveClass('sr-only');
+    expect(cameraInput).toHaveClass('absolute', 'inset-0', 'opacity-0');
     expect(cameraInput).not.toHaveClass('hidden');
-    expect(galleryInput).toHaveClass('sr-only');
-    expect(galleryInput).not.toHaveClass('hidden');
+    expect(cameraInput).not.toHaveClass('sr-only');
+    expect(cameraInput).toHaveAttribute('accept', 'image/*');
 
-    const cameraLabel = screen.getByText('Tomar Foto').closest('label');
-    const galleryLabel = screen.getByText('Elegir de Galería').closest('label');
-    expect(cameraLabel).toHaveAttribute('for', cameraInput.getAttribute('id'));
-    expect(galleryLabel).toHaveAttribute('for', galleryInput.getAttribute('id'));
+    expect(galleryInput).toHaveClass('absolute', 'inset-0', 'opacity-0');
+    expect(galleryInput).not.toHaveClass('hidden');
+    expect(galleryInput).not.toHaveClass('sr-only');
+    expect(galleryInput).toHaveAttribute('accept', 'image/*');
+
+    expect(
+      screen.getByRole('button', { name: /Usar cámara integrada/i }),
+    ).toBeInTheDocument();
 
     const file = new File(['receipt-bytes'], 'lenta.jpg', {
       type: 'image/jpeg',

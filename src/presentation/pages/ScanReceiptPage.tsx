@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -40,6 +39,7 @@ import {
   type SplitDraftRow,
 } from '../components/expenses/SplitEditor';
 import { AppShell } from '../components/layout/AppShell';
+import { LiveCameraSheet } from '../components/receipts/LiveCameraSheet';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
 import { getIcon } from '../components/ui/icon-registry';
@@ -86,10 +86,9 @@ export function ScanReceiptPage() {
   const { groupId: filterGroupId, buildQueryString } = useFilterStore();
 
   const today = useMemo(() => todayYmd(), []);
-  const cameraInputId = useId();
-  const galleryInputId = useId();
   const scanTokenRef = useRef(0);
   const pendingCompressedRef = useRef<CompressedImage | null>(null);
+  const [liveCameraOpen, setLiveCameraOpen] = useState(false);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
@@ -291,10 +290,14 @@ export function ScanReceiptPage() {
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (file) {
       void processFile(file);
     }
+    window.setTimeout(() => {
+      input.value = '';
+    }, 0);
   }
 
   function handleContinueToStep3() {
@@ -518,30 +521,6 @@ export function ScanReceiptPage() {
               total.
             </p>
 
-            <input
-              id={cameraInputId}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              aria-label="Capturar foto con cámara"
-              onClick={(e) => {
-                e.currentTarget.value = '';
-              }}
-              onChange={handleFileChange}
-              className="sr-only"
-            />
-            <input
-              id={galleryInputId}
-              type="file"
-              accept="image/*,.jpg,.jpeg,.png,.webp"
-              aria-label="Seleccionar imagen de galería"
-              onClick={(e) => {
-                e.currentTarget.value = '';
-              }}
-              onChange={handleFileChange}
-              className="sr-only"
-            />
-
             {processingStatus ? (
               <div
                 role="status"
@@ -565,21 +544,49 @@ export function ScanReceiptPage() {
                 ) : null}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label
-                  htmlFor={cameraInputId}
-                  className="inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-[#0E6F55] text-white hover:bg-[#0B5A45] font-semibold shadow-sm transition-executive cursor-pointer select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]"
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-[#0E6F55] text-white hover:bg-[#0B5A45] font-semibold shadow-sm transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      aria-label="Capturar foto con cámara"
+                      onChange={handleFileChange}
+                      className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                    />
+                    <Camera
+                      className="h-5 w-5 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <span className="pointer-events-none">Tomar Foto</span>
+                  </div>
+
+                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      aria-label="Seleccionar imagen de galería"
+                      onChange={handleFileChange}
+                      className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                    />
+                    <Upload
+                      className="h-5 w-5 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <span className="pointer-events-none">Elegir de Galería</span>
+                  </div>
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="md"
+                  fullWidth
+                  onClick={() => setLiveCameraOpen(true)}
                 >
-                  <Camera className="h-5 w-5" aria-hidden="true" />
-                  <span>Tomar Foto</span>
-                </label>
-                <label
-                  htmlFor={galleryInputId}
-                  className="inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]"
-                >
-                  <Upload className="h-5 w-5" aria-hidden="true" />
-                  <span>Elegir de Galería</span>
-                </label>
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <span>Usar cámara integrada (alternativa)</span>
+                </Button>
               </div>
             )}
           </Card>
@@ -1088,6 +1095,12 @@ export function ScanReceiptPage() {
           />
         ) : null}
       </Sheet>
+
+      <LiveCameraSheet
+        open={liveCameraOpen}
+        onClose={() => setLiveCameraOpen(false)}
+        onCaptured={(file) => void processFile(file)}
+      />
     </AppShell>
   );
 }
