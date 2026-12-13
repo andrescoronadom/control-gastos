@@ -1,0 +1,170 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DatabaseProvider } from '../../app/database-context';
+import type { IImageCompressor } from '../../domain/ports/media';
+import type { IReceiptExtractor } from '../../domain/ports/receipt-extractor';
+import { createId } from '../../domain/services/id';
+import {
+  createDatabase,
+  type AppDatabase,
+} from '../../infrastructure/persistence/dexie-db';
+import { seedDatabase } from '../../infrastructure/persistence/seeds';
+import { ScanReceiptPage } from './ScanReceiptPage';
+
+const openDbs: AppDatabase[] = [];
+
+async function createSeededTestDb(): Promise<AppDatabase> {
+  const database = createDatabase(`test-${createId()}`);
+  openDbs.push(database);
+  await database.open();
+  await seedDatabase(database);
+  return database;
+}
+
+const mockCompressor: IImageCompressor = {
+  async compress() {
+    return {
+      blob: new Blob(['compressed-webp'], { type: 'image/webp' }),
+      mimeType: 'image/webp',
+      sizeBytes: 98_000,
+      width: 800,
+      height: 1200,
+    };
+  },
+};
+
+afterEach(async () => {
+  while (openDbs.length > 0) {
+    const database = openDbs.pop();
+    if (database) {
+      await database.delete();
+    }
+  }
+});
+
+describe('ScanReceiptPage', () => {
+  it('completa el flujo 1 -> 2 -> 3 y guarda gasto, asignación y recibo en IndexedDB', async () => {
+    const testDb = await createSeededTestDb();
+    const okExtractor: IReceiptExtractor = {
+      engine: 'gemini',
+      async extract() {
+        return {
+          engine: 'gemini',
+          overallConfidence: 'high',
+          merchant: { value: 'Restaurante El Patio', confidence: 'high' },
+          occurredOn: { value: '2026-12-12', confidence: 'high' },
+          totalAmountMinor: { value: 64000, confidence: 'high' },
+          suggestedCategorySlug: { value: 'restaurante', confidence: 'high' },
+          items: [{ description: 'Plato del día', totalPriceMinor: 64000 }],
+          rawText: 'RESTAURANTE EL PATIO TOTAL 64000',
+        };
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/escanear']}>
+        <DatabaseProvider
+          database={testDb}
+          services={{
+            compressor: mockCompressor,
+            extractorFactory: () => okExtractor,
+          }}
+        >
+          <Routes>
+            <Route path="/escanear" element={<ScanReceiptPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const fileInput = screen.getByLabelText('Seleccionar imagen de galería');
+    const file = new File(['receipt-bytes'], 'factura.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(
+      await screen.findByDisplayValue('Restaurante El Patio'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Verificado').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Ítems detectados (1)')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Continuar a clasificar' }),
+    );
+
+    const saveBtn = await screen.findByRole('button', {
+      name: 'Confirmar y Guardar',
+    });
+    fireEvent.click(saveBtn);
+
+    expect(
+      await screen.findByText('Gasto guardado con factura'),
+    ).toBeInTheDocument();
+    expect(await testDb.expenses.count()).toBe(1);
+    expect(await testDb.allocations.count()).toBe(1);
+    expect(await testDb.receipts.count()).toBe(1);
+
+    const saved = (await testDb.expenses.toArray())[0];
+    expect(saved.receiptId).toBeTruthy();
+    expect(saved.source).toBe('ocr_gemini');
+  });
+
+  it('conserva la foto en manual_fallback cuando falla la extracción y permite guardar manualmente', async () => {
+    const testDb = await createSeededTestDb();
+    const failingExtractor: IReceiptExtractor = {
+      engine: 'tesseract',
+      async extract() {
+        throw new Error('OCR falló');
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/escanear']}>
+        <DatabaseProvider
+          database={testDb}
+          services={{
+            compressor: mockCompressor,
+            extractorFactory: () => failingExtractor,
+          }}
+        >
+          <Routes>
+            <Route path="/escanear" element={<ScanReceiptPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const fileInput = screen.getByLabelText('Seleccionar imagen de galería');
+    const file = new File(['receipt-bytes'], 'borrosa.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(
+      await screen.findByText(/Tu foto quedó guardada/i),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Monto Total/i), {
+      target: { value: '28000' },
+    });
+    fireEvent.change(screen.getByLabelText('Nombre del comercio'), {
+      target: { value: 'Farmacia Local' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Continuar a clasificar' }),
+    );
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Medicamentos' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar y Guardar' }),
+    );
+
+    expect(
+      await screen.findByText('Gasto guardado con factura'),
+    ).toBeInTheDocument();
+    expect(await testDb.receipts.count()).toBe(1);
+  });
+});

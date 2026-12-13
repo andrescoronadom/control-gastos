@@ -1,0 +1,28 @@
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { DashboardPage } from '../presentation/pages/DashboardPage';
+import { ExpenseDetailPage } from '../presentation/pages/ExpenseDetailPage';
+import { HomePage } from '../presentation/pages/HomePage';
+import { ManagementPage } from '../presentation/pages/ManagementPage';
+import { ManualExpensePage } from '../presentation/pages/ManualExpensePage';
+import { MovementsPage } from '../presentation/pages/MovementsPage';
+import { OrdersPage } from '../presentation/pages/OrdersPage';
+import { ScanReceiptPage } from '../presentation/pages/ScanReceiptPage';
+
+export const appRoutes = [
+  { path: '/', element: <HomePage /> },
+  { path: '/pedidos', element: <OrdersPage /> },
+  { path: '/movimientos', element: <MovementsPage /> },
+  { path: '/tableros', element: <DashboardPage /> },
+  { path: '/gestion', element: <ManagementPage /> },
+  { path: '/escanear', element: <ScanReceiptPage /> },
+  { path: '/gastos/nuevo', element: <ManualExpensePage /> },
+  { path: '/gastos/:id', element: <ExpenseDetailPage /> },
+  { path: '/gastos/:id/editar', element: <ManualExpensePage /> },
+  { path: '*', element: <Navigate to="/" replace /> },
+];
+
+const router = createBrowserRouter(appRoutes);
+
+export function AppRouter() {
+  return <RouterProvider router={router} />;
+}

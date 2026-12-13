@@ -1,0 +1,29 @@
+import type { CurrencyCode, PaymentMethod } from './common';
+
+export interface RecurringTemplate {
+  id: string;
+  title: string;
+  amountMinor: number;
+  currency: CurrencyCode;
+  groupId: string;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+  merchant: string;
+  frequency: 'weekly' | 'biweekly' | 'monthly' | 'yearly';
+  nextDueOn: string;
+  isActive: boolean;
+}
+
+export interface AppSettings {
+  id: 'singleton';
+  baseCurrency: CurrencyCode;
+  defaultGroupId: string;
+  ocrProvider: 'gemini' | 'tesseract' | 'manual_only';
+  geminiApiKey?: string;
+  geminiProxyUrl?: string;
+  sheetsWebAppUrl?: string;
+  sheetsApiToken?: string;
+  sheetsWriteBackEnabled: boolean;
+  lastOrdersSyncAt?: string;
+  lastBackupAt?: string;
+}

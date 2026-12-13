@@ -1,0 +1,788 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Info,
+} from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DomainValidationError } from '../../application/errors';
+import { DuplicateExpenseError } from '../../application/expenses/errors';
+import {
+  createExpense,
+  updateExpense,
+} from '../../application/expenses/expense-service';
+import { useDatabase } from '../../app/database-context';
+import type { Category } from '../../domain/models/category';
+import type { PaymentMethod } from '../../domain/models/common';
+import type { Expense } from '../../domain/models/expense';
+import type { ExpenseGroup } from '../../domain/models/group';
+import { formatMoney, parseMoneyInput } from '../../domain/services/money';
+import { addDaysYmd, todayYmd } from '../../domain/services/period';
+import { AppShell } from '../components/layout/AppShell';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { getIcon } from '../components/ui/icon-registry';
+import { TextField } from '../components/ui/TextField';
+import { useCategories } from '../hooks/useCategories';
+import { useCategoryUsage, useExpense } from '../hooks/useExpenses';
+import { useFormDraft } from '../hooks/useFormDraft';
+import { useGroups } from '../hooks/useGroups';
+import { useSettings } from '../hooks/useSettings';
+import { PAYMENT_METHOD_OPTIONS } from '../labels';
+import { useFilterStore } from '../state/filter-store';
+
+interface ManualExpenseDraft {
+  amountText: string;
+  occurredOn: string;
+  groupId: string;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+  merchant: string;
+  note: string;
+}
+
+const LAST_PAYMENT_KEY = 'last-payment-method';
+
+function readLastPaymentMethod(): PaymentMethod {
+  try {
+    const raw = window.localStorage.getItem(LAST_PAYMENT_KEY);
+    if (
+      raw === 'cash' ||
+      raw === 'debit_card' ||
+      raw === 'credit_card' ||
+      raw === 'transfer' ||
+      raw === 'other'
+    ) {
+      return raw;
+    }
+  } catch {
+    // Ignorar error de localStorage.
+  }
+  return 'cash';
+}
+
+function saveLastPaymentMethod(method: PaymentMethod): void {
+  try {
+    window.localStorage.setItem(LAST_PAYMENT_KEY, method);
+  } catch {
+    // Ignorar error de localStorage.
+  }
+}
+
+function isCategoryCompatible(
+  category: Category,
+  group: ExpenseGroup | undefined,
+): boolean {
+  if (!group || group.groupKind === 'event') {
+    return true;
+  }
+  if (group.groupKind === 'personal') {
+    return category.scope === 'personal' || category.scope === 'both';
+  }
+  return category.scope === 'business' || category.scope === 'both';
+}
+
+export function ManualExpensePage() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const navigate = useNavigate();
+
+  const { repos } = useDatabase();
+  const { settings } = useSettings();
+  const { activeGroups } = useGroups();
+  const { activeCategories } = useCategories();
+  const categoryUsage = useCategoryUsage();
+  const { expense: editingExpense, isLoading: loadingExpense } = useExpense(id);
+  const { groupId: filterGroupId, buildQueryString } = useFilterStore();
+
+  const today = useMemo(() => todayYmd(), []);
+  const yesterday = useMemo(() => addDaysYmd(today, -1), [today]);
+
+  const [amountText, setAmountText] = useState('');
+  const [occurredOn, setOccurredOn] = useState(today);
+  const [groupId, setGroupId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
+    readLastPaymentMethod(),
+  );
+  const [merchant, setMerchant] = useState('');
+  const [note, setNote] = useState('');
+
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<Expense[] | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [savedExpense, setSavedExpense] = useState<Expense | null>(null);
+
+  const restoredDraftRef = useRef(false);
+  const hydratedEditRef = useRef(false);
+
+  const draftValue = useMemo<ManualExpenseDraft>(
+    () => ({
+      amountText,
+      occurredOn,
+      groupId,
+      categoryId,
+      paymentMethod,
+      merchant,
+      note,
+    }),
+    [
+      amountText,
+      occurredOn,
+      groupId,
+      categoryId,
+      paymentMethod,
+      merchant,
+      note,
+    ],
+  );
+
+  const handleRestoreDraft = useCallback((draft: ManualExpenseDraft) => {
+    restoredDraftRef.current = true;
+    setAmountText(draft.amountText ?? '');
+    setOccurredOn(draft.occurredOn || today);
+    setGroupId(draft.groupId ?? '');
+    setCategoryId(draft.categoryId ?? '');
+    setPaymentMethod(draft.paymentMethod ?? 'cash');
+    setMerchant(draft.merchant ?? '');
+    setNote(draft.note ?? '');
+  }, [today]);
+
+  const draft = useFormDraft<ManualExpenseDraft>(
+    'manual-expense',
+    draftValue,
+    !isEditing && savedExpense === null,
+    handleRestoreDraft,
+  );
+
+  // Hidratar formulario en modo edición
+  useEffect(() => {
+    if (!isEditing || !editingExpense || hydratedEditRef.current) {
+      return;
+    }
+    hydratedEditRef.current = true;
+    const firstAlloc = editingExpense.allocations[0];
+    setAmountText(String(editingExpense.totalAmountMinor));
+    setOccurredOn(editingExpense.occurredOn);
+    setGroupId(firstAlloc?.groupId ?? '');
+    setCategoryId(firstAlloc?.categoryId ?? '');
+    setPaymentMethod(editingExpense.paymentMethod);
+    setMerchant(editingExpense.merchant);
+    setNote(editingExpense.note ?? '');
+  }, [isEditing, editingExpense]);
+
+  // Preseleccionar grupo inicial en modo creación (sin pisar borrador restaurado)
+  useEffect(() => {
+    if (isEditing || restoredDraftRef.current || groupId || activeGroups.length === 0) {
+      return;
+    }
+    const fromFilter =
+      filterGroupId !== 'all'
+        ? activeGroups.find((g) => g.id === filterGroupId)
+        : undefined;
+    const fromSettings = activeGroups.find(
+      (g) => g.id === settings.defaultGroupId,
+    );
+    const chosen = fromFilter ?? fromSettings ?? activeGroups[0];
+    if (chosen) {
+      setGroupId(chosen.id);
+    }
+  }, [
+    isEditing,
+    groupId,
+    activeGroups,
+    filterGroupId,
+    settings.defaultGroupId,
+  ]);
+
+  const selectedGroup = useMemo(
+    () => activeGroups.find((g) => g.id === groupId),
+    [activeGroups, groupId],
+  );
+
+  const compatibleCategories = useMemo(() => {
+    return activeCategories
+      .filter((cat) => isCategoryCompatible(cat, selectedGroup))
+      .sort((a, b) => {
+        const usageDiff =
+          (categoryUsage.get(b.id) ?? 0) - (categoryUsage.get(a.id) ?? 0);
+        if (usageDiff !== 0) return usageDiff;
+        return a.sortOrder - b.sortOrder;
+      });
+  }, [activeCategories, selectedGroup, categoryUsage]);
+
+  const visibleCategories = showAllCategories
+    ? compatibleCategories
+    : compatibleCategories.slice(0, 8);
+
+  const parsedAmountMinor = useMemo(
+    () => parseMoneyInput(amountText, settings.baseCurrency) ?? 0,
+    [amountText, settings.baseCurrency],
+  );
+
+  function handleSelectGroup(nextGroupId: string) {
+    setGroupId(nextGroupId);
+    const nextGroup = activeGroups.find((g) => g.id === nextGroupId);
+    const currentCat = activeCategories.find((c) => c.id === categoryId);
+    if (currentCat && !isCategoryCompatible(currentCat, nextGroup)) {
+      setCategoryId('');
+    }
+  }
+
+  async function submitExpense(allowDuplicate: boolean) {
+    setBusy(true);
+    setFieldErrors({});
+    setFormError(null);
+    if (!allowDuplicate) {
+      setDuplicateMatches(null);
+    }
+
+    const payload = {
+      amountMinor: parsedAmountMinor,
+      occurredOn,
+      merchant,
+      note,
+      paymentMethod,
+      groupId,
+      categoryId,
+    };
+
+    try {
+      if (isEditing && id) {
+        await updateExpense(repos, id, payload, { allowDuplicate, today });
+        saveLastPaymentMethod(paymentMethod);
+        navigate(`/gastos/${id}${buildQueryString()}`);
+      } else {
+        const created = await createExpense(repos, payload, {
+          allowDuplicate,
+          today,
+        });
+        saveLastPaymentMethod(paymentMethod);
+        draft.clear();
+        setDuplicateMatches(null);
+        setSavedExpense(created);
+      }
+    } catch (error) {
+      if (error instanceof DuplicateExpenseError) {
+        setDuplicateMatches(error.matches);
+        return;
+      }
+      if (error instanceof DomainValidationError) {
+        setFieldErrors(error.fieldErrors ?? {});
+        setFormError(error.message);
+        return;
+      }
+      setFormError('No pudimos guardar el gasto. Intenta nuevamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleFormSubmit(event: FormEvent) {
+    event.preventDefault();
+    void submitExpense(false);
+  }
+
+  function handleRegisterAnother() {
+    setSavedExpense(null);
+    setAmountText('');
+    setOccurredOn(today);
+    setCategoryId('');
+    setMerchant('');
+    setNote('');
+    setFieldErrors({});
+    setFormError(null);
+    setDuplicateMatches(null);
+    draft.clear();
+  }
+
+  const query = buildQueryString();
+
+  if (isEditing && loadingExpense) {
+    return (
+      <AppShell
+        title="Editar gasto"
+        backTo={id ? `/gastos/${id}` : '/movimientos'}
+        backLabel="Volver"
+      >
+        <Card className="py-8 text-center text-sm text-[#64748B]">
+          Cargando gasto…
+        </Card>
+      </AppShell>
+    );
+  }
+
+  if (isEditing && !editingExpense) {
+    return (
+      <AppShell
+        title="Editar gasto"
+        backTo="/movimientos"
+        backLabel="Movimientos"
+      >
+        <Card className="py-8 text-center space-y-3">
+          <p className="text-sm text-[#0F172A]">
+            No encontramos este gasto para editarlo.
+          </p>
+          <Link to={`/movimientos${query}`}>
+            <Button variant="secondary" size="md">
+              Volver a Movimientos
+            </Button>
+          </Link>
+        </Card>
+      </AppShell>
+    );
+  }
+
+  if (savedExpense) {
+    return (
+      <AppShell
+        title="Registro Manual Rápido"
+        subtitle="Guardado en el dispositivo"
+        backTo="/"
+        backLabel="Inicio"
+      >
+        <Card className="py-8 px-5 text-center space-y-5">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-[#0F172A]">Gasto guardado</h3>
+            <p className="text-2xl font-bold font-mono-tabular text-[#0E6F55]">
+              {formatMoney(savedExpense.totalAmountMinor, savedExpense.currency)}
+            </p>
+            <p className="text-sm text-[#475569]">{savedExpense.merchant}</p>
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleRegisterAnother}
+            >
+              Registrar otro gasto
+            </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link to={`/gastos/${savedExpense.id}${query}`} className="block">
+                <Button variant="secondary" size="md" fullWidth>
+                  Ver detalle
+                </Button>
+              </Link>
+              <Link to={`/${query}`} className="block">
+                <Button variant="secondary" size="md" fullWidth>
+                  Volver al inicio
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell
+      title={isEditing ? 'Editar gasto' : 'Registro Manual Rápido'}
+      subtitle={
+        isEditing
+          ? 'Actualiza los datos del movimiento'
+          : 'Etiquetas explícitas y guardado en < 15 segundos'
+      }
+      backTo={isEditing && id ? `/gastos/${id}` : '/'}
+      backLabel={isEditing ? 'Volver' : 'Inicio'}
+    >
+      <form onSubmit={handleFormSubmit} className="space-y-4 pb-24">
+        {draft.restored ? (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-[#0284C7]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Recuperamos tu borrador sin guardar</span>
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                draft.discard({
+                  amountText: '',
+                  occurredOn: today,
+                  groupId,
+                  categoryId: '',
+                  paymentMethod: readLastPaymentMethod(),
+                  merchant: '',
+                  note: '',
+                })
+              }
+              className="font-semibold underline cursor-pointer shrink-0 min-h-9 px-2"
+            >
+              Descartar
+            </button>
+          </div>
+        ) : null}
+
+        {formError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
+          >
+            <AlertCircle
+              className="h-4 w-4 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <span>{formError}</span>
+          </div>
+        ) : null}
+
+        {duplicateMatches && duplicateMatches.length > 0 ? (
+          <Card className="border-amber-300 bg-amber-50 space-y-3">
+            <div className="flex items-start gap-2 text-[#D97706]">
+              <AlertTriangle
+                className="h-5 w-5 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-sm font-semibold text-[#0F172A]">Posible gasto duplicado</p>
+                <p className="text-xs text-[#475569]">
+                  Ya existe un gasto similar en fechas cercanas. Compara antes
+                  de confirmar:
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-2xl bg-white p-2.5 border border-slate-200">
+                <p className="text-[#64748B] mb-1">Nuevo</p>
+                <p className="font-semibold text-[#0F172A] truncate">
+                  {merchant}
+                </p>
+                <p className="text-[#64748B] font-mono-tabular">{occurredOn}</p>
+                <p className="mt-1 font-bold font-mono-tabular text-[#0E6F55]">
+                  {formatMoney(parsedAmountMinor, settings.baseCurrency)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white p-2.5 border border-amber-300">
+                <p className="text-[#D97706] mb-1 font-medium">Existente</p>
+                <p className="font-semibold text-[#0F172A] truncate">
+                  {duplicateMatches[0].merchant}
+                </p>
+                <p className="text-[#64748B] font-mono-tabular">
+                  {duplicateMatches[0].occurredOn}
+                </p>
+                <p className="mt-1 font-bold font-mono-tabular text-[#0F172A]">
+                  {formatMoney(
+                    duplicateMatches[0].totalAmountMinor,
+                    duplicateMatches[0].currency,
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={busy}
+                onClick={() => void submitExpense(true)}
+              >
+                Guardar de todas formas
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                disabled={busy}
+                onClick={() => setDuplicateMatches(null)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
+        {/* 1. Monto del gasto */}
+        <Card className="space-y-2">
+          <label
+            htmlFor="expense-amount"
+            className="block text-xs font-medium text-[#475569]"
+          >
+            Monto del gasto ({settings.baseCurrency})
+          </label>
+          <input
+            id="expense-amount"
+            type="text"
+            inputMode="numeric"
+            placeholder="0"
+            value={amountText}
+            onChange={(e) => setAmountText(e.target.value)}
+            aria-invalid={fieldErrors.amountMinor ? 'true' : undefined}
+            className={[
+              'w-full min-h-12 rounded-2xl bg-[#F8FAFC] px-4 text-2xl font-bold font-mono-tabular text-[#0F172A] placeholder:text-[#64748B] border focus:outline-2 focus:outline-[#0E6F55]',
+              fieldErrors.amountMinor
+                ? 'border-[#DC2626]'
+                : 'border-slate-300',
+            ].join(' ')}
+          />
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+              = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
+            </span>
+            {fieldErrors.amountMinor ? (
+              <span role="alert" className="text-[#DC2626] font-medium">
+                {fieldErrors.amountMinor}
+              </span>
+            ) : null}
+          </div>
+        </Card>
+
+        {/* 2. Fecha */}
+        <Card className="space-y-2">
+          <label
+            htmlFor="expense-date"
+            className="block text-xs font-medium text-[#475569]"
+          >
+            Fecha de compra
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { label: 'Hoy', value: today },
+              { label: 'Ayer', value: yesterday },
+            ].map((chip) => {
+              const selected = occurredOn === chip.value;
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => setOccurredOn(chip.value)}
+                  className={[
+                    'min-h-11 md:min-h-9 px-3.5 rounded-xl text-xs font-medium transition-executive cursor-pointer',
+                    selected
+                      ? 'bg-[#0E6F55] text-white font-semibold'
+                      : 'bg-[#F8FAFC] text-[#475569] border border-slate-200 hover:text-[#0F172A]',
+                  ].join(' ')}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+            <input
+              id="expense-date"
+              type="date"
+              max={today}
+              value={occurredOn}
+              onChange={(e) => setOccurredOn(e.target.value)}
+              className="flex-1 min-w-[150px] min-h-11 md:min-h-9 rounded-xl bg-[#F8FAFC] border border-slate-300 px-3 text-sm font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+            />
+          </div>
+          {fieldErrors.occurredOn ? (
+            <p role="alert" className="text-xs text-[#DC2626] font-medium">
+              {fieldErrors.occurredOn}
+            </p>
+          ) : null}
+        </Card>
+
+        {/* 3. Grupo */}
+        <Card className="space-y-2">
+          <span className="block text-xs font-medium text-[#475569]">
+            Grupo
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Grupo de gasto"
+            className="flex flex-wrap gap-2"
+          >
+            {activeGroups.map((group) => {
+              const Icon = getIcon(group.icon);
+              const selected = groupId === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => handleSelectGroup(group.id)}
+                  style={selected ? { borderColor: group.color } : undefined}
+                  className={[
+                    'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                    selected
+                      ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
+                      : 'bg-[#F8FAFC] border-slate-200 text-[#475569] hover:text-[#0F172A]',
+                  ].join(' ')}
+                >
+                  <Icon
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: group.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{group.name}</span>
+                  {selected ? (
+                    <Check
+                      className="h-3.5 w-3.5 text-[#0E6F55]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          {fieldErrors.groupId ? (
+            <p role="alert" className="text-xs text-[#DC2626] font-medium">
+              {fieldErrors.groupId}
+            </p>
+          ) : null}
+        </Card>
+
+        {/* 4. Categoría */}
+        <Card className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#475569]">
+              Categoría
+            </span>
+            {compatibleCategories.length > 8 ? (
+              <button
+                type="button"
+                onClick={() => setShowAllCategories((v) => !v)}
+                className="text-xs font-semibold text-[#0E6F55] hover:underline cursor-pointer"
+              >
+                {showAllCategories
+                  ? 'Ver menos'
+                  : `Ver todas (${compatibleCategories.length})`}
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Categoría del gasto"
+            className="grid grid-cols-2 gap-2"
+          >
+            {visibleCategories.map((cat) => {
+              const Icon = getIcon(cat.icon);
+              const selected = categoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setCategoryId(cat.id)}
+                  style={selected ? { borderColor: cat.color } : undefined}
+                  className={[
+                    'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                    selected
+                      ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
+                      : 'bg-[#F8FAFC] border-slate-200 text-[#475569] hover:text-[#0F172A]',
+                  ].join(' ')}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Icon
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: cat.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{cat.name}</span>
+                  </span>
+                  {selected ? (
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          {fieldErrors.categoryId ? (
+            <p role="alert" className="text-xs text-[#DC2626] font-medium">
+              {fieldErrors.categoryId}
+            </p>
+          ) : null}
+        </Card>
+
+        {/* 5. Método de pago */}
+        <Card className="space-y-2">
+          <span className="block text-xs font-medium text-[#475569]">
+            Método de pago
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Método de pago"
+            className="flex flex-wrap gap-2"
+          >
+            {PAYMENT_METHOD_OPTIONS.map((option) => {
+              const selected = paymentMethod === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPaymentMethod(option.value)}
+                  className={[
+                    'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                    selected
+                      ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                      : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                  ].join(' ')}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* 6. Comercio y Nota */}
+        <Card className="space-y-4">
+          <TextField
+            label="¿Dónde o en qué gastaste?"
+            placeholder="Ej: Restaurante La Esquina, Harina..."
+            value={merchant}
+            onChange={(e) => setMerchant(e.target.value)}
+            error={fieldErrors.merchant}
+          />
+          <TextField
+            label="Nota (opcional)"
+            placeholder="Ej: Almuerzo equipo o compra urgente"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            error={fieldErrors.note}
+          />
+        </Card>
+
+        {/* Footer Sticky */}
+        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
+          <div className="mx-auto max-w-4xl">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={busy}
+            >
+              {busy
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Guardar Gasto'}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </AppShell>
+  );
+}

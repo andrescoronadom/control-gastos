@@ -1,0 +1,69 @@
+:root {
+  /* Superficies Light Fintech Ejecutivo (Referentes UI + design.md) */
+  --bg-main: #f4f6fa;
+  --bg-card: #ffffff;
+  --bg-elevated: #edf1f7;
+  --bg-input: #f8fafc;
+
+  /* Marca y Hero Esmeralda Ejecutivo */
+  --brand-primary: #0e6f55;
+  --brand-accent: #10b981;
+  --brand-ink: #0f172a;
+  --hero-gradient: linear-gradient(135deg, #092620 0%, #0e6f55 62%, #138a6a 100%);
+
+  /* Semánticos de alto contraste sobre superficies claras */
+  --semantic-success: #059669;
+  --semantic-warning: #d97706;
+  --semantic-danger: #dc2626;
+  --semantic-info: #0284c7;
+
+  /* Papel digital Nivel 3 para lectura prolongada de recibos */
+  --surface-paper-bg: #f8fafc;
+  --surface-paper-fg: #0f172a;
+
+  /* Tipografía y bordes */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: #e2e8f0;
+
+  /* Fuentes */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Movimiento (12 principios: easing ejecutivo) */
+  --ease-executive: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-gradient {
+  background: var(--hero-gradient);
+}
+
+.paper-card {
+  background-color: var(--surface-paper-bg);
+  color: var(--surface-paper-fg);
+}
+
+.transition-executive {
+  transition-timing-function: var(--ease-executive);
+  transition-duration: var(--duration-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

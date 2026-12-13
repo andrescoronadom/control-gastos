@@ -1,0 +1,203 @@
+import type { Category } from '../../domain/models/category';
+import type { ExpenseGroup } from '../../domain/models/group';
+import type { AppSettings } from '../../domain/models/settings';
+import type { AppDatabase } from './dexie-db';
+
+export const DEFAULT_GROUP_IDS = {
+  personal: 'grp-personal',
+  business: 'grp-business',
+  navidad: 'grp-navidad',
+} as const;
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  id: 'singleton',
+  baseCurrency: 'COP',
+  defaultGroupId: DEFAULT_GROUP_IDS.personal,
+  ocrProvider: 'tesseract',
+  sheetsWriteBackEnabled: false,
+};
+
+export function buildSeedGroups(nowIso: string): ExpenseGroup[] {
+  return [
+    {
+      id: DEFAULT_GROUP_IDS.personal,
+      name: 'Gastos Personales',
+      slug: 'gastos-personales',
+      groupKind: 'personal',
+      description:
+        'Vida diaria, hogar, salud y entretenimiento personal (excluido de P&L por defecto).',
+      color: '#38BDF8',
+      icon: 'wallet',
+      isDefault: true,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: DEFAULT_GROUP_IDS.business,
+      name: 'Gastos Emprendimiento',
+      slug: 'gastos-emprendimiento',
+      groupKind: 'business',
+      description:
+        'Insumos, empaques, envíos, pedidos y operación del negocio (incluido en P&L por defecto).',
+      color: '#10B981',
+      icon: 'briefcase',
+      isDefault: false,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: DEFAULT_GROUP_IDS.navidad,
+      name: 'Gastos Navidad',
+      slug: 'gastos-navidad',
+      groupKind: 'event',
+      description:
+        'Regalos, cenas, pedidos y compras especiales de temporada (incluible en P&L por filtro).',
+      color: '#F59E0B',
+      icon: 'gift',
+      isDefault: false,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+}
+
+export function buildSeedCategories(nowIso: string): Category[] {
+  const rows: Array<
+    Pick<Category, 'name' | 'slug' | 'scope' | 'color' | 'icon' | 'sortOrder'>
+  > = [
+    {
+      name: 'Restaurante',
+      slug: 'restaurante',
+      scope: 'personal',
+      color: '#F59E0B',
+      icon: 'utensils',
+      sortOrder: 1,
+    },
+    {
+      name: 'Medicamentos',
+      slug: 'medicamentos',
+      scope: 'personal',
+      color: '#EF4444',
+      icon: 'pill',
+      sortOrder: 2,
+    },
+    {
+      name: 'Recreación',
+      slug: 'recreacion',
+      scope: 'personal',
+      color: '#A855F7',
+      icon: 'ticket',
+      sortOrder: 3,
+    },
+    {
+      name: 'Mercado / Hogar',
+      slug: 'mercado-hogar',
+      scope: 'both',
+      color: '#38BDF8',
+      icon: 'shopping-cart',
+      sortOrder: 4,
+    },
+    {
+      name: 'Transporte',
+      slug: 'transporte',
+      scope: 'both',
+      color: '#06B6D4',
+      icon: 'bus',
+      sortOrder: 5,
+    },
+    {
+      name: 'Servicios Públicos',
+      slug: 'servicios',
+      scope: 'both',
+      color: '#64748B',
+      icon: 'zap',
+      sortOrder: 6,
+    },
+    {
+      name: 'Insumos / Materia Prima',
+      slug: 'insumos',
+      scope: 'business',
+      color: '#10B981',
+      icon: 'wheat',
+      sortOrder: 7,
+    },
+    {
+      name: 'Empaques y Desechables',
+      slug: 'empaques',
+      scope: 'business',
+      color: '#14B8A6',
+      icon: 'package',
+      sortOrder: 8,
+    },
+    {
+      name: 'Envíos y Domicilios',
+      slug: 'envios',
+      scope: 'business',
+      color: '#0EA5E9',
+      icon: 'truck',
+      sortOrder: 9,
+    },
+    {
+      name: 'Marketing y Publicidad',
+      slug: 'marketing',
+      scope: 'business',
+      color: '#EC4899',
+      icon: 'megaphone',
+      sortOrder: 10,
+    },
+    {
+      name: 'Otros',
+      slug: 'otros',
+      scope: 'both',
+      color: '#94A3B8',
+      icon: 'circle-ellipsis',
+      sortOrder: 11,
+    },
+  ];
+
+  return rows.map((row) => ({
+    id: `cat-${row.slug}`,
+    name: row.name,
+    slug: row.slug,
+    scope: row.scope,
+    color: row.color,
+    icon: row.icon,
+    sortOrder: row.sortOrder,
+    isSystem: true,
+    isArchived: false,
+    createdAt: nowIso,
+  }));
+}
+
+/**
+ * Siembra idempotente del catálogo inicial en IndexedDB.
+ */
+export async function seedDatabase(database: AppDatabase): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  await database.transaction(
+    'rw',
+    database.groups,
+    database.categories,
+    database.settings,
+    async () => {
+      const groupCount = await database.groups.count();
+      if (groupCount === 0) {
+        await database.groups.bulkAdd(buildSeedGroups(nowIso));
+      }
+
+      const categoryCount = await database.categories.count();
+      if (categoryCount === 0) {
+        await database.categories.bulkAdd(buildSeedCategories(nowIso));
+      }
+
+      const settings = await database.settings.get('singleton');
+      if (!settings) {
+        await database.settings.add({ ...DEFAULT_SETTINGS });
+      }
+    },
+  );
+}

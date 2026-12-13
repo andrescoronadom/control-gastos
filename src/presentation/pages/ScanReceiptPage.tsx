@@ -1,0 +1,930 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Camera,
+  Check,
+  CheckCircle2,
+  Maximize2,
+  RefreshCw,
+  Upload,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { DomainValidationError } from '../../application/errors';
+import { DuplicateExpenseError } from '../../application/expenses/errors';
+import { createExpense } from '../../application/expenses/expense-service';
+import { scanAndPrepareReceipt } from '../../application/receipts/scan-receipt';
+import { useDatabase } from '../../app/database-context';
+import type { Category } from '../../domain/models/category';
+import type { PaymentMethod } from '../../domain/models/common';
+import type { Expense, ExpenseItemLine } from '../../domain/models/expense';
+import type { ExpenseGroup } from '../../domain/models/group';
+import type {
+  FieldConfidence,
+  ReceiptExtractionResult,
+} from '../../domain/models/receipt';
+import type { CompressedImage } from '../../domain/ports/media';
+import { formatMoney, parseMoneyInput } from '../../domain/services/money';
+import { todayYmd } from '../../domain/services/period';
+import { AppShell } from '../components/layout/AppShell';
+import { Button } from '../components/ui/Button';
+import { Card, PaperCard } from '../components/ui/Card';
+import { getIcon } from '../components/ui/icon-registry';
+import { Sheet } from '../components/ui/Sheet';
+import { StatusBadge } from '../components/ui/StatusBadge';
+import { TextField } from '../components/ui/TextField';
+import { useCategories } from '../hooks/useCategories';
+import { useGroups } from '../hooks/useGroups';
+import { useSettings } from '../hooks/useSettings';
+import { PAYMENT_METHOD_OPTIONS } from '../labels';
+import { useFilterStore } from '../state/filter-store';
+
+const STEPS = [
+  '1. Capturar Foto',
+  '2. Revisar Datos',
+  '3. Clasificar y Guardar',
+];
+
+function isCategoryCompatible(
+  category: Category,
+  group: ExpenseGroup | undefined,
+): boolean {
+  if (!group || group.groupKind === 'event') return true;
+  if (group.groupKind === 'personal') {
+    return category.scope === 'personal' || category.scope === 'both';
+  }
+  return category.scope === 'business' || category.scope === 'both';
+}
+
+function confidenceBadge(confidence?: FieldConfidence) {
+  if (confidence === 'high') {
+    return <StatusBadge tone="success" label="Verificado" />;
+  }
+  return <StatusBadge tone="warning" label="Revisar" />;
+}
+
+export function ScanReceiptPage() {
+  const { repos, services } = useDatabase();
+  const { settings } = useSettings();
+  const { activeGroups } = useGroups();
+  const { activeCategories } = useCategories();
+  const { groupId: filterGroupId, buildQueryString } = useFilterStore();
+
+  const today = useMemo(() => todayYmd(), []);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [processingStatus, setProcessingStatus] = useState<string | null>(null);
+  const [compressed, setCompressed] = useState<CompressedImage | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [extraction, setExtraction] = useState<ReceiptExtractionResult | null>(
+    null,
+  );
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  // Campos editables Paso 2 y Paso 3
+  const [amountText, setAmountText] = useState('');
+  const [merchant, setMerchant] = useState('');
+  const [occurredOn, setOccurredOn] = useState(today);
+  const [taxText, setTaxText] = useState('');
+  const [items, setItems] = useState<ExpenseItemLine[]>([]);
+
+  const [groupId, setGroupId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [note, setNote] = useState('');
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<Expense[] | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+  const [savedExpense, setSavedExpense] = useState<Expense | null>(null);
+
+  useEffect(() => {
+    if (!compressed?.blob || typeof URL.createObjectURL !== 'function') {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(compressed.blob);
+    setPreviewUrl(url);
+    return () => {
+      if (typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [compressed]);
+
+  useEffect(() => {
+    if (groupId || activeGroups.length === 0) return;
+    const fromFilter =
+      filterGroupId !== 'all'
+        ? activeGroups.find((g) => g.id === filterGroupId)
+        : undefined;
+    const fromSettings = activeGroups.find(
+      (g) => g.id === settings.defaultGroupId,
+    );
+    const chosen = fromFilter ?? fromSettings ?? activeGroups[0];
+    if (chosen) {
+      setGroupId(chosen.id);
+    }
+  }, [groupId, activeGroups, filterGroupId, settings.defaultGroupId]);
+
+  const selectedGroup = useMemo(
+    () => activeGroups.find((g) => g.id === groupId),
+    [activeGroups, groupId],
+  );
+
+  useEffect(() => {
+    const suggestedSlug = extraction?.suggestedCategorySlug?.value;
+    if (!suggestedSlug || categoryId || activeCategories.length === 0) {
+      return;
+    }
+    const matched = activeCategories.find((c) => c.slug === suggestedSlug);
+    if (matched && isCategoryCompatible(matched, selectedGroup)) {
+      setCategoryId(matched.id);
+    }
+  }, [extraction, categoryId, activeCategories, selectedGroup]);
+
+  const compatibleCategories = useMemo(
+    () => activeCategories.filter((cat) => isCategoryCompatible(cat, selectedGroup)),
+    [activeCategories, selectedGroup],
+  );
+
+  const parsedAmountMinor = useMemo(
+    () => parseMoneyInput(amountText, settings.baseCurrency) ?? 0,
+    [amountText, settings.baseCurrency],
+  );
+
+  const parsedTaxMinor = useMemo(() => {
+    if (!taxText.trim()) return undefined;
+    return parseMoneyInput(taxText, settings.baseCurrency) ?? undefined;
+  }, [taxText, settings.baseCurrency]);
+
+  async function processFile(file: File) {
+    setFormError(null);
+    setFieldErrors({});
+    setDuplicateMatches(null);
+    setProcessingStatus('Comprimiendo imagen (≤ 350 KB)…');
+
+    try {
+      const extractor = services.extractorFactory(settings);
+      setProcessingStatus(
+        extractor.engine === 'gemini'
+          ? 'Leyendo factura con Gemini Vision…'
+          : extractor.engine === 'tesseract'
+            ? 'Leyendo factura con OCR local…'
+            : 'Preparando imagen para captura manual…',
+      );
+
+      const outcome = await scanAndPrepareReceipt({
+        file,
+        settings,
+        categories: activeCategories.map((c) => ({
+          slug: c.slug,
+          name: c.name,
+        })),
+        compressor: services.compressor,
+        extractor,
+      });
+
+      setCompressed(outcome.compressed);
+      setExtraction(outcome.extraction);
+
+      setAmountText(
+        outcome.extraction.totalAmountMinor
+          ? String(outcome.extraction.totalAmountMinor.value)
+          : '',
+      );
+      setMerchant(outcome.extraction.merchant?.value ?? '');
+      setOccurredOn(outcome.extraction.occurredOn?.value ?? today);
+      setTaxText(
+        outcome.extraction.taxAmountMinor
+          ? String(outcome.extraction.taxAmountMinor.value)
+          : '',
+      );
+      setItems(outcome.extraction.items ?? []);
+
+      if (outcome.extraction.suggestedCategorySlug?.value) {
+        const matched = activeCategories.find(
+          (c) => c.slug === outcome.extraction.suggestedCategorySlug?.value,
+        );
+        if (matched && isCategoryCompatible(matched, selectedGroup)) {
+          setCategoryId(matched.id);
+        }
+      }
+
+      setStep(2);
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos procesar esa imagen. Intenta con otra foto.',
+      );
+    } finally {
+      setProcessingStatus(null);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) {
+      void processFile(file);
+    }
+  }
+
+  function handleContinueToStep3() {
+    const nextErrors: Record<string, string> = {};
+    if (parsedAmountMinor <= 0) {
+      nextErrors.amountMinor = 'Escribe un monto mayor que cero.';
+    }
+    if (merchant.trim().length < 2) {
+      nextErrors.merchant = 'Escribe el nombre del comercio o emisor.';
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn) || occurredOn > today) {
+      nextErrors.occurredOn = 'Usa una fecha válida (no futura).';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setFormError('Revisa los campos marcados antes de continuar.');
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError(null);
+    setStep(3);
+  }
+
+  async function handleSave(allowDuplicate = false) {
+    if (!compressed) return;
+    setSaving(true);
+    setFieldErrors({});
+    setFormError(null);
+    if (!allowDuplicate) {
+      setDuplicateMatches(null);
+    }
+
+    const ocrEngine =
+      extraction?.engine === 'gemini'
+        ? 'gemini'
+        : extraction?.engine === 'tesseract'
+          ? 'tesseract'
+          : 'none';
+
+    const source =
+      extraction?.engine === 'gemini'
+        ? 'ocr_gemini'
+        : extraction?.engine === 'tesseract'
+          ? 'ocr_tesseract'
+          : 'manual';
+
+    try {
+      const created = await createExpense(
+        repos,
+        {
+          amountMinor: parsedAmountMinor,
+          occurredOn,
+          merchant,
+          note,
+          paymentMethod,
+          groupId,
+          categoryId,
+          taxAmountMinor: parsedTaxMinor,
+        },
+        {
+          allowDuplicate,
+          today,
+          source,
+          items,
+          receipt: {
+            compressed,
+            rawOcrText: extraction?.rawText,
+            ocrEngine,
+          },
+        },
+      );
+      setSavedExpense(created);
+    } catch (error) {
+      if (error instanceof DuplicateExpenseError) {
+        setDuplicateMatches(error.matches);
+        return;
+      }
+      if (error instanceof DomainValidationError) {
+        setFieldErrors(error.fieldErrors ?? {});
+        setFormError(error.message);
+        return;
+      }
+      setFormError('No pudimos guardar el gasto con la factura.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleResetFlow() {
+    setStep(1);
+    setCompressed(null);
+    setExtraction(null);
+    setAmountText('');
+    setMerchant('');
+    setOccurredOn(today);
+    setTaxText('');
+    setItems([]);
+    setCategoryId('');
+    setNote('');
+    setFieldErrors({});
+    setFormError(null);
+    setDuplicateMatches(null);
+    setSavedExpense(null);
+  }
+
+  const query = buildQueryString();
+
+  if (savedExpense) {
+    return (
+      <AppShell
+        title="Registrar desde Factura"
+        subtitle="Comprobante guardado en el dispositivo"
+        backTo="/"
+        backLabel="Inicio"
+      >
+        <Card className="py-8 px-5 text-center space-y-5">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-[#0F172A]">
+              Gasto guardado con factura
+            </h3>
+            <p className="text-2xl font-bold font-mono-tabular text-[#0E6F55]">
+              {formatMoney(savedExpense.totalAmountMinor, savedExpense.currency)}
+            </p>
+            <p className="text-sm text-[#475569]">{savedExpense.merchant}</p>
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleResetFlow}
+            >
+              Escanear otra factura
+            </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link to={`/gastos/${savedExpense.id}${query}`} className="block">
+                <Button variant="secondary" size="md" fullWidth>
+                  Ver detalle
+                </Button>
+              </Link>
+              <Link to={`/${query}`} className="block">
+                <Button variant="secondary" size="md" fullWidth>
+                  Volver al inicio
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell
+      title="Registrar desde Factura"
+      subtitle="Extracción asistida con validación antes de guardar"
+      backTo="/"
+      backLabel="Inicio"
+    >
+      <div className="space-y-4 pb-8">
+        {/* Stepper Secuencial Guiado (P4) */}
+        <ol className="grid grid-cols-3 gap-2" aria-label="Pasos de escaneo">
+          {STEPS.map((label, index) => {
+            const current = index + 1 === step;
+            const completed = index + 1 < step;
+            return (
+              <li
+                key={label}
+                className={[
+                  'rounded-2xl px-2.5 py-2 text-center text-xs font-medium border transition-executive',
+                  current
+                    ? 'bg-[#0E6F55] border-[#0E6F55] text-white font-semibold shadow-xs'
+                    : completed
+                      ? 'bg-emerald-50 border-emerald-200 text-[#0E6F55]'
+                      : 'bg-white border-slate-200 text-[#64748B]',
+                ].join(' ')}
+              >
+                {label}
+              </li>
+            );
+          })}
+        </ol>
+
+        {formError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
+          >
+            <AlertCircle
+              className="h-4 w-4 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <span>{formError}</span>
+          </div>
+        ) : null}
+
+        {/* PASO 1: CAPTURAR FOTO */}
+        {step === 1 ? (
+          <Card className="space-y-4">
+            <p className="text-sm text-[#475569]">
+              Captura una foto de tu factura o selecciónala de la galería. Se
+              comprimirá localmente (≤ 350 KB) antes de extraer comercio, fecha y
+              total.
+            </p>
+
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              aria-label="Capturar foto con cámara"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              aria-label="Seleccionar imagen de galería"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            {processingStatus ? (
+              <div
+                role="status"
+                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-2"
+              >
+                <RefreshCw
+                  className="h-6 w-6 text-[#0E6F55] animate-spin mx-auto"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-semibold text-[#0E6F55]">
+                  {processingStatus}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={() => cameraInputRef.current?.click()}
+                >
+                  <Camera className="h-5 w-5" aria-hidden="true" />
+                  <span>Tomar Foto</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  <Upload className="h-5 w-5" aria-hidden="true" />
+                  <span>Elegir de Galería</span>
+                </Button>
+              </div>
+            )}
+          </Card>
+        ) : null}
+
+        {/* PASO 2: REVISAR DATOS VS FOTO */}
+        {step === 2 ? (
+          <div className="space-y-4">
+            {extraction?.errorMessage ||
+            extraction?.engine === 'manual_fallback' ? (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900"
+              >
+                <AlertTriangle
+                  className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <span>
+                  {extraction.errorMessage ??
+                    'Completa los datos usando tu foto como referencia.'}
+                </span>
+              </div>
+            ) : null}
+
+            {/* Comparativa escaneable: Foto de factura */}
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Factura adjunta
+                  </h3>
+                  {compressed ? (
+                    <p className="text-xs text-[#64748B] font-mono-tabular">
+                      {Math.round(compressed.sizeBytes / 1024)} KB ·{' '}
+                      {compressed.width}×{compressed.height}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex gap-2">
+                  {previewUrl ? (
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setZoomOpen(true)}
+                    >
+                      <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Ampliar factura</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="Vista previa de la factura"
+                  className="w-full max-h-48 object-contain rounded-2xl bg-[#F8FAFC] border border-slate-200"
+                />
+              ) : null}
+            </Card>
+
+            {/* Campos extraídos editables */}
+            <Card className="space-y-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="scan-amount"
+                    className="text-xs font-medium text-[#475569]"
+                  >
+                    Monto Total ({settings.baseCurrency})
+                  </label>
+                  {confidenceBadge(extraction?.totalAmountMinor?.confidence)}
+                </div>
+                <input
+                  id="scan-amount"
+                  type="text"
+                  inputMode="numeric"
+                  value={amountText}
+                  onChange={(e) => setAmountText(e.target.value)}
+                  className="w-full min-h-12 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-4 text-2xl font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                />
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+                    = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
+                  </span>
+                  {fieldErrors.amountMinor ? (
+                    <span role="alert" className="text-[#DC2626] font-medium">
+                      {fieldErrors.amountMinor}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#475569]">
+                    Comercio / Emisor
+                  </span>
+                  {confidenceBadge(extraction?.merchant?.confidence)}
+                </div>
+                <TextField
+                  label="Nombre del comercio"
+                  value={merchant}
+                  onChange={(e) => setMerchant(e.target.value)}
+                  error={fieldErrors.merchant}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#475569]">
+                      Fecha de compra
+                    </span>
+                    {confidenceBadge(extraction?.occurredOn?.confidence)}
+                  </div>
+                  <TextField
+                    label="Fecha"
+                    type="date"
+                    max={today}
+                    value={occurredOn}
+                    onChange={(e) => setOccurredOn(e.target.value)}
+                    error={fieldErrors.occurredOn}
+                  />
+                </div>
+
+                <TextField
+                  label="Impuesto / IVA (opcional)"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={taxText}
+                  onChange={(e) => setTaxText(e.target.value)}
+                />
+              </div>
+            </Card>
+
+            {items.length > 0 ? (
+              <PaperCard className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Ítems detectados ({items.length})
+                </p>
+                <ul className="divide-y divide-slate-200 text-xs">
+                  {items.map((item, idx) => (
+                    <li
+                      key={`${item.description}-${idx}`}
+                      className="py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-[#0F172A] truncate">
+                        {item.description}
+                      </span>
+                      <span className="font-mono-tabular font-semibold text-[#0F172A] shrink-0">
+                        {formatMoney(
+                          item.totalPriceMinor,
+                          settings.baseCurrency,
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </PaperCard>
+            ) : null}
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={handleContinueToStep3}
+              >
+                Continuar a clasificar
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setStep(1)}
+              >
+                Cambiar foto
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* PASO 3: CLASIFICAR Y GUARDAR */}
+        {step === 3 ? (
+          <div className="space-y-4">
+            <Card className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#0F172A] truncate">
+                  {merchant}
+                </p>
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  {occurredOn}
+                </p>
+              </div>
+              <p className="text-lg font-bold font-mono-tabular text-[#0E6F55] shrink-0">
+                {formatMoney(parsedAmountMinor, settings.baseCurrency)}
+              </p>
+            </Card>
+
+            {duplicateMatches && duplicateMatches.length > 0 ? (
+              <Card className="border-amber-300 bg-amber-50 space-y-3">
+                <div className="flex items-start gap-2 text-[#D97706]">
+                  <AlertTriangle
+                    className="h-5 w-5 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-[#0F172A]">
+                      Posible gasto duplicado
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      Existe un registro similar ({duplicateMatches[0].merchant} ·{' '}
+                      {duplicateMatches[0].occurredOn}).
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    disabled={saving}
+                    onClick={() => void handleSave(true)}
+                  >
+                    Guardar de todas formas
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    disabled={saving}
+                    onClick={() => setDuplicateMatches(null)}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </Card>
+            ) : null}
+
+            <Card className="space-y-2">
+              <span className="block text-xs font-medium text-[#475569]">
+                Grupo
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="Grupo de gasto"
+                className="flex flex-wrap gap-2"
+              >
+                {activeGroups.map((group) => {
+                  const Icon = getIcon(group.icon);
+                  const selected = groupId === group.id;
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setGroupId(group.id);
+                        const currentCat = activeCategories.find(
+                          (c) => c.id === categoryId,
+                        );
+                        if (
+                          currentCat &&
+                          !isCategoryCompatible(currentCat, group)
+                        ) {
+                          setCategoryId('');
+                        }
+                      }}
+                      style={selected ? { borderColor: group.color } : undefined}
+                      className={[
+                        'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                        selected
+                          ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
+                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                      ].join(' ')}
+                    >
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: group.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{group.name}</span>
+                      {selected ? (
+                        <Check
+                          className="h-3.5 w-3.5 text-[#0E6F55]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+              {fieldErrors.groupId ? (
+                <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                  {fieldErrors.groupId}
+                </p>
+              ) : null}
+            </Card>
+
+            <Card className="space-y-2">
+              <span className="block text-xs font-medium text-[#475569]">
+                Categoría
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="Categoría del gasto"
+                className="grid grid-cols-2 gap-2"
+              >
+                {compatibleCategories.map((cat) => {
+                  const Icon = getIcon(cat.icon);
+                  const selected = categoryId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setCategoryId(cat.id)}
+                      style={selected ? { borderColor: cat.color } : undefined}
+                      className={[
+                        'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                        selected
+                          ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
+                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                      ].join(' ')}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Icon
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: cat.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{cat.name}</span>
+                      </span>
+                      {selected ? (
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+              {fieldErrors.categoryId ? (
+                <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                  {fieldErrors.categoryId}
+                </p>
+              ) : null}
+            </Card>
+
+            <Card className="space-y-3">
+              <span className="block text-xs font-medium text-[#475569]">
+                Método de pago
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="Método de pago"
+                className="flex flex-wrap gap-2"
+              >
+                {PAYMENT_METHOD_OPTIONS.map((opt) => {
+                  const selected = paymentMethod === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setPaymentMethod(opt.value)}
+                      className={[
+                        'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                        selected
+                          ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                          : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                      ].join(' ')}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <TextField
+                label="Nota (opcional)"
+                placeholder="Ej: Compra de insumos para pedido semanal"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Card>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={saving}
+                onClick={() => void handleSave(false)}
+              >
+                {saving ? 'Guardando...' : 'Confirmar y Guardar'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={saving}
+                onClick={() => setStep(2)}
+              >
+                Revisar datos
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <Sheet
+        open={zoomOpen}
+        onClose={() => setZoomOpen(false)}
+        title="Comprobante capturado"
+      >
+        {previewUrl ? (
+          <img
+            src={previewUrl}
+            alt="Factura ampliada"
+            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F8FAFC]"
+          />
+        ) : null}
+      </Sheet>
+    </AppShell>
+  );
+}
