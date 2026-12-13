@@ -68,6 +68,10 @@ export function formatSupabaseAuthError(rawMessage: string): string {
   return msg;
 }
 
+export function normalizeSupabaseUrl(raw: string): string {
+  return new URL(raw.trim()).origin;
+}
+
 export function resolveSupabaseConfig(
   settings?: Pick<AppSettings, 'supabaseUrl' | 'supabaseAnonKey'>,
   envOverrides?: { url?: string; anonKey?: string },
@@ -84,7 +88,11 @@ export function resolveSupabaseConfig(
     envError = validateSupabaseCredentials(envUrl, envKey);
     if (!envError) {
       return {
-        config: { url: envUrl, anonKey: envKey, source: 'env' },
+        config: {
+          url: normalizeSupabaseUrl(envUrl),
+          anonKey: envKey,
+          source: 'env',
+        },
         configError: null,
       };
     }
@@ -97,7 +105,11 @@ export function resolveSupabaseConfig(
     const localError = validateSupabaseCredentials(localUrl, localKey);
     if (!localError) {
       return {
-        config: { url: localUrl, anonKey: localKey, source: 'settings' },
+        config: {
+          url: normalizeSupabaseUrl(localUrl),
+          anonKey: localKey,
+          source: 'settings',
+        },
         configError: null,
       };
     }
@@ -121,7 +133,7 @@ export function getSupabaseClient(
     return null;
   }
 
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = normalizeSupabaseUrl(url);
   const cleanKey = anonKey.trim();
   const cacheKey = `${cleanUrl}::${cleanKey}`;
 

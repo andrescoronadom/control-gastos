@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatSupabaseAuthError,
   getSupabaseClient,
+  normalizeSupabaseUrl,
   resolveSupabaseConfig,
   validateSupabaseCredentials,
 } from './client';
@@ -55,7 +56,11 @@ describe('supabase client validation', () => {
     expect(fallbackLocal.configError).toBeNull();
   });
 
-  it('traduce errores comunes de Supabase Auth al español', () => {
+  it('traduce errores comunes de Supabase Auth al español y normaliza sufijos de URL', () => {
+    expect(
+      normalizeSupabaseUrl('https://demo.supabase.co/rest/v1/'),
+    ).toBe('https://demo.supabase.co');
+
     expect(formatSupabaseAuthError('Unsupported provider: provider is not enabled')).toMatch(
       /Google no está habilitado/i,
     );
