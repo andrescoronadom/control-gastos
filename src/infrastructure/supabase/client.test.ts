@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatSupabaseAuthError,
   getSupabaseClient,
   resolveSupabaseConfig,
   validateSupabaseCredentials,
@@ -52,5 +53,17 @@ describe('supabase client validation', () => {
       source: 'settings',
     });
     expect(fallbackLocal.configError).toBeNull();
+  });
+
+  it('traduce errores comunes de Supabase Auth al español', () => {
+    expect(formatSupabaseAuthError('Unsupported provider: provider is not enabled')).toMatch(
+      /Google no está habilitado/i,
+    );
+    expect(formatSupabaseAuthError('Email rate limit exceeded')).toMatch(
+      /límite temporal/i,
+    );
+    expect(formatSupabaseAuthError('Invalid login credentials')).toMatch(
+      /incorrectos/i,
+    );
   });
 });

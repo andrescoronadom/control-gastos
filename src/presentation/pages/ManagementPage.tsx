@@ -204,6 +204,7 @@ export function ManagementPage() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [showEmailAuth, setShowEmailAuth] = useState(false);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -502,6 +503,22 @@ export function ManagementPage() {
       supabaseAnonKey: key,
     });
     notifySuccess('Credenciales de Supabase guardadas en este dispositivo.');
+  }
+
+  async function handleCloudGoogleSignIn() {
+    setAuthBusy(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      await cloud.signInWithGoogle();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos conectar con Google.',
+      );
+      setAuthBusy(false);
+    }
   }
 
   async function handleCloudSignIn() {
@@ -1148,40 +1165,99 @@ export function ManagementPage() {
 
               {cloud.isConfigured && !cloud.user ? (
                 <div className="space-y-3 pt-1">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <TextField
-                      label="Correo electrónico"
-                      type="email"
-                      placeholder="tu@correo.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                    />
-                    <TextField
-                      label="Contraseña"
-                      type="password"
-                      placeholder="Mínimo 6 caracteres"
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                    />
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      variant="primary"
-                      size="md"
-                      disabled={authBusy}
-                      onClick={() => void handleCloudSignIn()}
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void handleCloudGoogleSignIn()}
+                    className="inline-flex items-center justify-center gap-3 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-[#0F172A] shadow-2xs hover:bg-slate-50 transition-executive cursor-pointer disabled:opacity-50"
+                  >
+                    <svg
+                      className="h-5 w-5 shrink-0"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
                     >
-                      {authBusy ? 'Procesando…' : 'Iniciar sesión'}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      disabled={authBusy}
-                      onClick={() => void handleCloudSignUp()}
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.23 1.16-3.25 0-6.01-2.19-6.99-5.14H1.01v3.14C3.03 21.16 7.19 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.01 14.01c-.25-.73-.39-1.52-.39-2.33s.14-1.6.39-2.33V6.21H1.01C.37 7.49 0 8.95 0 11.68s.37 4.19 1.01 5.47l4-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.03 2.84 1.01 6.21l4 3.14c.98-2.95 3.74-5.14 6.99-5.14Z"
+                      />
+                    </svg>
+                    <span>
+                      {authBusy ? 'Conectando con Google…' : 'Continuar con Google'}
+                    </span>
+                  </button>
+
+                  {cloud.lastError ? (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#DC2626]"
                     >
-                      Crear cuenta
-                    </Button>
-                  </div>
+                      {cloud.lastError}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailAuth((v) => !v)}
+                    className="inline-flex items-center gap-1.5 min-h-9 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                  >
+                    {showEmailAuth ? (
+                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>O usar correo y contraseña</span>
+                  </button>
+
+                  {showEmailAuth ? (
+                    <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <TextField
+                          label="Correo electrónico"
+                          type="email"
+                          placeholder="tu@correo.com"
+                          value={authEmail}
+                          onChange={(e) => setAuthEmail(e.target.value)}
+                        />
+                        <TextField
+                          label="Contraseña"
+                          type="password"
+                          placeholder="Mínimo 6 caracteres"
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                        />
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <Button
+                          variant="primary"
+                          size="md"
+                          disabled={authBusy}
+                          onClick={() => void handleCloudSignIn()}
+                        >
+                          {authBusy ? 'Procesando…' : 'Iniciar sesión'}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          disabled={authBusy}
+                          onClick={() => void handleCloudSignUp()}
+                        >
+                          Crear cuenta
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1191,7 +1267,10 @@ export function ManagementPage() {
                     <p className="text-[#0F172A] font-medium">
                       Sesión activa:{' '}
                       <span className="font-semibold text-[#0E6F55]">
-                        {cloud.user.email}
+                        {typeof cloud.user.user_metadata?.full_name === 'string' &&
+                        cloud.user.user_metadata.full_name
+                          ? `${cloud.user.user_metadata.full_name} (${cloud.user.email})`
+                          : cloud.user.email}
                       </span>
                     </p>
                     {cloud.lastSyncedAt ? (

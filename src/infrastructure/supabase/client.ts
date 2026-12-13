@@ -45,6 +45,29 @@ export function validateSupabaseCredentials(
   return null;
 }
 
+export function formatSupabaseAuthError(rawMessage: string): string {
+  const msg = rawMessage.trim();
+  if (!msg) {
+    return 'No pudimos autenticar tu cuenta en Supabase.';
+  }
+  if (/provider is not enabled|unsupported provider/i.test(msg)) {
+    return 'Google no está habilitado todavía en Supabase. Actívalo en Authentication → Providers → Google.';
+  }
+  if (/rate limit/i.test(msg)) {
+    return 'Se alcanzó el límite temporal de correos de Supabase. Usa "Continuar con Google" o intenta en unos minutos.';
+  }
+  if (/invalid login credentials/i.test(msg)) {
+    return 'Correo o contraseña incorrectos.';
+  }
+  if (/email not confirmed/i.test(msg)) {
+    return 'Debes confirmar tu correo electrónico antes de iniciar sesión.';
+  }
+  if (/user already registered/i.test(msg)) {
+    return 'Este correo ya está registrado. Usa "Iniciar sesión".';
+  }
+  return msg;
+}
+
 export function resolveSupabaseConfig(
   settings?: Pick<AppSettings, 'supabaseUrl' | 'supabaseAnonKey'>,
   envOverrides?: { url?: string; anonKey?: string },

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  formatSupabaseAuthError,
   getSupabaseClient,
   resolveSupabaseConfig,
   type SupabaseConfigSource,
@@ -38,6 +39,7 @@ export interface CloudSyncContextValue {
   lastSyncedAt?: string;
   lastError: string | null;
   lastResult: CloudSyncResult | null;
+  signInWithGoogle: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (
     email: string,
@@ -56,6 +58,9 @@ const DEFAULT_CONTEXT: CloudSyncContextValue = {
   lastSyncedAt: undefined,
   lastError: null,
   lastResult: null,
+  async signInWithGoogle() {
+    throw new Error('Sincronización en la nube no configurada.');
+  },
   async signIn() {
     throw new Error('Sincronización en la nube no configurada.');
   },
@@ -112,6 +117,21 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const isApplyingRemoteRef = useRef(false);
   const debounceTimerRef = useRef<number | null>(null);
   const lastAttemptMsRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashRaw = window.location.hash.startsWith('#')
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    const hashParams = new URLSearchParams(hashRaw);
+    const oauthErr =
+      searchParams.get('error_description') ??
+      hashParams.get('error_description');
+    if (oauthErr) {
+      setLastError(formatSupabaseAuthError(oauthErr));
+    }
+  }, []);
 
   useEffect(() => {
     if (!client) {
@@ -270,6 +290,23 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     };
   }, [client, user, db, syncNow]);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (!client) {
+      throw new Error('Configura primero la URL y Key de Supabase.');
+    }
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+      },
+    });
+    if (error) {
+      throw new Error(formatSupabaseAuthError(error.message));
+    }
+  }, [client]);
+
   const signIn = useCallback(
     async (email: string, password: string) => {
       if (!client) {
@@ -280,7 +317,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
         password,
       });
       if (error) {
-        throw new Error(error.message);
+        throw new Error(formatSupabaseAuthError(error.message));
       }
     },
     [client],
@@ -296,7 +333,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
         password,
       });
       if (error) {
-        throw new Error(error.message);
+        throw new Error(formatSupabaseAuthError(error.message));
       }
       return {
         needsEmailConfirmation: Boolean(data.user && !data.session),
@@ -323,6 +360,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       lastSyncedAt: lastResult?.syncedAt ?? settings.lastCloudSyncAt,
       lastError,
       lastResult,
+      signInWithGoogle,
       signIn,
       signUp,
       signOut,
@@ -337,6 +375,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       lastResult,
       settings.lastCloudSyncAt,
       lastError,
+      signInWithGoogle,
       signIn,
       signUp,
       signOut,

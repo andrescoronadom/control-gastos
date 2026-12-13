@@ -157,6 +157,10 @@ export function HomePage() {
               }
             />
           </button>
+        ) : cloud.isConfigured ? (
+          <Link to="/gestion">
+            <StatusBadge tone="info" label="Conectar Google" />
+          </Link>
         ) : (
           <StatusBadge tone="success" label="Local-First" />
         )
