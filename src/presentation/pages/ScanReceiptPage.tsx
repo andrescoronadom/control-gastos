@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -13,7 +20,6 @@ import { Link } from 'react-router-dom';
 import { DomainValidationError } from '../../application/errors';
 import { DuplicateExpenseError } from '../../application/expenses/errors';
 import { createExpense } from '../../application/expenses/expense-service';
-import { scanAndPrepareReceipt } from '../../application/receipts/scan-receipt';
 import { useDatabase } from '../../app/database-context';
 import type { Category } from '../../domain/models/category';
 import type { PaymentMethod } from '../../domain/models/common';
@@ -80,8 +86,10 @@ export function ScanReceiptPage() {
   const { groupId: filterGroupId, buildQueryString } = useFilterStore();
 
   const today = useMemo(() => todayYmd(), []);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputId = useId();
+  const galleryInputId = useId();
+  const scanTokenRef = useRef(0);
+  const pendingCompressedRef = useRef<CompressedImage | null>(null);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
@@ -176,12 +184,23 @@ export function ScanReceiptPage() {
   }, [taxText, settings.baseCurrency]);
 
   async function processFile(file: File) {
+    const token = ++scanTokenRef.current;
+    pendingCompressedRef.current = null;
     setFormError(null);
     setFieldErrors({});
     setDuplicateMatches(null);
     setProcessingStatus('Comprimiendo imagen (≤ 350 KB)…');
 
     try {
+      const compressedImg = await services.compressor.compress(file, {
+        maxDimension: 1400,
+        maxBytes: 350 * 1024,
+      });
+      if (scanTokenRef.current !== token) return;
+
+      pendingCompressedRef.current = compressedImg;
+      setCompressed(compressedImg);
+
       const extractor = services.extractorFactory(settings);
       setProcessingStatus(
         extractor.engine === 'gemini'
@@ -191,37 +210,47 @@ export function ScanReceiptPage() {
             : 'Preparando imagen para captura manual…',
       );
 
-      const outcome = await scanAndPrepareReceipt({
-        file,
-        settings,
-        categories: activeCategories.map((c) => ({
-          slug: c.slug,
-          name: c.name,
-        })),
-        compressor: services.compressor,
-        extractor,
-      });
+      let outcomeExtraction: ReceiptExtractionResult;
+      try {
+        outcomeExtraction = await extractor.extract(
+          compressedImg.blob,
+          activeCategories.map((c) => ({
+            slug: c.slug,
+            name: c.name,
+          })),
+          settings.baseCurrency,
+        );
+      } catch {
+        outcomeExtraction = {
+          engine: 'manual_fallback',
+          overallConfidence: 'low',
+          items: [],
+          errorMessage:
+            'No pudimos leer automáticamente la factura. Tu foto quedó guardada para completarla manualmente.',
+        };
+      }
 
-      setCompressed(outcome.compressed);
-      setExtraction(outcome.extraction);
+      if (scanTokenRef.current !== token) return;
+
+      setExtraction(outcomeExtraction);
 
       setAmountText(
-        outcome.extraction.totalAmountMinor
-          ? String(outcome.extraction.totalAmountMinor.value)
+        outcomeExtraction.totalAmountMinor
+          ? String(outcomeExtraction.totalAmountMinor.value)
           : '',
       );
-      setMerchant(outcome.extraction.merchant?.value ?? '');
-      setOccurredOn(outcome.extraction.occurredOn?.value ?? today);
+      setMerchant(outcomeExtraction.merchant?.value ?? '');
+      setOccurredOn(outcomeExtraction.occurredOn?.value ?? today);
       setTaxText(
-        outcome.extraction.taxAmountMinor
-          ? String(outcome.extraction.taxAmountMinor.value)
+        outcomeExtraction.taxAmountMinor
+          ? String(outcomeExtraction.taxAmountMinor.value)
           : '',
       );
-      setItems(outcome.extraction.items ?? []);
+      setItems(outcomeExtraction.items ?? []);
 
-      if (outcome.extraction.suggestedCategorySlug?.value) {
+      if (outcomeExtraction.suggestedCategorySlug?.value) {
         const matched = activeCategories.find(
-          (c) => c.slug === outcome.extraction.suggestedCategorySlug?.value,
+          (c) => c.slug === outcomeExtraction.suggestedCategorySlug?.value,
         );
         if (matched && isCategoryCompatible(matched, selectedGroup)) {
           setCategoryId(matched.id);
@@ -230,19 +259,39 @@ export function ScanReceiptPage() {
 
       setStep(2);
     } catch (error) {
+      if (scanTokenRef.current !== token) return;
       setFormError(
         error instanceof Error
           ? error.message
           : 'No pudimos procesar esa imagen. Intenta con otra foto.',
       );
     } finally {
-      setProcessingStatus(null);
+      if (scanTokenRef.current === token) {
+        setProcessingStatus(null);
+      }
     }
+  }
+
+  function handleSkipOcr() {
+    scanTokenRef.current += 1;
+    const ready = pendingCompressedRef.current ?? compressed;
+    if (ready) {
+      setCompressed(ready);
+      setExtraction({
+        engine: 'manual_fallback',
+        overallConfidence: 'low',
+        items: [],
+        errorMessage:
+          'Lectura automática omitida. Completa los datos usando tu foto como referencia.',
+      });
+      setOccurredOn(today);
+      setStep(2);
+    }
+    setProcessingStatus(null);
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = '';
     if (file) {
       void processFile(file);
     }
@@ -470,27 +519,33 @@ export function ScanReceiptPage() {
             </p>
 
             <input
-              ref={cameraInputRef}
+              id={cameraInputId}
               type="file"
               accept="image/*"
               capture="environment"
               aria-label="Capturar foto con cámara"
+              onClick={(e) => {
+                e.currentTarget.value = '';
+              }}
               onChange={handleFileChange}
-              className="hidden"
+              className="sr-only"
             />
             <input
-              ref={galleryInputRef}
+              id={galleryInputId}
               type="file"
-              accept="image/*"
+              accept="image/*,.jpg,.jpeg,.png,.webp"
               aria-label="Seleccionar imagen de galería"
+              onClick={(e) => {
+                e.currentTarget.value = '';
+              }}
               onChange={handleFileChange}
-              className="hidden"
+              className="sr-only"
             />
 
             {processingStatus ? (
               <div
                 role="status"
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-2"
+                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-3"
               >
                 <RefreshCw
                   className="h-6 w-6 text-[#0E6F55] animate-spin mx-auto"
@@ -499,27 +554,32 @@ export function ScanReceiptPage() {
                 <p className="text-sm font-semibold text-[#0E6F55]">
                   {processingStatus}
                 </p>
+                {compressed ? (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={handleSkipOcr}
+                  >
+                    Omitir lectura y llenar manualmente
+                  </Button>
+                ) : null}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  onClick={() => cameraInputRef.current?.click()}
+                <label
+                  htmlFor={cameraInputId}
+                  className="inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-[#0E6F55] text-white hover:bg-[#0B5A45] font-semibold shadow-sm transition-executive cursor-pointer select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]"
                 >
                   <Camera className="h-5 w-5" aria-hidden="true" />
                   <span>Tomar Foto</span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  onClick={() => galleryInputRef.current?.click()}
+                </label>
+                <label
+                  htmlFor={galleryInputId}
+                  className="inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]"
                 >
                   <Upload className="h-5 w-5" aria-hidden="true" />
                   <span>Elegir de Galería</span>
-                </Button>
+                </label>
               </div>
             )}
           </Card>

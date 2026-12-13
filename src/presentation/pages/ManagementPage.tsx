@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -162,7 +162,7 @@ export function ManagementPage() {
   const [pendingRestorePreview, setPendingRestorePreview] =
     useState<BackupPayload | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
-  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const backupInputId = useId();
 
   // Estado de configuración OCR
   const [ocrProvider, setOcrProvider] = useState<AppSettings['ocrProvider']>(
@@ -425,7 +425,6 @@ export function ManagementPage() {
 
   async function handleSelectRestoreFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = '';
     if (!file) return;
 
     setActionError(null);
@@ -1233,10 +1232,14 @@ export function ManagementPage() {
               ) : null}
 
               <input
-                ref={backupFileInputRef}
+                id={backupInputId}
                 type="file"
                 accept=".json,application/json"
-                className="hidden"
+                aria-label="Seleccionar archivo JSON de respaldo"
+                className="sr-only"
+                onClick={(e) => {
+                  e.currentTarget.value = '';
+                }}
                 onChange={(e) => void handleSelectRestoreFile(e)}
               />
 
@@ -1250,15 +1253,16 @@ export function ManagementPage() {
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Exportar respaldo JSON</span>
                 </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  disabled={restoreBusy}
-                  onClick={() => backupFileInputRef.current?.click()}
+                <label
+                  htmlFor={backupInputId}
+                  className={[
+                    'inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none',
+                    restoreBusy ? 'opacity-50 pointer-events-none' : '',
+                  ].join(' ')}
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" />
                   <span>Importar respaldo JSON</span>
-                </Button>
+                </label>
               </div>
             </Card>
           </div>

@@ -167,4 +167,67 @@ describe('ScanReceiptPage', () => {
     ).toBeInTheDocument();
     expect(await testDb.receipts.count()).toBe(1);
   });
+
+  it('usa labels nativos conectados a inputs sr-only y permite omitir OCR mientras procesa', async () => {
+    const testDb = await createSeededTestDb();
+    let resolvePending!: () => void;
+    const hangingExtractor: IReceiptExtractor = {
+      engine: 'tesseract',
+      extract() {
+        return new Promise((resolve) => {
+          resolvePending = () =>
+            resolve({
+              engine: 'tesseract',
+              overallConfidence: 'low',
+              items: [],
+            });
+        });
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/escanear']}>
+        <DatabaseProvider
+          database={testDb}
+          services={{
+            compressor: mockCompressor,
+            extractorFactory: () => hangingExtractor,
+          }}
+        >
+          <Routes>
+            <Route path="/escanear" element={<ScanReceiptPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const cameraInput = screen.getByLabelText('Capturar foto con cámara');
+    const galleryInput = screen.getByLabelText('Seleccionar imagen de galería');
+    expect(cameraInput).toHaveClass('sr-only');
+    expect(cameraInput).not.toHaveClass('hidden');
+    expect(galleryInput).toHaveClass('sr-only');
+    expect(galleryInput).not.toHaveClass('hidden');
+
+    const cameraLabel = screen.getByText('Tomar Foto').closest('label');
+    const galleryLabel = screen.getByText('Elegir de Galería').closest('label');
+    expect(cameraLabel).toHaveAttribute('for', cameraInput.getAttribute('id'));
+    expect(galleryLabel).toHaveAttribute('for', galleryInput.getAttribute('id'));
+
+    const file = new File(['receipt-bytes'], 'lenta.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(cameraInput, { target: { files: [file] } });
+
+    const skipButton = await screen.findByRole('button', {
+      name: 'Omitir lectura y llenar manualmente',
+    });
+    fireEvent.click(skipButton);
+
+    expect(
+      await screen.findByText(/Lectura automática omitida/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Factura adjunta')).toBeInTheDocument();
+
+    resolvePending?.();
+  });
 });

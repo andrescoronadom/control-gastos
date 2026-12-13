@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { AlertCircle, CheckCircle2, Paperclip } from 'lucide-react';
 import { DomainValidationError } from '../../../application/errors';
 import { registerOrderPayment } from '../../../application/orders/order-service';
@@ -30,7 +37,7 @@ export function RegisterPaymentSheet({
 }: RegisterPaymentSheetProps) {
   const { repos, services } = useDatabase();
   const today = useMemo(() => todayYmd(), []);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const receiptInputId = useId();
 
   const [amountText, setAmountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
@@ -65,7 +72,6 @@ export function RegisterPaymentSheet({
 
   async function handleAttachReceipt(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = '';
     if (!file) return;
 
     try {
@@ -255,17 +261,19 @@ export function RegisterPaymentSheet({
 
         <div>
           <input
-            ref={fileInputRef}
+            id={receiptInputId}
             type="file"
-            accept="image/*"
+            accept="image/*,.jpg,.jpeg,.png,.webp"
+            aria-label="Adjuntar comprobante"
+            onClick={(e) => {
+              e.currentTarget.value = '';
+            }}
             onChange={handleAttachReceipt}
-            className="hidden"
+            className="sr-only"
           />
-          <Button
-            variant="secondary"
-            size="md"
-            fullWidth
-            onClick={() => fileInputRef.current?.click()}
+          <label
+            htmlFor={receiptInputId}
+            className="inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 w-full px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive cursor-pointer select-none"
           >
             {compressedReceipt ? (
               <>
@@ -281,7 +289,7 @@ export function RegisterPaymentSheet({
                 <span>Adjuntar comprobante (opcional)</span>
               </>
             )}
-          </Button>
+          </label>
         </div>
 
         <Button

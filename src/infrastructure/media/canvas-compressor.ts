@@ -15,34 +15,93 @@ interface DecodedSource {
   cleanup: () => void;
 }
 
-async function decodeImageSource(file: Blob): Promise<DecodedSource> {
-  if (typeof createImageBitmap === 'function') {
-    const bitmap = await createImageBitmap(file);
-    return {
-      width: bitmap.width,
-      height: bitmap.height,
-      drawTo: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
-      cleanup: () => bitmap.close(),
-    };
-  }
-
+function decodeViaImageUrl(
+  url: string,
+  revokeAfter: boolean,
+): Promise<DecodedSource> {
   return new Promise<DecodedSource>((resolve, reject) => {
-    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      if (width <= 0 || height <= 0) {
+        if (revokeAfter) URL.revokeObjectURL(url);
+        reject(new Error('La imagen tiene dimensiones inválidas.'));
+        return;
+      }
       resolve({
-        width: img.naturalWidth || img.width,
-        height: img.naturalHeight || img.height,
+        width,
+        height,
         drawTo: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
-        cleanup: () => URL.revokeObjectURL(url),
+        cleanup: () => {
+          if (revokeAfter) URL.revokeObjectURL(url);
+        },
       });
     };
     img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('No se pudo leer la imagen seleccionada.'));
+      if (revokeAfter) URL.revokeObjectURL(url);
+      reject(new Error('No se pudo decodificar la imagen con HTMLImageElement.'));
     };
     img.src = url;
   });
+}
+
+function readFileAsDataUrl(file: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('No se pudo leer la imagen como Data URL.'));
+      }
+    };
+    reader.onerror = () =>
+      reject(reader.error ?? new Error('No se pudo leer la imagen seleccionada.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function decodeImageSource(file: Blob): Promise<DecodedSource> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      if (bitmap.width > 0 && bitmap.height > 0) {
+        return {
+          width: bitmap.width,
+          height: bitmap.height,
+          drawTo: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+          cleanup: () => bitmap.close(),
+        };
+      }
+      bitmap.close();
+    } catch {
+      // Continuar con Image(objectURL) o FileReader(dataURL).
+    }
+  }
+
+  if (typeof URL.createObjectURL === 'function') {
+    try {
+      const url = URL.createObjectURL(file);
+      return await decodeViaImageUrl(url, true);
+    } catch {
+      // Continuar con FileReader data URL (especialmente útil en WebKit/iOS PWA).
+    }
+  }
+
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    return await decodeViaImageUrl(dataUrl, false);
+  } catch {
+    if (/heic|heif/i.test(file.type)) {
+      throw new Error(
+        'El formato HEIC no es compatible con este navegador. Toma la foto directamente o selecciona una imagen JPG/PNG.',
+      );
+    }
+    throw new Error(
+      'No se pudo leer la imagen seleccionada. Intenta con otra foto (JPG, PNG o WEBP).',
+    );
+  }
 }
 
 function canvasToBlob(
@@ -63,7 +122,25 @@ export class CanvasImageCompressor implements IImageCompressor {
     const maxDimension = options?.maxDimension ?? DEFAULT_MAX_DIMENSION;
     const maxBytes = options?.maxBytes ?? DEFAULT_MAX_BYTES;
 
-    const source = await decodeImageSource(file);
+    let source: DecodedSource;
+    try {
+      source = await decodeImageSource(file);
+    } catch (error) {
+      if (
+        (file.type === 'image/jpeg' || file.type === 'image/webp') &&
+        file.size > 0 &&
+        file.size <= maxBytes
+      ) {
+        return {
+          blob: file,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          width: maxDimension,
+          height: maxDimension,
+        };
+      }
+      throw error;
+    }
 
     try {
       const largest = Math.max(source.width, source.height) || 1;
