@@ -39,6 +39,9 @@ create policy "sync_entities_owner_all"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.sync_entities to authenticated;
+
 -- 2. Vistas de solo lectura amigables para inspección rápida en Table Editor
 create or replace view public.v_expenses
 with (security_invoker = true) as
@@ -74,6 +77,9 @@ select
 from public.sync_entities
 where entity_type = 'order'
   and deleted_at is null;
+
+grant select on public.v_expenses to authenticated;
+grant select on public.v_orders to authenticated;
 
 -- 3. Bucket privado de Supabase Storage para comprobantes y facturas comprimidas
 insert into storage.buckets (id, name, public)
