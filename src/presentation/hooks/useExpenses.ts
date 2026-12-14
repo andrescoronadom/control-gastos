@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useDatabase } from '../../app/database-context';
 import type { Expense } from '../../domain/models/expense';
+import { filterExpensesByGroup } from '../../domain/services/expense-summary';
 
 function sortExpensesDesc(a: Expense, b: Expense): number {
   const byDate = b.occurredOn.localeCompare(a.occurredOn);
@@ -27,13 +28,15 @@ export function useExpensesInRange(start: string, end: string) {
   };
 }
 
-export function useRecentExpenses(limit = 5) {
+export function useRecentExpenses(limit = 5, groupId = 'all') {
   const { db } = useDatabase();
 
   const expenses = useLiveQuery(async () => {
     const rows = await db.expenses.toArray();
-    return rows.sort(sortExpensesDesc).slice(0, limit);
-  }, [db, limit]);
+    return filterExpensesByGroup(rows, groupId)
+      .sort(sortExpensesDesc)
+      .slice(0, limit);
+  }, [db, limit, groupId]);
 
   return {
     isLoading: expenses === undefined,

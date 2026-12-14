@@ -54,7 +54,7 @@ export function HomePage() {
     monthRange.start,
     monthRange.end,
   );
-  const { expenses: recentExpenses } = useRecentExpenses(5);
+  const { expenses: recentExpenses } = useRecentExpenses(5, groupId);
 
   const groupsById = useMemo(
     () => new Map(allGroups.map((g) => [g.id, g])),
@@ -64,6 +64,8 @@ export function HomePage() {
     () => new Map(allCategories.map((c) => [c.id, c])),
     [allCategories],
   );
+  const selectedGroup =
+    groupId !== 'all' ? groupsById.get(groupId) : undefined;
 
   const filteredMonth = useMemo(
     () => filterExpensesByGroup(monthExpenses, groupId),
@@ -406,14 +408,28 @@ export function HomePage() {
 
         {/* Últimos movimientos o estado vacío */}
         {recentExpenses.length === 0 ? (
-          <Card className="text-center py-8 space-y-2">
+          <Card className="text-center py-8 space-y-3">
             <p className="text-sm font-semibold text-[#0F172A]">
-              Aún no hay movimientos registrados este mes
+              {selectedGroup
+                ? `Aún no hay movimientos en ${selectedGroup.name}`
+                : 'Aún no hay movimientos registrados este mes'}
             </p>
             <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-              Toma una foto a tu primera factura o registra un gasto manual para
-              ver el pulso de tus finanzas en tiempo real.
+              {selectedGroup
+                ? 'Registra un gasto en este grupo o cambia el filtro para ver tus demás movimientos.'
+                : 'Toma una foto a tu primera factura o registra un gasto manual para ver el pulso de tus finanzas en tiempo real.'}
             </p>
+            {selectedGroup ? (
+              <div>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setGroupId('all')}
+                >
+                  Ver todos
+                </Button>
+              </div>
+            ) : null}
           </Card>
         ) : (
           <section aria-label="Últimos movimientos" className="space-y-2.5">
