@@ -15,14 +15,25 @@ export function calculateOrderBalance(
   payments: ReadonlyArray<OrderPayment>,
   directExpensesMinor = 0,
 ): OrderProfitability {
-  const paidConfirmedMinor = payments
-    .filter((p) => p.status === 'confirmed')
-    .reduce((sum, p) => sum + p.amountMinor, 0);
+  const confirmedPayments = payments.filter((p) => p.status === 'confirmed');
+  const paidConfirmedMinor = confirmedPayments.reduce(
+    (sum, p) => sum + p.amountMinor,
+    0,
+  );
+  const paidDeliveryFeeMinor = confirmedPayments.reduce(
+    (sum, p) => sum + (p.deliveryFeeMinor ?? 0),
+    0,
+  );
 
   const balanceDueMinor =
     order.status === 'cancelled'
       ? 0
       : Math.max(0, order.totalAmountMinor - paidConfirmedMinor);
+
+  const remainingDeliveryFeeMinor =
+    order.status === 'cancelled'
+      ? 0
+      : Math.max(0, order.deliveryFeeMinor - paidDeliveryFeeMinor);
 
   let paymentStatus: PaymentStatus = 'unpaid';
   if (paidConfirmedMinor > order.totalAmountMinor) {
@@ -37,6 +48,8 @@ export function calculateOrderBalance(
     orderId: order.id,
     totalAmountMinor: order.totalAmountMinor,
     paidConfirmedMinor,
+    paidDeliveryFeeMinor,
+    remainingDeliveryFeeMinor,
     balanceDueMinor,
     paymentStatus,
     directExpensesMinor,

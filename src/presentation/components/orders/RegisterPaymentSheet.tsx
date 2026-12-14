@@ -1,11 +1,19 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
 } from 'react';
-import { AlertCircle, CheckCircle2, Paperclip } from 'lucide-react';
+import {
+  AlertCircle,
+  Camera,
+  CheckCircle2,
+  Paperclip,
+  Truck,
+  X,
+} from 'lucide-react';
 import { DomainValidationError } from '../../../application/errors';
 import { registerOrderPayment } from '../../../application/orders/order-service';
 import { useDatabase } from '../../../app/database-context';
@@ -15,6 +23,7 @@ import type { CompressedImage } from '../../../domain/ports/media';
 import { formatMoney, parseMoneyInput } from '../../../domain/services/money';
 import { todayYmd } from '../../../domain/services/period';
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
+import { LiveCameraSheet } from '../receipts/LiveCameraSheet';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
@@ -23,6 +32,7 @@ export interface RegisterPaymentSheetProps {
   open: boolean;
   order: Order | null;
   balanceDueMinor: number;
+  paidDeliveryFeeMinor?: number;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -31,59 +41,124 @@ export function RegisterPaymentSheet({
   open,
   order,
   balanceDueMinor,
+  paidDeliveryFeeMinor = 0,
   onClose,
   onSaved,
 }: RegisterPaymentSheetProps) {
   const { repos, services } = useDatabase();
   const today = useMemo(() => todayYmd(), []);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [amountText, setAmountText] = useState('');
+  const [productAmountText, setProductAmountText] = useState('');
+  const [includeDelivery, setIncludeDelivery] = useState(false);
+  const [deliveryAmountText, setDeliveryAmountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transfer');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [compressedReceipt, setCompressedReceipt] =
     useState<CompressedImage | null>(null);
+  const [attachingReceipt, setAttachingReceipt] = useState(false);
+  const [liveCameraOpen, setLiveCameraOpen] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const orderDeliveryFeeMinor = order?.deliveryFeeMinor ?? 0;
+  const orderDeliveryMethod = order?.deliveryMethod;
+  const remainingDeliveryFeeMinor = Math.max(
+    0,
+    orderDeliveryFeeMinor - paidDeliveryFeeMinor,
+  );
+  const remainingProductsMinor = Math.max(
+    0,
+    balanceDueMinor - remainingDeliveryFeeMinor,
+  );
+
   useEffect(() => {
-    if (!open) return;
-    setAmountText(balanceDueMinor > 0 ? String(balanceDueMinor) : '');
+    if (!open) {
+      setLiveCameraOpen(false);
+      return;
+    }
+
+    const shouldPrecheckDelivery =
+      remainingDeliveryFeeMinor > 0 ||
+      (orderDeliveryMethod === 'Domicilio' && paidDeliveryFeeMinor === 0);
+
+    setProductAmountText(
+      remainingProductsMinor > 0 ? String(remainingProductsMinor) : '',
+    );
+    setIncludeDelivery(shouldPrecheckDelivery);
+    setDeliveryAmountText(
+      remainingDeliveryFeeMinor > 0 ? String(remainingDeliveryFeeMinor) : '',
+    );
     setPaidOn(today);
     setPaymentMethod('transfer');
     setReference('');
     setNote('');
     setCompressedReceipt(null);
+    setAttachingReceipt(false);
     setFieldErrors({});
     setFormError(null);
-  }, [open, balanceDueMinor, today]);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, [
+    open,
+    remainingProductsMinor,
+    remainingDeliveryFeeMinor,
+    orderDeliveryMethod,
+    paidDeliveryFeeMinor,
+    today,
+  ]);
 
   if (!order) {
     return null;
   }
 
-  const parsedAmountMinor =
-    parseMoneyInput(amountText, order.currency) ?? 0;
+  const parsedProductMinor =
+    parseMoneyInput(productAmountText, order.currency) ?? 0;
+  const parsedDeliveryMinor = includeDelivery
+    ? (parseMoneyInput(deliveryAmountText, order.currency) ?? 0)
+    : 0;
+  const totalPaymentMinor = parsedProductMinor + parsedDeliveryMinor;
 
-  async function handleAttachReceipt(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    window.setTimeout(() => {
-      input.value = '';
-    }, 0);
-    if (!file) return;
-
+  async function processReceiptFile(file: File) {
+    setAttachingReceipt(true);
+    setFormError(null);
     try {
       const compressed = await services.compressor.compress(file, {
         maxDimension: 1400,
         maxBytes: 350 * 1024,
       });
       setCompressedReceipt(compressed);
-    } catch {
-      setFormError('No se pudo procesar la imagen del comprobante.');
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo procesar la imagen del comprobante.',
+      );
+    } finally {
+      setAttachingReceipt(false);
+    }
+  }
+
+  async function handleAttachReceipt(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      await processReceiptFile(file);
+    } finally {
+      input.value = '';
+    }
+  }
+
+  function handleClearReceipt() {
+    setCompressedReceipt(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   }
 
@@ -100,7 +175,8 @@ export function RegisterPaymentSheet({
         repos,
         order.id,
         {
-          amountMinor: parsedAmountMinor,
+          amountMinor: totalPaymentMinor,
+          deliveryFeeMinor: parsedDeliveryMinor,
           paidOn,
           paymentMethod,
           reference,
@@ -130,171 +206,312 @@ export function RegisterPaymentSheet({
   }
 
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Registrar pago o anticipo"
-      description={`${order.customerName} · ${order.orderNumber}`}
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 flex items-center justify-between">
-          <span className="text-xs font-medium text-[#475569]">
-            Saldo pendiente
-          </span>
-          <span className="text-base font-bold font-mono-tabular text-[#D97706]">
-            {formatMoney(balanceDueMinor, order.currency)}
-          </span>
-        </div>
-
-        {balanceDueMinor > 0 ? (
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="md"
-              fullWidth
-              onClick={() => setAmountText(String(balanceDueMinor))}
-            >
-              Saldo total
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              fullWidth
-              onClick={() =>
-                setAmountText(String(Math.round(balanceDueMinor / 2)))
-              }
-            >
-              50% anticipo
-            </Button>
-          </div>
-        ) : null}
-
-        {formError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{formError}</span>
-          </div>
-        ) : null}
-
-        <div className="space-y-1.5">
-          <label
-            htmlFor="payment-amount"
-            className="block text-xs font-medium text-[#475569]"
-          >
-            Monto del pago ({order.currency})
-          </label>
-          <input
-            id="payment-amount"
-            type="text"
-            inputMode="numeric"
-            value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
-            className="w-full min-h-12 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-4 text-xl font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
-          />
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono-tabular font-semibold text-[#0E6F55]">
-              = {formatMoney(parsedAmountMinor, order.currency)}
-            </span>
-            {fieldErrors.amountMinor ? (
-              <span role="alert" className="text-[#DC2626] font-medium">
-                {fieldErrors.amountMinor}
+    <>
+      <Sheet
+        open={open}
+        onClose={onClose}
+        title="Registrar pago o anticipo"
+        description={`${order.customerName} · ${order.orderNumber}`}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 flex items-center justify-between gap-2">
+            <div>
+              <span className="block text-xs font-medium text-[#475569]">
+                Saldo pendiente
               </span>
+              {order.deliveryFeeMinor > 0 ? (
+                <span className="block text-[11px] text-[#64748B] font-mono-tabular">
+                  Productos {formatMoney(remainingProductsMinor, order.currency)} · Domicilio{' '}
+                  {formatMoney(remainingDeliveryFeeMinor, order.currency)}
+                </span>
+              ) : null}
+            </div>
+            <span className="text-base font-bold font-mono-tabular text-[#D97706] shrink-0">
+              {formatMoney(balanceDueMinor, order.currency)}
+            </span>
+          </div>
+
+          {balanceDueMinor > 0 ? (
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  setProductAmountText(
+                    remainingProductsMinor > 0
+                      ? String(remainingProductsMinor)
+                      : '',
+                  );
+                  if (remainingDeliveryFeeMinor > 0) {
+                    setIncludeDelivery(true);
+                    setDeliveryAmountText(String(remainingDeliveryFeeMinor));
+                  }
+                }}
+              >
+                Saldo total
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  setProductAmountText(
+                    String(Math.round(remainingProductsMinor / 2)),
+                  );
+                  setIncludeDelivery(false);
+                  setDeliveryAmountText('');
+                }}
+              >
+                50% anticipo
+              </Button>
+            </div>
+          ) : null}
+
+          {formError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
+            >
+              <AlertCircle
+                className="h-4 w-4 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{formError}</span>
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="payment-amount"
+              className="block text-xs font-medium text-[#475569]"
+            >
+              {includeDelivery
+                ? `Abono al pedido (productos) (${order.currency})`
+                : `Monto del pago (${order.currency})`}
+            </label>
+            <input
+              id="payment-amount"
+              type="text"
+              inputMode="numeric"
+              value={productAmountText}
+              onChange={(e) => setProductAmountText(e.target.value)}
+              className="w-full min-h-12 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-4 text-xl font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+            />
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+                = {formatMoney(parsedProductMinor, order.currency)}
+              </span>
+              {fieldErrors.amountMinor ? (
+                <span role="alert" className="text-[#DC2626] font-medium">
+                  {fieldErrors.amountMinor}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
+            <label className="flex items-center justify-between gap-3 min-h-11 cursor-pointer select-none">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+                <input
+                  type="checkbox"
+                  checked={includeDelivery}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIncludeDelivery(checked);
+                    if (checked && !deliveryAmountText && remainingDeliveryFeeMinor > 0) {
+                      setDeliveryAmountText(String(remainingDeliveryFeeMinor));
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 accent-[#0E6F55]"
+                />
+                <Truck className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <span>Este pago incluye domicilio</span>
+              </span>
+              {order.deliveryMethod === 'Domicilio' ? (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-[#0E6F55] border border-emerald-200">
+                  Domicilio
+                </span>
+              ) : null}
+            </label>
+
+            {includeDelivery ? (
+              <div className="space-y-2 pt-1 border-t border-slate-200">
+                <label
+                  htmlFor="payment-delivery-fee"
+                  className="block text-xs font-medium text-[#475569]"
+                >
+                  Valor del domicilio ({order.currency})
+                </label>
+                <input
+                  id="payment-delivery-fee"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={deliveryAmountText}
+                  onChange={(e) => setDeliveryAmountText(e.target.value)}
+                  className="w-full min-h-11 rounded-2xl bg-white border border-slate-300 px-3.5 text-base font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                />
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+                    Domicilio: {formatMoney(parsedDeliveryMinor, order.currency)}
+                  </span>
+                  {fieldErrors.deliveryFeeMinor ? (
+                    <span role="alert" className="text-[#DC2626] font-medium">
+                      {fieldErrors.deliveryFeeMinor}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-[11px] text-[#64748B]">
+                  {remainingDeliveryFeeMinor > 0
+                    ? `Precargado desde el pedido (${formatMoney(remainingDeliveryFeeMinor, order.currency)}).`
+                    : 'Se sumará como domicilio del pedido para no marcarlo como Excedido.'}
+                </p>
+
+                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#0E6F55]">
+                    Total recibido en este pago
+                  </span>
+                  <span className="text-sm font-bold font-mono-tabular text-[#0E6F55]">
+                    {formatMoney(totalPaymentMinor, order.currency)}
+                  </span>
+                </div>
+              </div>
             ) : null}
           </div>
-        </div>
 
-        <TextField
-          label="Fecha de pago"
-          type="date"
-          value={paidOn}
-          onChange={(e) => setPaidOn(e.target.value)}
-          error={fieldErrors.paidOn}
-        />
+          <TextField
+            label="Fecha de pago"
+            type="date"
+            value={paidOn}
+            onChange={(e) => setPaidOn(e.target.value)}
+            error={fieldErrors.paidOn}
+          />
 
-        <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-[#475569]">
-            Método de pago
-          </span>
-          <div
-            role="radiogroup"
-            aria-label="Método de pago del abono"
-            className="flex flex-wrap gap-2"
-          >
-            {PAYMENT_METHOD_OPTIONS.map((opt) => {
-              const selected = paymentMethod === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setPaymentMethod(opt.value)}
-                  className={[
-                    'min-h-11 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
-                    selected
-                      ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                      : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
-                  ].join(' ')}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-[#475569]">
+              Método de pago
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Método de pago del abono"
+              className="flex flex-wrap gap-2"
+            >
+              {PAYMENT_METHOD_OPTIONS.map((opt) => {
+                const selected = paymentMethod === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setPaymentMethod(opt.value)}
+                    className={[
+                      'min-h-11 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                      selected
+                        ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                        : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                    ].join(' ')}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <TextField
-            label="Referencia (opcional)"
-            placeholder="Ej: Nequi #8821"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-          <TextField
-            label="Nota (opcional)"
-            placeholder="Ej: Anticipo 50%"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <TextField
+              label="Referencia (opcional)"
+              placeholder="Ej: Nequi #8821"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+            <TextField
+              label="Nota (opcional)"
+              placeholder="Ej: Anticipo 50%"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
 
-        <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 w-full px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none">
-          <input
-            type="file"
-            accept="image/*"
-            aria-label="Adjuntar comprobante"
-            onChange={handleAttachReceipt}
-            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
-          />
-          {compressedReceipt ? (
-            <span className="inline-flex items-center gap-2 pointer-events-none">
-              <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
-              <span>
-                Comprobante adjunto (
-                {Math.round(compressedReceipt.sizeBytes / 1024)} KB)
-              </span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-2 pointer-events-none">
-              <Paperclip className="h-4 w-4" aria-hidden="true" />
-              <span>Adjuntar comprobante (opcional)</span>
-            </span>
-          )}
-        </div>
+          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="payment-receipt-input"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]"
+              >
+                <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Comprobante de pago (opcional)</span>
+              </label>
+              {attachingReceipt ? (
+                <span className="text-[11px] font-medium text-[#0E6F55]">
+                  Procesando comprobante…
+                </span>
+              ) : null}
+            </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          fullWidth
-          disabled={busy}
-        >
-          {busy ? 'Guardando...' : 'Guardar Pago'}
-        </Button>
-      </form>
-    </Sheet>
+            <input
+              id="payment-receipt-input"
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              aria-label="Adjuntar comprobante"
+              onChange={handleAttachReceipt}
+              className="block w-full text-xs text-[#475569] file:mr-3 file:min-h-11 file:rounded-2xl file:border file:border-slate-300 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0F172A] file:shadow-2xs file:cursor-pointer hover:file:bg-slate-50"
+            />
+
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
+              onClick={() => setLiveCameraOpen(true)}
+            >
+              <Camera className="h-4 w-4" aria-hidden="true" />
+              <span>Tomar foto con cámara</span>
+            </Button>
+
+            {compressedReceipt ? (
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-[#059669] font-medium">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    Comprobante adjunto (
+                    {Math.round(compressedReceipt.sizeBytes / 1024)} KB)
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearReceipt}
+                  aria-label="Quitar comprobante"
+                  className="inline-flex items-center gap-1 rounded-xl px-2 py-1 text-[#475569] hover:text-[#DC2626] hover:bg-white cursor-pointer shrink-0"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Quitar</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={busy || attachingReceipt}
+          >
+            {busy ? 'Guardando...' : 'Guardar Pago'}
+          </Button>
+        </form>
+      </Sheet>
+
+      <LiveCameraSheet
+        open={liveCameraOpen}
+        onClose={() => setLiveCameraOpen(false)}
+        onCaptured={(file) => {
+          void processReceiptFile(file);
+        }}
+      />
+    </>
   );
 }

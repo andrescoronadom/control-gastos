@@ -127,6 +127,7 @@ const orderPaymentSchema = z.object({
   id: z.string(),
   orderId: z.string(),
   amountMinor: z.number().int(),
+  deliveryFeeMinor: z.number().int().nonnegative().optional(),
   currency: currencySchema,
   paidOn: z.string(),
   paymentMethod: paymentMethodSchema,
@@ -135,6 +136,7 @@ const orderPaymentSchema = z.object({
   note: z.string().optional(),
   receiptId: z.string().optional(),
   createdAt: z.string(),
+  updatedAt: z.string().optional(),
 });
 
 const budgetSchema = z.object({

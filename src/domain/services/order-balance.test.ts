@@ -109,4 +109,35 @@ describe('order-balance service', () => {
     expect(nextOrderStatus('in_progress')).toBe('delivered');
     expect(nextOrderStatus('delivered')).toBeNull();
   });
+
+  it('calcula paidDeliveryFeeMinor y remainingDeliveryFeeMinor excluyendo reembolsados y cancelados', () => {
+    const order = makeOrder({
+      deliveryFeeMinor: 15000,
+      totalAmountMinor: 165000,
+    });
+
+    const partial = calculateOrderBalance(order, [
+      makePayment({ id: 'p1', amountMinor: 85000, deliveryFeeMinor: 10000 }),
+      makePayment({
+        id: 'p2',
+        amountMinor: 25000,
+        deliveryFeeMinor: 5000,
+        status: 'refunded',
+      }),
+    ]);
+
+    expect(partial.paidDeliveryFeeMinor).toBe(10000);
+    expect(partial.remainingDeliveryFeeMinor).toBe(5000);
+
+    const cancelled = makeOrder({
+      deliveryFeeMinor: 15000,
+      totalAmountMinor: 165000,
+      status: 'cancelled',
+    });
+    const cancelledBal = calculateOrderBalance(cancelled, [
+      makePayment({ id: 'p3', amountMinor: 85000, deliveryFeeMinor: 10000 }),
+    ]);
+    expect(cancelledBal.paidDeliveryFeeMinor).toBe(10000);
+    expect(cancelledBal.remainingDeliveryFeeMinor).toBe(0);
+  });
 });

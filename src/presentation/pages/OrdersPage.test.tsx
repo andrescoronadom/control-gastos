@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseProvider } from '../../app/database-context';
+import type { IImageCompressor } from '../../domain/ports/media';
 import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
 import { createId } from '../../domain/services/id';
 import {
@@ -101,5 +102,114 @@ describe('OrdersPage', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Abonado')).toBeInTheDocument();
     expect(await testDb.orderPayments.count()).toBe(1);
+  });
+
+  it('discrimina el domicilio en pedidos a domicilio sin quedar Excedido y usa selector de comprobante nativo visible', async () => {
+    const testDb = await setupSeededForPage();
+
+    const mockCompressor: IImageCompressor = {
+      async compress() {
+        return {
+          blob: new Blob(['receipt-webp'], { type: 'image/webp' }),
+          mimeType: 'image/webp',
+          sizeBytes: 64_000,
+          width: 800,
+          height: 1200,
+        };
+      },
+    };
+
+    const mockSync: IOrderSyncAdapter = {
+      async fetchOrders() {
+        return [
+          {
+            externalId: 'QG-20261213-DOM001',
+            orderedOn: '2026-12-13',
+            customerName: 'Camila Pérez',
+            deliveryOn: '2026-12-16',
+            deliverySlot: 'Mañana',
+            deliveryMethod: 'Domicilio',
+            deliveryAddress: 'Cra 40 # 20-10',
+            totalAmountMinor: 90000,
+            externalStatusRaw: 'Pendiente Pago',
+            items: [
+              {
+                description: 'Cheesecake Maracuyá',
+                quantity: 1,
+                unitPriceMinor: 90000,
+                totalPriceMinor: 90000,
+              },
+            ],
+          },
+        ];
+      },
+      async updateOrderStatus() {},
+      async recordOrderPayment() {},
+      async testConnection() {
+        return { count: 1 };
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/pedidos']}>
+        <DatabaseProvider
+          database={testDb}
+          services={{ orderSync: mockSync, compressor: mockCompressor }}
+        >
+          <Routes>
+            <Route path="/pedidos" element={<OrdersPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const syncBtn = await screen.findByRole('button', {
+      name: 'Sincronizar pedidos',
+    });
+    fireEvent.click(syncBtn);
+
+    expect(await screen.findByText('Camila Pérez')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar Pago' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const deliveryCheckbox = within(dialog).getByRole('checkbox');
+    expect(deliveryCheckbox).toBeChecked();
+
+    const deliveryInput = within(dialog).getByLabelText(/Valor del domicilio/i);
+    fireEvent.change(deliveryInput, { target: { value: '12000' } });
+    expect(within(dialog).getByText('$ 102.000')).toBeInTheDocument();
+
+    const receiptInput = within(dialog).getByLabelText('Adjuntar comprobante');
+    expect(receiptInput).toHaveAttribute('type', 'file');
+    expect(receiptInput).not.toHaveClass('opacity-0');
+    expect(receiptInput).not.toHaveClass('hidden');
+    expect(receiptInput).not.toHaveClass('sr-only');
+    expect(
+      within(dialog).getByRole('button', { name: /Tomar foto con cámara/i }),
+    ).toBeInTheDocument();
+
+    const file = new File(['proof'], 'comprobante.jpg', { type: 'image/jpeg' });
+    fireEvent.change(receiptInput, { target: { files: [file] } });
+    expect(
+      await within(dialog).findByText(/Comprobante adjunto/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar Pago' }));
+
+    expect(
+      await screen.findByText('Pago registrado correctamente'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Pagado')).toBeInTheDocument();
+    expect(screen.queryByText('Excedido')).not.toBeInTheDocument();
+
+    const savedPayment = (await testDb.orderPayments.toArray())[0];
+    expect(savedPayment.amountMinor).toBe(102000);
+    expect(savedPayment.deliveryFeeMinor).toBe(12000);
+    expect(savedPayment.receiptId).toBeTruthy();
+
+    const savedOrder = (await testDb.orders.toArray())[0];
+    expect(savedOrder.deliveryFeeMinor).toBe(12000);
+    expect(savedOrder.totalAmountMinor).toBe(102000);
   });
 });

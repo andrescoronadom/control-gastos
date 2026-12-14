@@ -202,4 +202,72 @@ describe('order-service & sync-orders integration', () => {
       1,
     );
   });
+
+  it('discrimina el domicilio en pagos de pedidos web sin marcar Excedido y preserva el ajuste al re-sincronizar Sheets', async () => {
+    const { repos } = await setupSeeded();
+    await repos.settings.update({
+      sheetsWebAppUrl: 'https://script.google.com/macros/s/test/exec',
+      sheetsApiToken: 'token-ok',
+    });
+
+    const mockAdapter: IOrderSyncAdapter = {
+      async fetchOrders() {
+        return [
+          {
+            externalId: 'QG-20261213-DELIV01',
+            orderedOn: '2026-12-13',
+            customerName: 'Marta Vélez',
+            deliveryMethod: 'Domicilio',
+            deliveryAddress: 'Cra 43A # 30-15',
+            totalAmountMinor: 80000,
+            externalStatusRaw: 'Pendiente Pago',
+            items: [
+              {
+                description: 'Torta Vainilla',
+                quantity: 1,
+                unitPriceMinor: 80000,
+                totalPriceMinor: 80000,
+              },
+            ],
+          },
+        ];
+      },
+      async updateOrderStatus() {},
+      async recordOrderPayment() {},
+      async testConnection() {
+        return { count: 1 };
+      },
+    };
+
+    await syncOrdersFromSheet({ repos, syncAdapter: mockAdapter });
+    const webOrder = (await repos.orders.listAll())[0];
+    expect(webOrder.deliveryFeeMinor).toBe(0);
+    expect(webOrder.totalAmountMinor).toBe(80000);
+
+    const { payment } = await registerOrderPayment(repos, webOrder.id, {
+      amountMinor: 92000,
+      deliveryFeeMinor: 12000,
+      paidOn: '2026-12-13',
+      paymentMethod: 'transfer',
+    });
+
+    expect(payment.deliveryFeeMinor).toBe(12000);
+
+    const updatedOrder = await repos.orders.getById(webOrder.id);
+    expect(updatedOrder?.deliveryFeeMinor).toBe(12000);
+    expect(updatedOrder?.totalAmountMinor).toBe(92000);
+
+    const payments = await repos.orders.listPaymentsByOrder(webOrder.id);
+    const balance = calculateOrderBalance(updatedOrder!, payments);
+    expect(balance.paymentStatus).toBe('paid');
+    expect(balance.paidDeliveryFeeMinor).toBe(12000);
+    expect(balance.remainingDeliveryFeeMinor).toBe(0);
+
+    await syncOrdersFromSheet({ repos, syncAdapter: mockAdapter });
+    const afterResync = await repos.orders.getById(webOrder.id);
+    expect(afterResync?.deliveryFeeMinor).toBe(12000);
+    expect(afterResync?.totalAmountMinor).toBe(92000);
+    const balanceAfterResync = calculateOrderBalance(afterResync!, payments);
+    expect(balanceAfterResync.paymentStatus).toBe('paid');
+  });
 });

@@ -266,6 +266,10 @@ export async function registerOrderPayment(
     id: createId(),
     orderId,
     amountMinor: parsed.data.amountMinor,
+    deliveryFeeMinor:
+      parsed.data.deliveryFeeMinor > 0
+        ? parsed.data.deliveryFeeMinor
+        : undefined,
     currency: order.currency,
     paidOn: parsed.data.paidOn,
     paymentMethod: parsed.data.paymentMethod,
@@ -278,18 +282,34 @@ export async function registerOrderPayment(
 
   await repos.orders.savePayment(payment, receiptRecord);
 
+  const allPayments = await repos.orders.listPaymentsByOrder(orderId);
+  const totalConfirmedDeliveryMinor = allPayments
+    .filter((p) => p.status === 'confirmed')
+    .reduce((sum, p) => sum + (p.deliveryFeeMinor ?? 0), 0);
+
+  let effectiveOrder = order;
+  if (totalConfirmedDeliveryMinor > order.deliveryFeeMinor) {
+    const deltaDelivery = totalConfirmedDeliveryMinor - order.deliveryFeeMinor;
+    effectiveOrder = {
+      ...order,
+      deliveryFeeMinor: totalConfirmedDeliveryMinor,
+      totalAmountMinor: order.totalAmountMinor + deltaDelivery,
+      updatedAt: nowIso,
+    };
+    await repos.orders.save(effectiveOrder);
+  }
+
   let syncWarning: string | undefined;
   if (
-    order.externalId &&
+    effectiveOrder.externalId &&
     settings.sheetsWriteBackEnabled &&
     settings.sheetsWebAppUrl &&
     settings.sheetsApiToken &&
     options?.syncAdapter
   ) {
-    const allPayments = await repos.orders.listPaymentsByOrder(orderId);
-    const balance = calculateOrderBalance(order, allPayments);
+    const balance = calculateOrderBalance(effectiveOrder, allPayments);
     const sheetStatus = toExternalSheetStatus(
-      order.status,
+      effectiveOrder.status,
       balance.paymentStatus,
     );
 
@@ -299,7 +319,7 @@ export async function registerOrderPayment(
           webAppUrl: settings.sheetsWebAppUrl,
           apiToken: settings.sheetsApiToken,
         },
-        order.externalId,
+        effectiveOrder.externalId,
         payment,
       );
       await options.syncAdapter.updateOrderStatus(
@@ -307,11 +327,11 @@ export async function registerOrderPayment(
           webAppUrl: settings.sheetsWebAppUrl,
           apiToken: settings.sheetsApiToken,
         },
-        order.externalId,
+        effectiveOrder.externalId,
         sheetStatus,
       );
       await repos.orders.save({
-        ...order,
+        ...effectiveOrder,
         externalStatusRaw: sheetStatus,
         updatedAt: new Date().toISOString(),
       });

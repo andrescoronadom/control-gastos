@@ -79,6 +79,7 @@ export function OrdersPage() {
   const [payingOrder, setPayingOrder] = useState<{
     order: Order;
     balanceDueMinor: number;
+    paidDeliveryFeeMinor: number;
   } | null>(null);
 
   const groupsById = useMemo(
@@ -479,6 +480,7 @@ export function OrdersPage() {
                           setPayingOrder({
                             order,
                             balanceDueMinor: balance.balanceDueMinor,
+                            paidDeliveryFeeMinor: balance.paidDeliveryFeeMinor,
                           })
                         }
                       >
@@ -498,6 +500,7 @@ export function OrdersPage() {
         open={payingOrder !== null}
         order={payingOrder?.order ?? null}
         balanceDueMinor={payingOrder?.balanceDueMinor ?? 0}
+        paidDeliveryFeeMinor={payingOrder?.paidDeliveryFeeMinor ?? 0}
         onClose={() => setPayingOrder(null)}
         onSaved={(msg) => {
           setSyncError(null);

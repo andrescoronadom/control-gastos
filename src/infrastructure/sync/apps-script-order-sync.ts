@@ -212,6 +212,13 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
     externalId: string,
     payment: OrderPayment,
   ): Promise<void> {
+    const noteParts = [
+      payment.note ?? '',
+      payment.deliveryFeeMinor && payment.deliveryFeeMinor > 0
+        ? `[Domicilio: ${payment.deliveryFeeMinor}]`
+        : '',
+    ].filter(Boolean);
+
     await this.postJson(
       config,
       'registrarPagoPedido',
@@ -220,10 +227,11 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
         orderId: externalId,
         paidOn: payment.paidOn,
         amountMinor: payment.amountMinor,
+        deliveryFeeMinor: payment.deliveryFeeMinor ?? 0,
         paymentMethod: payment.paymentMethod,
         status: payment.status,
         reference: payment.reference ?? '',
-        note: payment.note ?? '',
+        note: noteParts.join(' '),
       },
       mutationResponseSchema,
     );

@@ -25,6 +25,8 @@ export function Sheet({
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
@@ -33,25 +35,20 @@ export function Sheet({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
 
     const timer = window.setTimeout(() => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const firstFocusable = panel.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([data-sheet-close]):not([disabled])',
-      );
-      firstFocusable?.focus();
+      panelRef.current?.focus({ preventScroll: true });
     }, 0);
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       window.clearTimeout(timer);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -62,17 +59,18 @@ export function Sheet({
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-900/45 backdrop-blur-[2px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onClose();
+          onCloseRef.current();
         }
       }}
     >
       <div
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full md:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-white border border-slate-200 p-5 shadow-2xl transition-executive text-[#0F172A]"
+        className="w-full md:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-white border border-slate-200 p-5 shadow-2xl transition-executive text-[#0F172A] focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
           <div>

@@ -323,6 +323,32 @@ export function OrderDetailPage() {
 
           {/* Totales y Margen directo */}
           <div className="pt-3 border-t border-slate-200 space-y-1.5 text-sm">
+            {order.deliveryFeeMinor > 0 || order.discountMinor > 0 ? (
+              <>
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Subtotal productos</span>
+                  <span className="font-semibold font-mono-tabular text-slate-700">
+                    {formatMoney(order.subtotalMinor, order.currency)}
+                  </span>
+                </div>
+                {order.deliveryFeeMinor > 0 ? (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500">Domicilio</span>
+                    <span className="font-semibold font-mono-tabular text-slate-700">
+                      {formatMoney(order.deliveryFeeMinor, order.currency)}
+                    </span>
+                  </div>
+                ) : null}
+                {order.discountMinor > 0 ? (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500">Descuento</span>
+                    <span className="font-semibold font-mono-tabular text-[#059669]">
+                      -{formatMoney(order.discountMinor, order.currency)}
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             <div className="flex justify-between">
               <span className="text-slate-600">Total pedido</span>
               <span className="font-bold font-mono-tabular">
@@ -441,6 +467,20 @@ export function OrderDetailPage() {
                       {PAYMENT_METHOD_LABELS[payment.paymentMethod]}
                       {payment.reference ? ` · ${payment.reference}` : ''}
                     </p>
+                    {payment.deliveryFeeMinor && payment.deliveryFeeMinor > 0 ? (
+                      <p className="text-[11px] font-mono-tabular text-[#0E6F55]">
+                        Pedido{' '}
+                        {formatMoney(
+                          Math.max(
+                            0,
+                            payment.amountMinor - payment.deliveryFeeMinor,
+                          ),
+                          payment.currency,
+                        )}{' '}
+                        + Domicilio{' '}
+                        {formatMoney(payment.deliveryFeeMinor, payment.currency)}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -540,6 +580,7 @@ export function OrderDetailPage() {
         open={paymentSheetOpen}
         order={order}
         balanceDueMinor={profitability.balanceDueMinor}
+        paidDeliveryFeeMinor={profitability.paidDeliveryFeeMinor}
         onClose={() => setPaymentSheetOpen(false)}
         onSaved={(msg) => {
           setActionError(null);

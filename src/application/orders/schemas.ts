@@ -101,31 +101,41 @@ export const orderInputSchema = z
 
 export type OrderInput = z.input<typeof orderInputSchema>;
 
-export const orderPaymentInputSchema = z.object({
-  amountMinor: z
-    .number({ message: 'Escribe un monto mayor que cero.' })
-    .int('Escribe un monto entero válido.')
-    .positive('Escribe un monto mayor que cero.'),
-  paidOn: z
-    .string()
-    .trim()
-    .regex(YMD_REGEX, 'Usa una fecha de pago válida (AAAA-MM-DD).'),
-  paymentMethod: z.enum(
-    ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
-    { message: 'Elige un método de pago válido.' },
-  ),
-  reference: z
-    .string()
-    .trim()
-    .max(80, 'La referencia no puede superar 80 caracteres.')
-    .optional()
-    .transform((v) => (v === '' ? undefined : v)),
-  note: z
-    .string()
-    .trim()
-    .max(300, 'La nota no puede superar 300 caracteres.')
-    .optional()
-    .transform((v) => (v === '' ? undefined : v)),
-});
+export const orderPaymentInputSchema = z
+  .object({
+    amountMinor: z
+      .number({ message: 'Escribe un monto mayor que cero.' })
+      .int('Escribe un monto entero válido.')
+      .positive('Escribe un monto mayor que cero.'),
+    deliveryFeeMinor: z
+      .number({ message: 'Escribe un valor de domicilio válido.' })
+      .int('El valor del domicilio debe ser entero.')
+      .nonnegative('El valor del domicilio no puede ser negativo.')
+      .default(0),
+    paidOn: z
+      .string()
+      .trim()
+      .regex(YMD_REGEX, 'Usa una fecha de pago válida (AAAA-MM-DD).'),
+    paymentMethod: z.enum(
+      ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
+      { message: 'Elige un método de pago válido.' },
+    ),
+    reference: z
+      .string()
+      .trim()
+      .max(80, 'La referencia no puede superar 80 caracteres.')
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
+    note: z
+      .string()
+      .trim()
+      .max(300, 'La nota no puede superar 300 caracteres.')
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
+  })
+  .refine((data) => data.deliveryFeeMinor <= data.amountMinor, {
+    path: ['deliveryFeeMinor'],
+    message: 'El valor del domicilio no puede superar el total del pago.',
+  });
 
 export type OrderPaymentInput = z.input<typeof orderPaymentInputSchema>;

@@ -289,15 +289,15 @@ export function ScanReceiptPage() {
     setProcessingStatus(null);
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    if (file) {
-      void processFile(file);
-    }
-    window.setTimeout(() => {
+    if (!file) return;
+    try {
+      await processFile(file);
+    } finally {
       input.value = '';
-    }, 0);
+    }
   }
 
   function handleContinueToStep3() {
@@ -587,6 +587,23 @@ export function ScanReceiptPage() {
                   <Camera className="h-4 w-4" aria-hidden="true" />
                   <span>Usar cámara integrada (alternativa)</span>
                 </Button>
+
+                <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-1.5">
+                  <label
+                    htmlFor="scan-native-fallback"
+                    className="block text-xs font-medium text-[#475569]"
+                  >
+                    Selector directo (respaldo si tu celular no abre los botones de arriba)
+                  </label>
+                  <input
+                    id="scan-native-fallback"
+                    type="file"
+                    accept="image/*"
+                    aria-label="Selector directo de imagen de factura"
+                    onChange={handleFileChange}
+                    className="block w-full text-xs text-[#475569] file:mr-3 file:min-h-11 file:rounded-2xl file:border file:border-slate-300 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0F172A] file:shadow-2xs file:cursor-pointer hover:file:bg-slate-50"
+                  />
+                </div>
               </div>
             )}
           </Card>

@@ -388,6 +388,7 @@ export function OrderFormPage() {
               type="text"
               inputMode="numeric"
               placeholder="0"
+              helpText="Se precargará automáticamente al registrar el pago."
               value={deliveryFeeText}
               onChange={(e) => setDeliveryFeeText(e.target.value)}
             />

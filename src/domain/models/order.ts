@@ -46,6 +46,7 @@ export interface OrderPayment {
   id: string;
   orderId: string;
   amountMinor: number;
+  deliveryFeeMinor?: number;
   currency: CurrencyCode;
   paidOn: string;
   paymentMethod: PaymentMethod;
@@ -61,6 +62,8 @@ export interface OrderProfitability {
   orderId: string;
   totalAmountMinor: number;
   paidConfirmedMinor: number;
+  paidDeliveryFeeMinor: number;
+  remainingDeliveryFeeMinor: number;
   balanceDueMinor: number;
   paymentStatus: PaymentStatus;
   directExpensesMinor: number;

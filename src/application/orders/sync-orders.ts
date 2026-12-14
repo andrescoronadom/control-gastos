@@ -78,6 +78,14 @@ export async function syncOrdersFromSheet({
     if (existing) {
       const nextStatus =
         remoteStatus === 'cancelled' ? 'cancelled' : existing.status;
+      const baseFromSheet =
+        dto.totalAmountMinor > 0 ? dto.totalAmountMinor : subtotalMinor;
+      const preservedDeliveryFeeMinor = existing.deliveryFeeMinor ?? 0;
+      const preservedDiscountMinor = existing.discountMinor ?? 0;
+      const nextTotalAmountMinor = Math.max(
+        1,
+        baseFromSheet + preservedDeliveryFeeMinor - preservedDiscountMinor,
+      );
 
       await repos.orders.save({
         ...existing,
@@ -85,7 +93,9 @@ export async function syncOrdersFromSheet({
         customerPhone: dto.customerPhone,
         items: dto.items.length > 0 ? dto.items : existing.items,
         subtotalMinor,
-        totalAmountMinor,
+        deliveryFeeMinor: preservedDeliveryFeeMinor,
+        discountMinor: preservedDiscountMinor,
+        totalAmountMinor: nextTotalAmountMinor,
         orderedOn: dto.orderedOn,
         deliveryOn: dto.deliveryOn,
         deliverySlot: dto.deliverySlot,
