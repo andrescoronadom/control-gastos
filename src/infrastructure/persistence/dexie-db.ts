@@ -3,14 +3,18 @@ import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
 import type { Expense, ExpenseAllocation } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
+import type { Income } from '../../domain/models/income';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
+import type { SavingsGoal } from '../../domain/models/savings-goal';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
 
 export type SyncEntityType =
   | 'group'
   | 'category'
   | 'expense'
+  | 'income'
+  | 'savings_goal'
   | 'order'
   | 'order_payment'
   | 'budget'
@@ -29,6 +33,8 @@ export class AppDatabase extends Dexie {
   categories!: Table<Category, string>;
   expenses!: Table<Expense, string>;
   allocations!: Table<ExpenseAllocation, string>;
+  incomes!: Table<Income, string>;
+  savingsGoals!: Table<SavingsGoal, string>;
   orders!: Table<Order, string>;
   orderPayments!: Table<OrderPayment, string>;
   receipts!: Table<ReceiptAttachment, string>;
@@ -54,6 +60,11 @@ export class AppDatabase extends Dexie {
 
     this.version(2).stores({
       syncTombstones: 'key, entityType, deletedAt',
+    });
+
+    this.version(3).stores({
+      incomes: 'id, occurredOn, groupId, sourceTag, savingsGoalId, createdAt',
+      savingsGoals: 'id, groupId, isArchived, createdAt',
     });
   }
 }

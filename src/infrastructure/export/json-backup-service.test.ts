@@ -135,12 +135,29 @@ describe('json-backup-service integration', () => {
       isActive: true,
     });
 
+    await database.incomes.put({
+      id: 'inc-1',
+      amountMinor: 1_500_000,
+      currency: 'COP',
+      baseAmountMinor: 1_500_000,
+      savedAmountMinor: 150_000,
+      savedPct: 10,
+      occurredOn: '2026-12-15',
+      title: 'Freelance diseño',
+      sourceTag: 'freelance',
+      groupId: DEFAULT_GROUP_IDS.personal,
+      paymentMethod: 'transfer',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+
     // 1. Exportar JSON
     const exported = await exportJsonBackup(database, {
       includeReceipts: true,
     });
     const rawJson = JSON.stringify(exported);
-    expect(exported.version).toBe(1);
+    expect(exported.version).toBe(2);
+    expect(exported.incomes).toHaveLength(1);
     expect(exported.receipts).toHaveLength(1);
 
     // 2. Borrar toda la base local
@@ -149,6 +166,8 @@ describe('json-backup-service integration', () => {
       database.categories.clear(),
       database.expenses.clear(),
       database.allocations.clear(),
+      database.incomes.clear(),
+      database.savingsGoals.clear(),
       database.orders.clear(),
       database.orderPayments.clear(),
       database.budgets.clear(),
@@ -158,12 +177,14 @@ describe('json-backup-service integration', () => {
     ]);
 
     expect(await database.expenses.count()).toBe(0);
+    expect(await database.incomes.count()).toBe(0);
     expect(await database.orders.count()).toBe(0);
     expect(await database.receipts.count()).toBe(0);
 
     // 3. Restaurar JSON
     const summary = await importJsonBackup(database, rawJson);
     expect(summary.expenses).toBe(1);
+    expect(summary.incomes).toBe(1);
     expect(summary.orders).toBe(1);
     expect(summary.orderPayments).toBe(1);
     expect(summary.budgets).toBe(1);
@@ -180,6 +201,20 @@ describe('json-backup-service integration', () => {
       await restoredReceipt!.imageBlob.arrayBuffer(),
     );
     expect(Array.from(restoredBuffer)).toEqual(Array.from(receiptBytes));
+
+    // 4. Retrocompatibilidad restaurando respaldo v1 sin campo incomes
+    const legacyV1Payload = {
+      ...exported,
+      version: 1,
+    };
+    delete (legacyV1Payload as Record<string, unknown>).incomes;
+    delete (legacyV1Payload as Record<string, unknown>).savingsGoals;
+    const legacySummary = await importJsonBackup(
+      database,
+      JSON.stringify(legacyV1Payload),
+    );
+    expect(legacySummary.incomes).toBe(0);
+    expect(legacySummary.expenses).toBe(1);
   });
 
   it('rechaza archivos JSON corruptos o con versión incompatible', async () => {

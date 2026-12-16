@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { DashboardPage } from '../presentation/pages/DashboardPage';
 import { ExpenseDetailPage } from '../presentation/pages/ExpenseDetailPage';
 import { HomePage } from '../presentation/pages/HomePage';
+import { IncomeDetailPage } from '../presentation/pages/IncomeDetailPage';
+import { IncomeFormPage } from '../presentation/pages/IncomeFormPage';
 import { ManagementPage } from '../presentation/pages/ManagementPage';
 import { ManualExpensePage } from '../presentation/pages/ManualExpensePage';
 import { MovementsPage } from '../presentation/pages/MovementsPage';
@@ -23,6 +25,9 @@ export const appRoutes = [
   { path: '/gastos/nuevo', element: <ManualExpensePage /> },
   { path: '/gastos/:id', element: <ExpenseDetailPage /> },
   { path: '/gastos/:id/editar', element: <ManualExpensePage /> },
+  { path: '/ingresos/nuevo', element: <IncomeFormPage /> },
+  { path: '/ingresos/:id', element: <IncomeDetailPage /> },
+  { path: '/ingresos/:id/editar', element: <IncomeFormPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ];
 

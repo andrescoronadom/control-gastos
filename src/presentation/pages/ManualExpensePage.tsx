@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   Info,
+  Plus,
 } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DomainValidationError } from '../../application/errors';
@@ -35,10 +36,13 @@ import {
   SplitEditor,
   type SplitDraftRow,
 } from '../components/expenses/SplitEditor';
+import { IncomeForm } from '../components/incomes/IncomeForm';
 import { AppShell } from '../components/layout/AppShell';
+import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { getIcon } from '../components/ui/icon-registry';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TextField } from '../components/ui/TextField';
 import { useCategories } from '../hooks/useCategories';
 import { useCategoryUsage, useExpense } from '../hooks/useExpenses';
@@ -132,6 +136,10 @@ export function ManualExpensePage() {
   );
 
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
+  const [entryType, setEntryType] = useState<'expense' | 'income'>(() =>
+    !isEditing && searchParams.get('tipo') === 'ingreso' ? 'income' : 'expense',
+  );
   const [splitMode, setSplitMode] = useState(false);
   const [splitRows, setSplitRows] = useState<SplitDraftRow[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -180,7 +188,7 @@ export function ManualExpensePage() {
   const draft = useFormDraft<ManualExpenseDraft>(
     'manual-expense',
     draftValue,
-    !isEditing && savedExpense === null,
+    !isEditing && savedExpense === null && entryType === 'expense',
     handleRestoreDraft,
   );
 
@@ -250,9 +258,21 @@ export function ManualExpensePage() {
       });
   }, [activeCategories, selectedGroup, categoryUsage]);
 
-  const visibleCategories = showAllCategories
-    ? compatibleCategories
-    : compatibleCategories.slice(0, 8);
+  const visibleCategories = useMemo(() => {
+    if (showAllCategories) return compatibleCategories;
+    const base = compatibleCategories.slice(0, 8);
+    if (
+      categoryId &&
+      !base.some((c) => c.id === categoryId) &&
+      compatibleCategories.some((c) => c.id === categoryId)
+    ) {
+      const selectedCat = compatibleCategories.find((c) => c.id === categoryId);
+      if (selectedCat) {
+        return [selectedCat, ...base.slice(0, 7)];
+      }
+    }
+    return base;
+  }, [showAllCategories, compatibleCategories, categoryId]);
 
   const parsedAmountMinor = useMemo(
     () => parseMoneyInput(amountText, settings.baseCurrency) ?? 0,
@@ -461,16 +481,42 @@ export function ManualExpensePage() {
 
   return (
     <AppShell
-      title={isEditing ? 'Editar gasto' : 'Registro Manual Rápido'}
+      title={
+        isEditing
+          ? 'Editar gasto'
+          : entryType === 'income'
+            ? 'Nuevo ingreso'
+            : 'Registro Manual Rápido'
+      }
       subtitle={
         isEditing
           ? 'Actualiza los datos del movimiento'
-          : 'Etiquetas explícitas y guardado en < 15 segundos'
+          : entryType === 'income'
+            ? 'Registra entradas y aparta tu ahorro'
+            : 'Etiquetas explícitas y guardado en < 15 segundos'
       }
       backTo={isEditing && id ? `/gastos/${id}` : '/'}
       backLabel={isEditing ? 'Volver' : 'Inicio'}
     >
-      <form onSubmit={handleFormSubmit} className="space-y-4 pb-24">
+      {!isEditing ? (
+        <div className="mb-4">
+          <SegmentedControl
+            label="Tipo de movimiento"
+            value={entryType}
+            options={[
+              { value: 'expense', label: 'Gasto' },
+              { value: 'income', label: 'Ingreso' },
+            ]}
+            onChange={setEntryType}
+          />
+        </div>
+      ) : null}
+
+      {!isEditing && entryType === 'income' ? (
+        <IncomeForm />
+      ) : (
+        <>
+          <form onSubmit={handleFormSubmit} className="space-y-4 pb-24">
         {draft.restored ? (
           <div
             role="status"
@@ -750,17 +796,28 @@ export function ManualExpensePage() {
                 <span className="text-xs font-medium text-[#475569]">
                   Categoría
                 </span>
-                {compatibleCategories.length > 8 ? (
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setShowAllCategories((v) => !v)}
-                    className="text-xs font-semibold text-[#0E6F55] hover:underline cursor-pointer"
+                    aria-label="Nueva categoría"
+                    onClick={() => setCategorySheetOpen(true)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E6F55] hover:underline cursor-pointer"
                   >
-                    {showAllCategories
-                      ? 'Ver menos'
-                      : `Ver todas (${compatibleCategories.length})`}
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Nueva</span>
                   </button>
-                ) : null}
+                  {compatibleCategories.length > 8 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCategories((v) => !v)}
+                      className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:underline cursor-pointer"
+                    >
+                      {showAllCategories
+                        ? 'Ver menos'
+                        : `Ver todas (${compatibleCategories.length})`}
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               <div
@@ -905,7 +962,26 @@ export function ManualExpensePage() {
             </Button>
           </div>
         </div>
-      </form>
+          </form>
+
+          <CategoryFormSheet
+            open={categorySheetOpen}
+            category={null}
+            defaultScope={
+              selectedGroup?.groupKind === 'personal'
+                ? 'personal'
+                : selectedGroup?.groupKind === 'business'
+                  ? 'business'
+                  : 'both'
+            }
+            onClose={() => setCategorySheetOpen(false)}
+            onSaved={() => {}}
+            onCreated={(created) => {
+              setCategoryId(created.id);
+            }}
+          />
+        </>
+      )}
     </AppShell>
   );
 }

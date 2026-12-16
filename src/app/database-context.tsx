@@ -6,9 +6,11 @@ import type {
   ICategoryRepository,
   IExpenseRepository,
   IGroupRepository,
+  IIncomeRepository,
   IOrderRepository,
   IReceiptRepository,
   IRecurringRepository,
+  ISavingsGoalRepository,
   ISettingsRepository,
 } from '../domain/ports/repositories';
 import { CanvasImageCompressor } from '../infrastructure/media/canvas-compressor';
@@ -18,9 +20,11 @@ import { DexieBudgetRepository } from '../infrastructure/persistence/repositorie
 import { DexieCategoryRepository } from '../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieIncomeRepository } from '../infrastructure/persistence/repositories/dexie-income-repository';
 import { DexieOrderRepository } from '../infrastructure/persistence/repositories/dexie-order-repository';
 import { DexieReceiptRepository } from '../infrastructure/persistence/repositories/dexie-receipt-repository';
 import { DexieRecurringRepository } from '../infrastructure/persistence/repositories/dexie-recurring-repository';
+import { DexieSavingsGoalRepository } from '../infrastructure/persistence/repositories/dexie-savings-goal-repository';
 import { DexieSettingsRepository } from '../infrastructure/persistence/repositories/dexie-settings-repository';
 import { AppsScriptOrderSyncAdapter } from '../infrastructure/sync/apps-script-order-sync';
 
@@ -28,6 +32,8 @@ export interface DatabaseContextValue {
   db: AppDatabase;
   repos: {
     expenses: IExpenseRepository;
+    incomes: IIncomeRepository;
+    savingsGoals: ISavingsGoalRepository;
     groups: IGroupRepository;
     categories: ICategoryRepository;
     orders: IOrderRepository;
@@ -69,6 +75,8 @@ export function DatabaseProvider({
       db: database,
       repos: {
         expenses: new DexieExpenseRepository(database),
+        incomes: new DexieIncomeRepository(database),
+        savingsGoals: new DexieSavingsGoalRepository(database),
         groups: new DexieGroupRepository(database),
         categories: new DexieCategoryRepository(database),
         orders: new DexieOrderRepository(database),

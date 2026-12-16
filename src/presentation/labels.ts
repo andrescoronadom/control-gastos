@@ -1,8 +1,20 @@
 import type {
+  ExpenseSource,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
 } from '../domain/models/common';
+
+export const EXPENSE_SOURCE_LABELS: Record<ExpenseSource, string> = {
+  manual: 'Registro manual',
+  ocr_gemini: 'Factura (Gemini IA)',
+  ocr_tesseract: 'Factura (OCR Local)',
+  recurring: 'Gasto recurrente',
+  voice_nl: 'Voz (lenguaje natural)',
+  text_nl: 'Texto rápido',
+  pdf_import: 'Importación PDF',
+  csv_import: 'Importación CSV',
+};
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Pendiente',

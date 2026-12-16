@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseProvider } from '../../app/database-context';
@@ -98,5 +98,62 @@ describe('ManualExpensePage', () => {
       await screen.findByText('Recuperamos tu borrador sin guardar'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('82000');
+  });
+
+  it('permite cambiar a Ingreso con cálculo de ahorro (% <-> $) y crear una categoría inline sin perder el gasto', async () => {
+    const testDb = await createSeededTestDb();
+
+    render(
+      <MemoryRouter initialEntries={['/gastos/nuevo']}>
+        <DatabaseProvider database={testDb}>
+          <Routes>
+            <Route path="/gastos/nuevo" element={<ManualExpensePage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    // 1. Escribir monto en Gasto y abrir "+ Nueva" categoría inline
+    const expenseAmount = await screen.findByLabelText(/Monto del gasto/i);
+    fireEvent.change(expenseAmount, { target: { value: '55000' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva categoría' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(
+      within(dialog).getByLabelText('Nombre de la categoría'),
+      { target: { value: 'Mascota' } },
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Crear categoría' }),
+    );
+
+    const newCatRadio = await screen.findByRole('radio', { name: 'Mascota' });
+    expect(newCatRadio).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('55000');
+
+    // 2. Cambiar al modo Ingreso y registrar un ingreso con 10% de ahorro
+    fireEvent.click(screen.getByRole('radio', { name: 'Ingreso' }));
+
+    const incomeAmount = await screen.findByLabelText(/Monto del ingreso/i);
+    fireEvent.change(incomeAmount, { target: { value: '2000000' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sueldo' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Ahorro de este ingreso/i }),
+    );
+
+    fireEvent.change(screen.getByLabelText('Porcentaje (%)'), {
+      target: { value: '10' },
+    });
+    expect(screen.getByLabelText(/Monto ahorro/i)).toHaveValue('200000');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Ingreso' }));
+
+    expect(await screen.findByText('Ingreso guardado')).toBeInTheDocument();
+    expect(await testDb.incomes.count()).toBe(1);
+    const saved = (await testDb.incomes.toArray())[0];
+    expect(saved.amountMinor).toBe(2_000_000);
+    expect(saved.savedAmountMinor).toBe(200_000);
+    expect(saved.savedPct).toBe(10);
   });
 });

@@ -3,8 +3,10 @@ import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
 import type { Expense } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
+import type { Income } from '../../domain/models/income';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
+import type { SavingsGoal } from '../../domain/models/savings-goal';
 import type {
   AppSettings,
   RecurringTemplate,
@@ -187,6 +189,8 @@ export async function runCloudSync(params: {
     groups,
     categories,
     expenses,
+    incomes,
+    savingsGoals,
     orders,
     orderPayments,
     budgets,
@@ -199,6 +203,8 @@ export async function runCloudSync(params: {
     db.groups.toArray(),
     db.categories.toArray(),
     db.expenses.toArray(),
+    db.incomes.toArray(),
+    db.savingsGoals.toArray(),
     db.orders.toArray(),
     db.orderPayments.toArray(),
     db.budgets.toArray(),
@@ -228,6 +234,8 @@ export async function runCloudSync(params: {
   for (const g of groups) addLocal('group', g.id, g as unknown as Record<string, unknown>);
   for (const c of categories) addLocal('category', c.id, c as unknown as Record<string, unknown>);
   for (const e of expenses) addLocal('expense', e.id, e as unknown as Record<string, unknown>);
+  for (const inc of incomes) addLocal('income', inc.id, inc as unknown as Record<string, unknown>);
+  for (const sg of savingsGoals) addLocal('savings_goal', sg.id, sg as unknown as Record<string, unknown>);
   for (const o of orders) addLocal('order', o.id, o as unknown as Record<string, unknown>);
   for (const p of orderPayments) addLocal('order_payment', p.id, p as unknown as Record<string, unknown>);
   for (const b of budgets) addLocal('budget', b.id, b as unknown as Record<string, unknown>);
@@ -439,6 +447,8 @@ export async function runCloudSync(params: {
     db.categories,
     db.expenses,
     db.allocations,
+    db.incomes,
+    db.savingsGoals,
     db.orders,
     db.orderPayments,
     db.budgets,
@@ -455,6 +465,8 @@ export async function runCloudSync(params: {
       const pulledGroups: ExpenseGroup[] = [];
       const pulledCategories: Category[] = [];
       const pulledExpenses: Expense[] = [];
+      const pulledIncomes: Income[] = [];
+      const pulledSavingsGoals: SavingsGoal[] = [];
       const pulledOrders: Order[] = [];
       const pulledPayments: OrderPayment[] = [];
       const pulledBudgets: Budget[] = [];
@@ -470,6 +482,12 @@ export async function runCloudSync(params: {
             break;
           case 'expense':
             pulledExpenses.push(row.payload as unknown as Expense);
+            break;
+          case 'income':
+            pulledIncomes.push(row.payload as unknown as Income);
+            break;
+          case 'savings_goal':
+            pulledSavingsGoals.push(row.payload as unknown as SavingsGoal);
             break;
           case 'order':
             pulledOrders.push(row.payload as unknown as Order);
@@ -490,6 +508,8 @@ export async function runCloudSync(params: {
 
       if (pulledGroups.length > 0) await db.groups.bulkPut(pulledGroups);
       if (pulledCategories.length > 0) await db.categories.bulkPut(pulledCategories);
+      if (pulledIncomes.length > 0) await db.incomes.bulkPut(pulledIncomes);
+      if (pulledSavingsGoals.length > 0) await db.savingsGoals.bulkPut(pulledSavingsGoals);
       if (pulledOrders.length > 0) await db.orders.bulkPut(pulledOrders);
       if (pulledPayments.length > 0) await db.orderPayments.bulkPut(pulledPayments);
       if (pulledBudgets.length > 0) await db.budgets.bulkPut(pulledBudgets);
@@ -517,6 +537,12 @@ export async function runCloudSync(params: {
           case 'expense':
             await db.allocations.where('expenseId').equals(del.id).delete();
             await db.expenses.delete(del.id);
+            break;
+          case 'income':
+            await db.incomes.delete(del.id);
+            break;
+          case 'savings_goal':
+            await db.savingsGoals.delete(del.id);
             break;
           case 'order':
             await db.orders.delete(del.id);

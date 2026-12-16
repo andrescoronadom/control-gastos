@@ -7,19 +7,13 @@ import { minorToMajor } from '../../domain/services/money';
 import { calculateOrderBalance } from '../../domain/services/order-balance';
 import type { PnlReport } from '../../domain/services/pnl-calculator';
 import {
+  EXPENSE_SOURCE_LABELS,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
 } from '../../presentation/labels';
 
 const UTF8_BOM = '\uFEFF';
-
-const EXPENSE_SOURCE_LABELS: Record<Expense['source'], string> = {
-  manual: 'Manual',
-  ocr_gemini: 'Factura (Gemini)',
-  ocr_tesseract: 'Factura (OCR local)',
-  recurring: 'Recurrente',
-};
 
 function escapeCsvCell(raw: string | number | undefined): string {
   const value = raw === undefined ? '' : String(raw);

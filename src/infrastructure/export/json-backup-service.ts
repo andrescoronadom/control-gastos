@@ -4,13 +4,15 @@ import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
 import type { Expense, ExpenseAllocation } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
+import type { Income } from '../../domain/models/income';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
+import type { SavingsGoal } from '../../domain/models/savings-goal';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
 import type { AppDatabase } from '../persistence/dexie-db';
 import { DEFAULT_SETTINGS } from '../persistence/seeds';
 
-export const BACKUP_SCHEMA_VERSION = 1 as const;
+export const BACKUP_SCHEMA_VERSION = 2 as const;
 
 const currencySchema = z.enum(['COP', 'USD', 'MXN', 'EUR']);
 const paymentMethodSchema = z.enum([
@@ -78,7 +80,16 @@ const expenseSchema = z.object({
   merchant: z.string(),
   note: z.string().optional(),
   paymentMethod: paymentMethodSchema,
-  source: z.enum(['manual', 'ocr_gemini', 'ocr_tesseract', 'recurring']),
+  source: z.enum([
+    'manual',
+    'ocr_gemini',
+    'ocr_tesseract',
+    'recurring',
+    'voice_nl',
+    'text_nl',
+    'pdf_import',
+    'csv_import',
+  ]),
   receiptId: z.string().optional(),
   items: z.array(expenseItemSchema).optional(),
   tags: z.array(z.string()),
@@ -156,6 +167,7 @@ const budgetSchema = z.object({
 
 const recurringSchema = z.object({
   id: z.string(),
+  kind: z.enum(['expense', 'income']).optional(),
   title: z.string(),
   amountMinor: z.number().int(),
   currency: currencySchema,
@@ -163,9 +175,46 @@ const recurringSchema = z.object({
   categoryId: z.string(),
   paymentMethod: paymentMethodSchema,
   merchant: z.string(),
+  sourceTag: z.string().optional(),
+  savedPct: z.number().optional(),
   frequency: z.enum(['weekly', 'biweekly', 'monthly', 'yearly']),
   nextDueOn: z.string(),
   isActive: z.boolean(),
+});
+
+const incomeSchema = z.object({
+  id: z.string(),
+  amountMinor: z.number().int(),
+  currency: currencySchema,
+  exchangeRateToBase: z.number().optional(),
+  baseAmountMinor: z.number().int(),
+  savedAmountMinor: z.number().int(),
+  savedPct: z.number().optional(),
+  savingsGoalId: z.string().optional(),
+  occurredOn: z.string(),
+  title: z.string(),
+  sourceTag: z.string().optional(),
+  groupId: z.string(),
+  paymentMethod: paymentMethodSchema,
+  paymentAccountId: z.string().optional(),
+  includeInPnl: z.boolean().optional(),
+  note: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const savingsGoalSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  targetAmountMinor: z.number().int(),
+  manualContributedMinor: z.number().int().optional(),
+  groupId: z.string().optional(),
+  targetOn: z.string().optional(),
+  color: z.string(),
+  icon: z.string(),
+  isArchived: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 });
 
 const serializedReceiptSchema = z.object({
@@ -195,13 +244,15 @@ const settingsSchema = z.object({
 });
 
 export const backupPayloadSchema = z.object({
-  version: z.literal(BACKUP_SCHEMA_VERSION),
+  version: z.union([z.literal(1), z.literal(2)]),
   exportedAt: z.string(),
   includeReceipts: z.boolean(),
   groups: z.array(groupSchema),
   categories: z.array(categorySchema),
   expenses: z.array(expenseSchema),
   allocations: z.array(allocationSchema),
+  incomes: z.array(incomeSchema).default([]),
+  savingsGoals: z.array(savingsGoalSchema).default([]),
   orders: z.array(orderSchema),
   orderPayments: z.array(orderPaymentSchema),
   budgets: z.array(budgetSchema),
@@ -216,6 +267,8 @@ export interface RestoreSummary {
   groups: number;
   categories: number;
   expenses: number;
+  incomes: number;
+  savingsGoals: number;
   orders: number;
   orderPayments: number;
   budgets: number;
@@ -271,6 +324,8 @@ export async function exportJsonBackup(
     categories,
     expenses,
     allocations,
+    incomes,
+    savingsGoals,
     orders,
     orderPayments,
     budgets,
@@ -282,6 +337,8 @@ export async function exportJsonBackup(
     database.categories.toArray(),
     database.expenses.toArray(),
     database.allocations.toArray(),
+    database.incomes.toArray(),
+    database.savingsGoals.toArray(),
     database.orders.toArray(),
     database.orderPayments.toArray(),
     database.budgets.toArray(),
@@ -318,6 +375,8 @@ export async function exportJsonBackup(
     categories,
     expenses,
     allocations,
+    incomes,
+    savingsGoals,
     orders,
     orderPayments,
     budgets,
@@ -369,6 +428,8 @@ export async function importJsonBackup(
     database.categories,
     database.expenses,
     database.allocations,
+    database.incomes,
+    database.savingsGoals,
     database.orders,
     database.orderPayments,
     database.budgets,
@@ -393,6 +454,12 @@ export async function importJsonBackup(
       await database.allocations.bulkPut(
         payload.allocations as ExpenseAllocation[],
       );
+    }
+    if (payload.incomes.length > 0) {
+      await database.incomes.bulkPut(payload.incomes as Income[]);
+    }
+    if (payload.savingsGoals.length > 0) {
+      await database.savingsGoals.bulkPut(payload.savingsGoals as SavingsGoal[]);
     }
     if (payload.orders.length > 0) {
       await database.orders.bulkPut(payload.orders as Order[]);
@@ -422,6 +489,8 @@ export async function importJsonBackup(
     groups: payload.groups.length,
     categories: payload.categories.length,
     expenses: payload.expenses.length,
+    incomes: payload.incomes.length,
+    savingsGoals: payload.savingsGoals.length,
     orders: payload.orders.length,
     orderPayments: payload.orderPayments.length,
     budgets: payload.budgets.length,

@@ -11,7 +11,21 @@ export type PaymentMethod =
   | 'transfer'
   | 'other';
 
-export type ExpenseSource = 'manual' | 'ocr_gemini' | 'ocr_tesseract' | 'recurring';
+export type ExpenseSource =
+  | 'manual'
+  | 'ocr_gemini'
+  | 'ocr_tesseract'
+  | 'recurring'
+  | 'voice_nl'
+  | 'text_nl'
+  | 'pdf_import'
+  | 'csv_import';
+
+export type RecurringKind = 'expense' | 'income';
+
+export type DashboardCalculationMode = 'paid' | 'consumed';
+
+export type MovementsViewTab = 'list' | 'calendar' | 'incomes';
 
 export type OrderStatus = 'pending' | 'in_progress' | 'delivered' | 'cancelled';
 

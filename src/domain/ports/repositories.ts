@@ -3,8 +3,10 @@ import type { Category } from '../models/category';
 import type { OrderPaymentRecordStatus } from '../models/common';
 import type { Expense, ExpenseAllocation } from '../models/expense';
 import type { ExpenseGroup } from '../models/group';
+import type { Income } from '../models/income';
 import type { Order, OrderPayment } from '../models/order';
 import type { ReceiptAttachment } from '../models/receipt';
+import type { SavingsGoal } from '../models/savings-goal';
 import type { AppSettings, RecurringTemplate } from '../models/settings';
 
 export interface IExpenseRepository {
@@ -76,5 +78,20 @@ export interface IRecurringRepository {
   listAll(): Promise<RecurringTemplate[]>;
   getById(id: string): Promise<RecurringTemplate | undefined>;
   save(template: RecurringTemplate): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface IIncomeRepository {
+  getById(id: string): Promise<Income | undefined>;
+  listAll(): Promise<Income[]>;
+  listByDateRange(start: string, end: string): Promise<Income[]>;
+  save(income: Income): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface ISavingsGoalRepository {
+  listAll(): Promise<SavingsGoal[]>;
+  getById(id: string): Promise<SavingsGoal | undefined>;
+  save(goal: SavingsGoal): Promise<void>;
   delete(id: string): Promise<void>;
 }

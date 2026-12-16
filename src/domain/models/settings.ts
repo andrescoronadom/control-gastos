@@ -1,7 +1,8 @@
-import type { CurrencyCode, PaymentMethod } from './common';
+import type { CurrencyCode, PaymentMethod, RecurringKind } from './common';
 
 export interface RecurringTemplate {
   id: string;
+  kind?: RecurringKind;
   title: string;
   amountMinor: number;
   currency: CurrencyCode;
@@ -9,6 +10,8 @@ export interface RecurringTemplate {
   categoryId: string;
   paymentMethod: PaymentMethod;
   merchant: string;
+  sourceTag?: string;
+  savedPct?: number;
   frequency: 'weekly' | 'biweekly' | 'monthly' | 'yearly';
   nextDueOn: string;
   isActive: boolean;

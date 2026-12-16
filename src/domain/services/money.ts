@@ -56,6 +56,21 @@ export function calculateMarginPct(
 }
 
 /**
+ * Convierte un monto entero en unidad menor a la moneda base usando una tasa de cambio.
+ */
+export function convertToBaseMinor(
+  amountMinor: number,
+  exchangeRate = 1,
+): number {
+  if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
+    return 0;
+  }
+  const safeRate =
+    Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 1;
+  return Math.round(amountMinor * safeRate);
+}
+
+/**
  * Parsea texto ingresado por el usuario a entero en unidades menores.
  * Soporta separadores comunes de miles/decimales en COP y divisas decimales.
  */

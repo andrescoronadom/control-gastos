@@ -3,7 +3,6 @@ import { Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { deleteExpense } from '../../application/expenses/expense-service';
 import { useDatabase } from '../../app/database-context';
-import type { ExpenseSource } from '../../domain/models/common';
 import { formatMoney } from '../../domain/services/money';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
@@ -15,15 +14,12 @@ import { useCategories } from '../hooks/useCategories';
 import { useExpense } from '../hooks/useExpenses';
 import { useGroups } from '../hooks/useGroups';
 import { useReceipt } from '../hooks/useReceipt';
-import { PAYMENT_METHOD_LABELS, formatDayHeader } from '../labels';
+import {
+  EXPENSE_SOURCE_LABELS,
+  PAYMENT_METHOD_LABELS,
+  formatDayHeader,
+} from '../labels';
 import { useFilterStore } from '../state/filter-store';
-
-const SOURCE_LABELS: Record<ExpenseSource, string> = {
-  manual: 'Registro manual',
-  ocr_gemini: 'Factura (Gemini IA)',
-  ocr_tesseract: 'Factura (OCR Local)',
-  recurring: 'Gasto recurrente',
-};
 
 export function ExpenseDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -166,7 +162,9 @@ export function ExpenseDetailPage() {
             </div>
             <div>
               <dt className="text-xs text-slate-500">Origen</dt>
-              <dd className="font-medium">{SOURCE_LABELS[expense.source]}</dd>
+              <dd className="font-medium">
+                {EXPENSE_SOURCE_LABELS[expense.source]}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">Registrado el</dt>

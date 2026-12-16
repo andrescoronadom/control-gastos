@@ -21,8 +21,10 @@ import { TextField } from '../ui/TextField';
 export interface CategoryFormSheetProps {
   open: boolean;
   category: Category | null;
+  defaultScope?: CategoryScope;
   onClose: () => void;
   onSaved: (message: string) => void;
+  onCreated?: (category: Category) => void;
 }
 
 const SCOPE_OPTIONS: Array<{ value: CategoryScope; label: string }> = [
@@ -34,8 +36,10 @@ const SCOPE_OPTIONS: Array<{ value: CategoryScope; label: string }> = [
 export function CategoryFormSheet({
   open,
   category,
+  defaultScope = 'both',
   onClose,
   onSaved,
+  onCreated,
 }: CategoryFormSheetProps) {
   const { repos } = useDatabase();
   const isEditing = Boolean(category);
@@ -76,12 +80,12 @@ export function CategoryFormSheet({
       }
     } else {
       setName('');
-      setScope('both');
+      setScope(defaultScope);
       setColor('#38BDF8');
       setIcon('package');
       setCanDelete(false);
     }
-  }, [open, category, repos.categories]);
+  }, [open, category, defaultScope, repos.categories]);
 
   function handleError(error: unknown) {
     if (error instanceof DomainValidationError) {
@@ -105,7 +109,8 @@ export function CategoryFormSheet({
         await updateCategory(repos, category.id, payload);
         onSaved('Categoría actualizada');
       } else {
-        await createCategory(repos, payload);
+        const created = await createCategory(repos, payload);
+        onCreated?.(created);
         onSaved('Categoría guardada');
       }
       onClose();

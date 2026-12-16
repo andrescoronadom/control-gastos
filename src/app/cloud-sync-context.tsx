@@ -264,6 +264,8 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       db.groups,
       db.categories,
       db.expenses,
+      db.incomes,
+      db.savingsGoals,
       db.orders,
       db.orderPayments,
       db.budgets,

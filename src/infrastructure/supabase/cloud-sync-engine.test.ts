@@ -152,6 +152,22 @@ describe('cloud-sync-engine integration', () => {
       updatedAt: nowIso,
     });
 
+    await phoneDb.incomes.put({
+      id: 'inc-cloud-1',
+      amountMinor: 2_000_000,
+      currency: 'COP',
+      baseAmountMinor: 2_000_000,
+      savedAmountMinor: 200_000,
+      savedPct: 10,
+      occurredOn: '2026-12-15',
+      title: 'Sueldo Diciembre',
+      sourceTag: 'sueldo',
+      groupId: DEFAULT_GROUP_IDS.personal,
+      paymentMethod: 'transfer',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+
     // 1. Subir desde celular a Supabase (transport en memoria)
     const phoneSync = await runCloudSync({
       db: phoneDb,
@@ -185,6 +201,10 @@ describe('cloud-sync-engine integration', () => {
 
     const pcBudget = await pcDb.budgets.get('bud-cloud-1');
     expect(pcBudget?.name).toBe('Tope Emprendimiento');
+
+    const pcIncome = await pcDb.incomes.get('inc-cloud-1');
+    expect(pcIncome?.title).toBe('Sueldo Diciembre');
+    expect(pcIncome?.savedAmountMinor).toBe(200_000);
 
     const pcReceipt = await pcDb.receipts.get(createdExp.receiptId!);
     expect(pcReceipt).toBeDefined();
