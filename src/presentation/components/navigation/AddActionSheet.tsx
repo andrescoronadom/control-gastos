@@ -19,28 +19,28 @@ export function AddActionSheet({
       title: 'Por voz o escribiendo',
       subtitle: 'Escríbelo o díctalo en tus palabras (ej. almuerzo 35.000)',
       icon: Mic,
-      iconClass: 'bg-emerald-50 text-[#0E6F55]',
+      iconClass: 'pastel-lavender text-[#111315] pastel-tile-badge',
     },
     {
       to: `/escanear${queryString}`,
       title: 'Foto del ticket o comprobante',
       subtitle: 'Cámara o galería con lectura automática',
       icon: Camera,
-      iconClass: 'bg-sky-50 text-[#0284C7]',
+      iconClass: 'pastel-aqua text-[#111315] pastel-tile-badge',
     },
     {
       to: `/importar-pdf${queryString}`,
       title: 'Resumen o factura en PDF',
       subtitle: 'Importa movimientos de tu tarjeta o factura digital',
       icon: FileText,
-      iconClass: 'bg-amber-50 text-[#D97706]',
+      iconClass: 'pastel-butter text-[#111315] pastel-tile-badge',
     },
     {
       to: `/gastos/nuevo${queryString}`,
       title: 'A mano',
       subtitle: 'Registra un gasto o un ingreso paso a paso',
       icon: PenLine,
-      iconClass: 'bg-[#0E6F55] text-white',
+      iconClass: 'bg-[#C4F82A] text-[#111315] text-on-lime',
     },
   ];
 
@@ -59,21 +59,21 @@ export function AddActionSheet({
               key={opt.to}
               to={opt.to}
               onClick={onClose}
-              className="flex items-center gap-3.5 min-h-14 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 px-3.5 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-executive"
+              className="flex items-center gap-3.5 min-h-14 rounded-2xl border border-[#E6E8EC] bg-[#F7F8FA] hover:bg-[#F0F2F5] px-3.5 py-3 shadow-2xs transition-executive"
             >
               <span
                 className={[
-                  'h-10 w-10 rounded-2xl flex items-center justify-center shrink-0',
+                  'h-10 w-10 rounded-full flex items-center justify-center shrink-0',
                   opt.iconClass,
                 ].join(' ')}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#0F172A]">
+                <p className="text-sm font-semibold text-[#111315]">
                   {opt.title}
                 </p>
-                <p className="text-xs text-[#64748B] truncate">
+                <p className="text-xs text-[#525866] truncate">
                   {opt.subtitle}
                 </p>
               </div>

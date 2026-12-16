@@ -1,8 +1,8 @@
-import { useId } from 'react';
 import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,17 +17,34 @@ export interface TrendChartProps {
   currency: CurrencyCode;
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: '#181A1D',
+  border: 'none',
+  borderRadius: '14px',
+  color: '#FFFFFF',
+  fontSize: '12px',
+  boxShadow: '0 10px 24px rgba(17, 19, 21, 0.22)',
+};
+
 export function TrendChart({ points, currency }: TrendChartProps) {
-  const gradientId = useId();
   const hasValues = points.some((p) => p.amountMinor > 0);
 
   if (points.length === 0 || !hasValues) {
     return (
-      <div className="py-8 text-center text-sm text-[#64748B]">
+      <div className="py-8 text-center text-sm text-[#868C98]">
         Aún no hay movimientos en este rango para trazar la tendencia.
       </div>
     );
   }
+
+  let focusIdx = points.length - 1;
+  let maxVal = -1;
+  points.forEach((p, idx) => {
+    if (p.amountMinor >= maxVal && p.amountMinor > 0) {
+      maxVal = p.amountMinor;
+      focusIdx = idx;
+    }
+  });
 
   return (
     <div className="h-56 w-full">
@@ -36,27 +53,21 @@ export function TrendChart({ points, currency }: TrendChartProps) {
         height="100%"
         initialDimension={{ width: 320, height: 220 }}
       >
-        <AreaChart
+        <BarChart
           data={[...points]}
-          margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0E6F55" stopOpacity={0.28} />
-              <stop offset="95%" stopColor="#0E6F55" stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E6E8EC" />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: '#64748B' }}
+            tick={{ fontSize: 11, fill: '#868C98' }}
             tickLine={false}
             axisLine={false}
             minTickGap={18}
           />
           <YAxis
             tickFormatter={(v) => formatAxisMoney(Number(v), currency)}
-            tick={{ fontSize: 11, fill: '#64748B' }}
+            tick={{ fontSize: 11, fill: '#868C98' }}
             tickLine={false}
             axisLine={false}
             width={48}
@@ -66,22 +77,24 @@ export function TrendChart({ points, currency }: TrendChartProps) {
               formatMoney(Number(value ?? 0), currency),
               'Gasto',
             ]}
-            contentStyle={{
-              borderRadius: '14px',
-              border: '1px solid #E2E8F0',
-              fontSize: '12px',
-              boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
-            }}
+            contentStyle={TOOLTIP_STYLE}
+            itemStyle={{ color: '#FFFFFF', fontFamily: 'var(--font-mono)' }}
+            labelStyle={{ color: '#9BA1AE', marginBottom: '2px' }}
+            cursor={{ fill: 'rgba(20, 21, 23, 0.04)' }}
           />
-          <Area
-            type="monotone"
+          <Bar
             dataKey="amountMinor"
-            stroke="#0E6F55"
-            strokeWidth={2.5}
-            fill={`url(#${gradientId})`}
+            radius={[8, 8, 8, 8]}
             isAnimationActive={false}
-          />
-        </AreaChart>
+          >
+            {points.map((entry, idx) => (
+              <Cell
+                key={entry.label + idx}
+                fill={idx === focusIdx ? '#C4F82A' : '#D0D4DC'}
+              />
+            ))}
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

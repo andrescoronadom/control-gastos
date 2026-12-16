@@ -462,11 +462,11 @@ export function ManualExpensePage() {
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-[#0F172A]">Gasto guardado</h3>
-            <p className="text-2xl font-bold font-mono-tabular text-[#0E6F55]">
+            <h3 className="text-lg font-display font-bold text-[#111315]">Gasto guardado</h3>
+            <p className="text-2xl font-display font-bold font-mono-tabular text-[#111315]">
               {formatMoney(savedExpense.totalAmountMinor, savedExpense.currency)}
             </p>
-            <p className="text-sm text-[#475569]">{savedExpense.merchant}</p>
+            <p className="text-sm text-[#525866]">{savedExpense.merchant}</p>
           </div>
 
           <div className="space-y-2.5 pt-2">
@@ -599,7 +599,7 @@ export function ManualExpensePage() {
                   {merchant}
                 </p>
                 <p className="text-[#64748B] font-mono-tabular">{occurredOn}</p>
-                <p className="mt-1 font-bold font-mono-tabular text-[#0E6F55]">
+                <p className="mt-1 font-bold font-mono-tabular text-[#111315]">
                   {formatMoney(parsedAmountMinor, settings.baseCurrency)}
                 </p>
               </div>
@@ -655,7 +655,7 @@ export function ManualExpensePage() {
             error={fieldErrors.amountMinor}
           />
           <div className="flex items-center justify-end gap-2 text-xs">
-            <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+            <span className="font-mono-tabular font-semibold text-[#111315]">
               = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
             </span>
           </div>
@@ -665,7 +665,7 @@ export function ManualExpensePage() {
         <Card className="space-y-2">
           <label
             htmlFor="expense-date"
-            className="block text-xs font-medium text-[#475569]"
+            className="block text-xs font-medium text-[#525866]"
           >
             Fecha de compra
           </label>
@@ -681,10 +681,10 @@ export function ManualExpensePage() {
                   type="button"
                   onClick={() => setOccurredOn(chip.value)}
                   className={[
-                    'min-h-11 md:min-h-9 px-3.5 rounded-xl text-xs font-medium transition-executive cursor-pointer',
+                    'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs font-medium transition-executive cursor-pointer',
                     selected
-                      ? 'bg-[#0E6F55] text-white font-semibold'
-                      : 'bg-[#F8FAFC] text-[#475569] border border-slate-200 hover:text-[#0F172A]',
+                      ? 'bg-[#141517] text-white font-semibold'
+                      : 'bg-[#F4F5F7] text-[#525866] border border-[#E6E8EC] hover:text-[#111315]',
                   ].join(' ')}
                 >
                   {chip.label}
@@ -697,11 +697,11 @@ export function ManualExpensePage() {
               max={today}
               value={occurredOn}
               onChange={(e) => setOccurredOn(e.target.value)}
-              className="flex-1 min-w-[150px] min-h-11 md:min-h-9 rounded-xl bg-[#F8FAFC] border border-slate-300 px-3 text-sm font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+              className="flex-1 min-w-[150px] min-h-11 md:min-h-9 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 text-sm font-mono-tabular text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
             />
           </div>
           {fieldErrors.occurredOn ? (
-            <p role="alert" className="text-xs text-[#DC2626] font-medium">
+            <p role="alert" className="text-xs text-[#EF4444] font-medium">
               {fieldErrors.occurredOn}
             </p>
           ) : null}
@@ -711,10 +711,10 @@ export function ManualExpensePage() {
         <Card className="p-3.5">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <span className="text-sm font-medium text-[#0F172A] block">
+              <span className="text-sm font-medium text-[#111315] block">
                 Dividir factura entre varios grupos/categorías
               </span>
-              <span className="text-xs text-[#64748B]">
+              <span className="text-xs text-[#868C98]">
                 Útil cuando una misma compra mezcla insumos y gastos personales.
               </span>
             </div>
@@ -722,7 +722,7 @@ export function ManualExpensePage() {
               type="checkbox"
               checked={splitMode}
               onChange={(e) => handleToggleSplitMode(e.target.checked)}
-              className="h-5 w-5 rounded accent-[#0E6F55] shrink-0"
+              className="h-5 w-5 rounded accent-[#141517] shrink-0"
             />
           </label>
         </Card>
@@ -741,7 +741,7 @@ export function ManualExpensePage() {
           <>
             {/* 3. Grupo */}
             <Card className="space-y-2">
-              <span className="block text-xs font-medium text-[#475569]">
+              <span className="block text-xs font-medium text-[#525866]">
                 Grupo
               </span>
               <div
@@ -759,23 +759,22 @@ export function ManualExpensePage() {
                       role="radio"
                       aria-checked={selected}
                       onClick={() => handleSelectGroup(group.id)}
-                      style={selected ? { borderColor: group.color } : undefined}
                       className={[
-                        'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                        'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                         selected
-                          ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569] hover:text-[#0F172A]',
+                          ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                          : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866] hover:text-[#111315]',
                       ].join(' ')}
                     >
                       <Icon
                         className="h-4 w-4 shrink-0"
-                        style={{ color: group.color }}
+                        style={{ color: selected ? '#111315' : group.color }}
                         aria-hidden="true"
                       />
                       <span>{group.name}</span>
                       {selected ? (
                         <Check
-                          className="h-3.5 w-3.5 text-[#0E6F55]"
+                          className="h-3.5 w-3.5 text-[#111315]"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -784,7 +783,7 @@ export function ManualExpensePage() {
                 })}
               </div>
               {fieldErrors.groupId ? (
-                <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                <p role="alert" className="text-xs text-[#EF4444] font-medium">
                   {fieldErrors.groupId}
                 </p>
               ) : null}
@@ -793,7 +792,7 @@ export function ManualExpensePage() {
             {/* 4. Categoría */}
             <Card className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#475569]">
+                <span className="text-xs font-medium text-[#525866]">
                   Categoría
                 </span>
                 <div className="flex items-center gap-3">
@@ -801,7 +800,7 @@ export function ManualExpensePage() {
                     type="button"
                     aria-label="Nueva categoría"
                     onClick={() => setCategorySheetOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E6F55] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Nueva</span>
@@ -810,7 +809,7 @@ export function ManualExpensePage() {
                     <button
                       type="button"
                       onClick={() => setShowAllCategories((v) => !v)}
-                      className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#525866] hover:text-[#111315] hover:underline cursor-pointer"
                     >
                       {showAllCategories
                         ? 'Ver menos'
@@ -835,25 +834,24 @@ export function ManualExpensePage() {
                       role="radio"
                       aria-checked={selected}
                       onClick={() => setCategoryId(cat.id)}
-                      style={selected ? { borderColor: cat.color } : undefined}
                       className={[
                         'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                         selected
-                          ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
-                          : 'bg-[#F8FAFC] border-slate-200 text-[#475569] hover:text-[#0F172A]',
+                          ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                          : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866] hover:text-[#111315]',
                       ].join(' ')}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Icon
                           className="h-4 w-4 shrink-0"
-                          style={{ color: cat.color }}
+                          style={{ color: selected ? '#111315' : cat.color }}
                           aria-hidden="true"
                         />
                         <span className="truncate">{cat.name}</span>
                       </span>
                       {selected ? (
                         <Check
-                          className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
+                          className="h-3.5 w-3.5 shrink-0 text-[#111315]"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -862,7 +860,7 @@ export function ManualExpensePage() {
                 })}
               </div>
               {fieldErrors.categoryId ? (
-                <p role="alert" className="text-xs text-[#DC2626] font-medium">
+                <p role="alert" className="text-xs text-[#EF4444] font-medium">
                   {fieldErrors.categoryId}
                 </p>
               ) : null}
@@ -872,7 +870,7 @@ export function ManualExpensePage() {
 
         {/* 5. Método de pago */}
         <Card className="space-y-2">
-          <span className="block text-xs font-medium text-[#475569]">
+          <span className="block text-xs font-medium text-[#525866]">
             Método de pago
           </span>
           <div
@@ -890,10 +888,10 @@ export function ManualExpensePage() {
                   aria-checked={selected}
                   onClick={() => setPaymentMethod(option.value)}
                   className={[
-                    'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                    'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                     selected
-                      ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                      : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                      ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                      : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                   ].join(' ')}
                 >
                   {option.label}
@@ -906,12 +904,12 @@ export function ManualExpensePage() {
         {/* 5b. Bolsa de ingreso (opcional) */}
         <Card className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#475569]">
+            <span className="text-xs font-medium text-[#525866]">
               ¿De qué bolsa de ingreso se realizó? (opcional)
             </span>
             <Link
               to="/perfil/bolsas"
-              className="text-xs font-semibold text-[#0E6F55] hover:underline"
+              className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2"
             >
               Administrar
             </Link>
@@ -927,10 +925,10 @@ export function ManualExpensePage() {
               aria-checked={incomePocketId === ''}
               onClick={() => setIncomePocketId('')}
               className={[
-                'min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                'min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                 incomePocketId === ''
-                  ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                  : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                  ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                  : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
               ].join(' ')}
             >
               Sin bolsa
@@ -947,24 +945,23 @@ export function ManualExpensePage() {
                   role="radio"
                   aria-checked={selected}
                   onClick={() => setIncomePocketId(pocket.id)}
-                  style={selected ? { borderColor: pocket.color } : undefined}
                   className={[
-                    'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                    'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                     selected
-                      ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                      : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                      ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                      : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                   ].join(' ')}
                 >
                   <Icon
                     className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: pocket.color }}
+                    style={{ color: selected ? '#111315' : pocket.color }}
                     aria-hidden="true"
                   />
                   <span>{pocket.name}</span>
                   <span
                     className={[
                       'font-mono-tabular font-semibold',
-                      balanceMinor < 0 ? 'text-[#DC2626]' : 'text-[#059669]',
+                      balanceMinor < 0 ? 'text-[#EF4444]' : 'text-[#16A34A]',
                     ].join(' ')}
                   >
                     ({balanceMinor < 0 ? '-' : ''}
@@ -995,7 +992,7 @@ export function ManualExpensePage() {
           <div className="space-y-1.5">
             <label
               htmlFor="manual-linked-order"
-              className="block text-xs font-medium text-[#475569]"
+              className="block text-xs font-medium text-[#525866]"
             >
               Vincular a pedido (gasto directo opcional)
             </label>
@@ -1003,7 +1000,7 @@ export function ManualExpensePage() {
               id="manual-linked-order"
               value={linkedOrderId}
               onChange={(e) => setLinkedOrderId(e.target.value)}
-              className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+              className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
             >
               <option value="">Sin vincular a un pedido</option>
               {orders

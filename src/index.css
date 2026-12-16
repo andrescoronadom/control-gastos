@@ -18,42 +18,80 @@
     color: var(--text-primary);
     overflow-x: hidden;
   }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
+/* Dark mode semantic overrides across v3 & legacy utility classes */
+html[data-theme='dark'] .bg-\[\#F7F8FA\],
+html[data-theme='dark'] .bg-\[\#F7F8FA\]\/90,
 html[data-theme='dark'] .bg-\[\#F4F6FA\],
 html[data-theme='dark'] .bg-\[\#F4F6FA\]\/90 {
-  background-color: #0b1120 !important;
+  background-color: var(--bg-main) !important;
 }
 
 html[data-theme='dark'] .bg-white,
 html[data-theme='dark'] .bg-white\/95 {
-  background-color: #111827 !important;
+  background-color: var(--bg-card) !important;
 }
 
+html[data-theme='dark'] .bg-\[\#F4F5F7\],
+html[data-theme='dark'] .bg-\[\#F0F2F5\],
 html[data-theme='dark'] .bg-\[\#F8FAFC\],
 html[data-theme='dark'] .bg-\[\#EDF1F7\],
 html[data-theme='dark'] .bg-slate-50,
 html[data-theme='dark'] .bg-slate-100 {
-  background-color: #1e293b !important;
+  background-color: var(--bg-elevated) !important;
 }
 
+html[data-theme='dark'] .text-\[\#111315\],
 html[data-theme='dark'] .text-\[\#0F172A\] {
-  color: #f8fafc !important;
+  color: var(--text-primary) !important;
 }
 
+html[data-theme='dark'] .text-\[\#525866\],
 html[data-theme='dark'] .text-\[\#475569\],
 html[data-theme='dark'] .text-\[\#334155\] {
-  color: #cbd5e1 !important;
+  color: var(--text-secondary) !important;
 }
 
+html[data-theme='dark'] .text-\[\#868C98\],
 html[data-theme='dark'] .text-\[\#64748B\] {
-  color: #94a3b8 !important;
+  color: var(--text-muted) !important;
 }
 
+html[data-theme='dark'] .border-\[\#E6E8EC\],
+html[data-theme='dark'] .border-\[\#E6E8EC\]\/80,
+html[data-theme='dark'] .border-\[\#E6E8EC\]\/70,
 html[data-theme='dark'] .border-slate-200,
 html[data-theme='dark'] .border-slate-200\/90,
 html[data-theme='dark'] .border-slate-200\/80,
 html[data-theme='dark'] .border-slate-300,
 html[data-theme='dark'] .border-slate-100 {
-  border-color: #334155 !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* Protect WCAG AAA contrast on Acid Lime (#C4F82A) even in dark mode */
+html[data-theme='dark'] .bg-\[\#C4F82A\],
+html[data-theme='dark'] .text-on-lime,
+html[data-theme='dark'] .text-on-lime * {
+  color: #111315 !important;
+}
+
+/* Keep icons crisp inside Pastel Tiles on dark mode */
+html[data-theme='dark'] .pastel-tile-text {
+  color: #f5f6f8 !important;
+}
+
+html[data-theme='dark'] .pastel-tile-subtext {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme='dark'] .pastel-tile-badge {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #111315 !important;
 }

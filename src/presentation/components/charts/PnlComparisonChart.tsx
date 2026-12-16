@@ -17,6 +17,15 @@ export interface PnlComparisonChartProps {
   currency: CurrencyCode;
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: '#181A1D',
+  border: 'none',
+  borderRadius: '14px',
+  color: '#FFFFFF',
+  fontSize: '12px',
+  boxShadow: '0 10px 24px rgba(17, 19, 21, 0.22)',
+};
+
 export function PnlComparisonChart({
   points,
   currency,
@@ -27,7 +36,7 @@ export function PnlComparisonChart({
 
   if (points.length === 0 || !hasValues) {
     return (
-      <div className="py-8 text-center text-sm text-[#64748B]">
+      <div className="py-8 text-center text-sm text-[#868C98]">
         No hay cobros ni gastos en este periodo para graficar la comparativa.
       </div>
     );
@@ -44,17 +53,17 @@ export function PnlComparisonChart({
           data={[...points]}
           margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E6E8EC" />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: '#64748B' }}
+            tick={{ fontSize: 11, fill: '#868C98' }}
             tickLine={false}
             axisLine={false}
             minTickGap={16}
           />
           <YAxis
             tickFormatter={(v) => formatAxisMoney(Number(v), currency)}
-            tick={{ fontSize: 11, fill: '#64748B' }}
+            tick={{ fontSize: 11, fill: '#868C98' }}
             tickLine={false}
             axisLine={false}
             width={48}
@@ -66,12 +75,9 @@ export function PnlComparisonChart({
                 ? 'Ingresos cobrados'
                 : 'Gastos incluidos',
             ]}
-            contentStyle={{
-              borderRadius: '14px',
-              border: '1px solid #E2E8F0',
-              fontSize: '12px',
-              boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
-            }}
+            contentStyle={TOOLTIP_STYLE}
+            itemStyle={{ color: '#FFFFFF', fontFamily: 'var(--font-mono)' }}
+            labelStyle={{ color: '#9BA1AE', marginBottom: '2px' }}
           />
           <Legend
             formatter={(value) =>
@@ -84,15 +90,15 @@ export function PnlComparisonChart({
           <Bar
             dataKey="collectedRevenueMinor"
             name="collectedRevenueMinor"
-            fill="#0E6F55"
-            radius={[6, 6, 0, 0]}
+            fill="#C4F82A"
+            radius={[8, 8, 4, 4]}
             isAnimationActive={false}
           />
           <Bar
             dataKey="totalExpensesMinor"
             name="totalExpensesMinor"
-            fill="#EA580C"
-            radius={[6, 6, 0, 0]}
+            fill="#141517"
+            radius={[8, 8, 4, 4]}
             isAnimationActive={false}
           />
         </BarChart>

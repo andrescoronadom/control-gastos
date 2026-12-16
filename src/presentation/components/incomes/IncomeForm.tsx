@@ -346,10 +346,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                 type="button"
                 onClick={() => handlePickChip(chip.tag, chip.label)}
                 className={[
-                  'min-h-9 px-3 rounded-full text-xs font-medium border transition-executive cursor-pointer',
+                  'min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                   selected
-                    ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                    ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                    : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                 ].join(' ')}
               >
                 {chip.label}
@@ -363,7 +363,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
       <Card className="space-y-2">
         <label
           htmlFor="income-date"
-          className="block text-xs font-medium text-[#475569]"
+          className="block text-xs font-medium text-[#525866]"
         >
           Fecha del ingreso
         </label>
@@ -372,10 +372,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
             type="button"
             onClick={() => setOccurredOn(today)}
             className={[
-              'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+              'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
               occurredOn === today
-                ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC]',
             ].join(' ')}
           >
             Hoy
@@ -384,10 +384,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
             type="button"
             onClick={() => setOccurredOn(yesterday)}
             className={[
-              'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+              'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
               occurredOn === yesterday
-                ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC]',
             ].join(' ')}
           >
             Ayer
@@ -398,32 +398,32 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
             max={today}
             value={occurredOn}
             onChange={(e) => setOccurredOn(e.target.value)}
-            className="flex-1 min-h-11 md:min-h-9 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3 text-sm font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+            className="flex-1 min-h-11 md:min-h-9 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 text-sm font-mono-tabular text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
           />
         </div>
         {fieldErrors.occurredOn ? (
-          <p role="alert" className="text-xs text-[#DC2626] font-medium">
+          <p role="alert" className="text-xs text-[#EF4444] font-medium">
             {fieldErrors.occurredOn}
           </p>
         ) : null}
       </Card>
 
-      {/* 4. Bolsa de ingreso */}
+      {/* 4. Análisis de ingresos (Bolsas) */}
       <Card className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#475569]">
-            Bolsa de ingreso
+          <span className="text-xs font-medium text-[#525866]">
+            Análisis de ingresos
           </span>
           <Link
             to="/perfil/bolsas"
-            className="text-xs font-semibold text-[#0E6F55] hover:underline"
+            className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2"
           >
             Administrar
           </Link>
         </div>
         <div
           role="radiogroup"
-          aria-label="Bolsa de ingreso"
+          aria-label="Análisis de ingresos"
           className="flex flex-wrap gap-2"
         >
           <button
@@ -432,10 +432,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
             aria-checked={incomePocketId === ''}
             onClick={() => setIncomePocketId('')}
             className={[
-              'min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+              'min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
               incomePocketId === ''
-                ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
             ].join(' ')}
           >
             Sin bolsa
@@ -450,17 +450,16 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => setIncomePocketId(pocket.id)}
-                style={selected ? { borderColor: pocket.color } : undefined}
                 className={[
-                  'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                  'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                   selected
-                    ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                    ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                    : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                 ].join(' ')}
               >
                 <Icon
                   className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: pocket.color }}
+                  style={{ color: selected ? '#111315' : pocket.color }}
                   aria-hidden="true"
                 />
                 <span>{pocket.name}</span>
@@ -472,7 +471,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
 
       {/* 5. Método de cobro */}
       <Card className="space-y-2">
-        <span className="block text-xs font-medium text-[#475569]">
+        <span className="block text-xs font-medium text-[#525866]">
           Medio de cobro
         </span>
         <div role="radiogroup" aria-label="Medio de cobro" className="flex flex-wrap gap-2">
@@ -486,10 +485,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                 aria-checked={selected}
                 onClick={() => setPaymentMethod(option.value)}
                 className={[
-                  'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                  'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                   selected
-                    ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                    ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                    : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                 ].join(' ')}
               >
                 {option.label}
@@ -507,19 +506,19 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
           aria-expanded={showAdvanced}
           className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
         >
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
-            <PiggyBank className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#111315]">
+            <PiggyBank className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
             <span>Ahorro de este ingreso y recurrencia (opcional)</span>
           </span>
           {showAdvanced ? (
-            <ChevronUp className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+            <ChevronUp className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
           ) : (
-            <ChevronDown className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+            <ChevronDown className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
           )}
         </button>
 
         {showAdvanced ? (
-          <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="space-y-3 pt-2 border-t border-[#E6E8EC]">
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 label="Porcentaje (%)"
@@ -541,16 +540,16 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
 
             {!isEditing ? (
               <div className="space-y-2 pt-1">
-                <label className="flex items-center justify-between gap-3 min-h-11 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 cursor-pointer select-none">
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
-                    <Repeat className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <label className="flex items-center justify-between gap-3 min-h-11 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 cursor-pointer select-none">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#111315]">
+                    <Repeat className="h-4 w-4 text-[#111315]" aria-hidden="true" />
                     <span>Repetir ingreso periódicamente</span>
                   </span>
                   <input
                     type="checkbox"
                     checked={repeatEnabled}
                     onChange={(e) => setRepeatEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-[#0E6F55]"
+                    className="h-4 w-4 accent-[#141517]"
                   />
                 </label>
 
@@ -564,10 +563,10 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                           type="button"
                           onClick={() => setRepeatFrequency(freq)}
                           className={[
-                            'min-h-9 px-3 rounded-xl text-xs font-medium border cursor-pointer',
+                            'min-h-9 px-3 rounded-full text-xs font-medium border cursor-pointer',
                             active
-                              ? 'bg-[#0E6F55] text-white border-[#0E6F55]'
-                              : 'bg-white text-[#475569] border-slate-200',
+                              ? 'bg-[#141517] text-white border-[#141517]'
+                              : 'bg-white text-[#525866] border-[#E6E8EC]',
                           ].join(' ')}
                         >
                           {RECURRING_FREQUENCY_LABELS[freq]}

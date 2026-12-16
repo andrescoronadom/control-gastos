@@ -22,6 +22,8 @@ import { AppShell } from '../components/layout/AppShell';
 import { RegisterPaymentSheet } from '../components/orders/RegisterPaymentSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { FilterChip } from '../components/ui/FilterChip';
+import { KpiCard } from '../components/ui/KpiCard';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
 import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
@@ -271,20 +273,18 @@ export function OrdersPage() {
           </div>
         ) : null}
 
-        {/* KPIs superiores */}
+        {/* KPIs superiores v3 */}
         <div className="grid grid-cols-2 gap-3">
-          <Card>
-            <p className="text-xs text-[#64748B]">Por cobrar (Cartera)</p>
-            <p className="mt-1 text-xl font-bold font-mono-tabular text-[#D97706]">
-              {formatMoney(kpis.receivableMinor, settings.baseCurrency)}
-            </p>
-          </Card>
-          <Card>
-            <p className="text-xs text-[#64748B]">Cobrado este mes</p>
-            <p className="mt-1 text-xl font-bold font-mono-tabular text-[#059669]">
-              {formatMoney(kpis.collectedMonthMinor, settings.baseCurrency)}
-            </p>
-          </Card>
+          <KpiCard
+            label="Por cobrar (Cartera)"
+            value={formatMoney(kpis.receivableMinor, settings.baseCurrency)}
+            valueClassName="text-[#D97706]"
+          />
+          <KpiCard
+            label="Cobrado este mes"
+            value={formatMoney(kpis.collectedMonthMinor, settings.baseCurrency)}
+            valueClassName="text-[#16A34A]"
+          />
         </div>
 
         <Link to={`/pedidos/nuevo${query}`} className="block">
@@ -298,13 +298,13 @@ export function OrdersPage() {
         <div>
           <label
             htmlFor="orders-search"
-            className="block text-xs font-medium text-[#475569] mb-1.5"
+            className="block text-xs font-medium text-[#525866] mb-1.5"
           >
             Buscar por cliente, código o producto
           </label>
           <div className="relative">
             <Search
-              className="h-4 w-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="h-4 w-4 text-[#868C98] absolute left-3.5 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
             <input
@@ -313,7 +313,7 @@ export function OrdersPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Ej: María, PED-001, producto..."
-              className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-2 focus:outline-[#0E6F55]"
+              className="w-full min-h-11 md:min-h-10 rounded-2xl bg-white border border-[#E6E8EC] pl-10 pr-4 text-sm text-[#111315] placeholder:text-[#868C98] focus:outline-2 focus:outline-[#141517]"
             />
           </div>
         </div>
@@ -323,24 +323,16 @@ export function OrdersPage() {
           aria-label="Filtrar pedidos"
           className="flex gap-2 overflow-x-auto pb-1"
         >
-          {FILTER_TABS.map((tab) => {
-            const selected = filterTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilterTab(tab.id)}
-                className={[
-                  'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                  selected
-                    ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                    : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                ].join(' ')}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          {FILTER_TABS.map((tab) => (
+            <FilterChip
+              key={tab.id}
+              tone="obsidian"
+              active={filterTab === tab.id}
+              onClick={() => setFilterTab(tab.id)}
+            >
+              {tab.label}
+            </FilterChip>
+          ))}
         </div>
 
         {/* Lista */}
@@ -452,9 +444,9 @@ export function OrdersPage() {
                           </span>
                         ) : null}
                       </div>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-2 rounded-full bg-[#F0F2F5] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#0E6F55] transition-executive"
+                          className="h-full rounded-full bg-[#C4F82A] transition-executive"
                           style={{ width: `${pctPaid}%` }}
                         />
                       </div>

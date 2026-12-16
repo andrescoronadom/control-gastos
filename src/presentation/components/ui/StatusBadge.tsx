@@ -3,10 +3,17 @@ import {
   CheckCircle2,
   Clock,
   Info,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 
-export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+export type BadgeTone =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'neutral'
+  | 'lime';
 
 export interface StatusBadgeProps {
   tone: BadgeTone;
@@ -15,11 +22,12 @@ export interface StatusBadgeProps {
 }
 
 const TONE_STYLES: Record<BadgeTone, string> = {
-  success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  danger: 'bg-red-50 text-red-700 border-red-200',
-  info: 'bg-sky-50 text-sky-700 border-sky-200',
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
+  success: 'bg-[#ECFDF3] text-[#15803D] border-[#BBF7D0]',
+  warning: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+  danger: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
+  info: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+  neutral: 'bg-[#F0F2F5] text-[#525866] border-[#E6E8EC]',
+  lime: 'bg-[#C4F82A] text-[#111315] text-on-lime border-[#B5EA1E]',
 };
 
 const TONE_ICONS: Record<BadgeTone, typeof CheckCircle2> = {
@@ -28,10 +36,11 @@ const TONE_ICONS: Record<BadgeTone, typeof CheckCircle2> = {
   danger: XCircle,
   info: Info,
   neutral: Clock,
+  lime: Sparkles,
 };
 
 /**
- * Insignia accesible para daltonismo (Tognazzini / design.md):
+ * Insignia accesible para daltonismo:
  * siempre combina color semántico + ícono distintivo + texto explícito.
  */
 export function StatusBadge({ tone, label, className = '' }: StatusBadgeProps) {
@@ -40,7 +49,7 @@ export function StatusBadge({ tone, label, className = '' }: StatusBadgeProps) {
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-none',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none',
         TONE_STYLES[tone],
         className,
       ]

@@ -3,7 +3,6 @@ import {
   Archive,
   ChevronDown,
   ChevronUp,
-  Plus,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
@@ -27,8 +26,12 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ColorSwatchPicker } from '../ui/ColorSwatchPicker';
 import { IconPicker } from '../ui/IconPicker';
+import {
+  PastelAddTile,
+  PastelTile,
+  pocketKindToPastelTone,
+} from '../ui/PastelTile';
 import { Sheet } from '../ui/Sheet';
-import { StatusBadge, type BadgeTone } from '../ui/StatusBadge';
 import { TextField } from '../ui/TextField';
 import { getIcon } from '../ui/icon-registry';
 
@@ -37,11 +40,11 @@ export interface IncomePocketsSectionProps {
   onError: (msg: string) => void;
 }
 
-const KIND_META: Record<IncomePocketKind, { label: string; tone: BadgeTone }> = {
-  personal: { label: 'Personal', tone: 'info' },
-  business: { label: 'Emprendimiento', tone: 'success' },
-  savings: { label: 'Ahorro', tone: 'warning' },
-  other: { label: 'Otra', tone: 'neutral' },
+const KIND_LABELS: Record<IncomePocketKind, string> = {
+  personal: 'Personal',
+  business: 'Emprendimiento',
+  savings: 'Ahorro',
+  other: 'Otra',
 };
 
 const KIND_OPTIONS: Array<{ value: IncomePocketKind; label: string }> = [
@@ -71,7 +74,7 @@ export function IncomePocketsSection({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [kind, setKind] = useState<IncomePocketKind>('personal');
-  const [color, setColor] = useState('#0E6F55');
+  const [color, setColor] = useState('#141517');
   const [icon, setIcon] = useState('wallet');
   const [isDefault, setIsDefault] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,7 +93,7 @@ export function IncomePocketsSection({
       setName('');
       setDescription('');
       setKind('personal');
-      setColor('#0E6F55');
+      setColor('#141517');
       setIcon('wallet');
       setIsDefault(false);
     }
@@ -174,114 +177,66 @@ export function IncomePocketsSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-[#64748B]">
-          Separa tus ingresos en bolsas y consulta su saldo disponible al gastar.
-        </p>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => {
-            setEditing(null);
-            setSheetOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Nueva bolsa</span>
-        </Button>
-      </div>
+      <p className="text-xs text-[#525866]">
+        Separa tus ingresos en bolsas y consulta su saldo disponible al registrar gastos o pagos.
+      </p>
 
       {isLoading ? (
-        <Card className="py-6 text-center text-sm text-[#64748B]">
+        <Card className="py-6 text-center text-sm text-[#868C98]">
           Cargando bolsas…
         </Card>
       ) : (
-        <div className="space-y-2.5">
-          {activePockets.map((pocket) => {
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 gap-3"
+          role="list"
+          aria-label="Grilla de bolsas de ingreso"
+        >
+          {activePockets.map((pocket, index) => {
             const Icon = getIcon(pocket.icon);
             const stat = balanceReport.byPocketId.get(pocket.id);
-            const kindMeta = KIND_META[pocket.kind];
             const balanceMinor = stat?.balanceMinor ?? 0;
-            const totalIncomesMinor = stat?.totalIncomesMinor ?? 0;
-            const totalExpensesMinor = stat?.totalExpensesMinor ?? 0;
             const totalMoves =
               (stat?.incomeCount ?? 0) + (stat?.expenseCount ?? 0);
+            const formattedBalance = `${balanceMinor < 0 ? '-' : ''}${formatMoney(
+              Math.abs(balanceMinor),
+              settings.baseCurrency,
+            )}`;
 
             return (
-              <button
-                key={pocket.id}
-                type="button"
-                onClick={() => {
-                  setEditing(pocket);
-                  setSheetOpen(true);
-                }}
-                className="w-full text-left rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive cursor-pointer space-y-2"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: `${pocket.color}1F` }}
-                    >
-                      <Icon
-                        className="h-4 w-4"
-                        style={{ color: pocket.color }}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h4 className="text-sm font-bold text-[#0F172A] truncate">
-                          {pocket.name}
-                        </h4>
-                        <StatusBadge tone={kindMeta.tone} label={kindMeta.label} />
-                        {pocket.isDefault ? (
-                          <StatusBadge tone="neutral" label="Predeterminada" />
-                        ) : null}
-                      </div>
-                      {pocket.description ? (
-                        <p className="text-xs text-[#64748B] truncate mt-0.5">
-                          {pocket.description}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="text-[11px] uppercase tracking-wider text-[#64748B]">
-                      Disponible
-                    </p>
-                    <p
-                      className={[
-                        'text-base font-bold font-mono-tabular',
-                        balanceMinor < 0 ? 'text-[#DC2626]' : 'text-[#059669]',
-                      ].join(' ')}
-                    >
-                      {balanceMinor < 0 ? '-' : ''}
-                      {formatMoney(Math.abs(balanceMinor), settings.baseCurrency)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs font-mono-tabular text-[#64748B]">
-                  <span>
-                    Ingresos:{' '}
-                    <strong className="text-[#059669]">
-                      +{formatMoney(totalIncomesMinor, settings.baseCurrency)}
-                    </strong>{' '}
-                    · Gastos:{' '}
-                    <strong className="text-[#0F172A]">
-                      -{formatMoney(totalExpensesMinor, settings.baseCurrency)}
-                    </strong>
-                  </span>
-                  <span>
-                    {totalMoves}{' '}
-                    {totalMoves === 1 ? 'movimiento' : 'movimientos'}
-                  </span>
-                </div>
-              </button>
+              <div key={pocket.id} role="listitem">
+                <PastelTile
+                  tone={pocketKindToPastelTone(pocket.kind, index)}
+                  icon={Icon}
+                  title={pocket.name}
+                  amountText={formattedBalance}
+                  subtitle={`${KIND_LABELS[pocket.kind]} · ${totalMoves} ${
+                    totalMoves === 1 ? 'mov.' : 'movs.'
+                  }`}
+                  badge={
+                    pocket.isDefault ? (
+                      <span className="inline-flex items-center rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-[#111315] pastel-tile-badge">
+                        Default
+                      </span>
+                    ) : undefined
+                  }
+                  onClick={() => {
+                    setEditing(pocket);
+                    setSheetOpen(true);
+                  }}
+                />
+              </div>
             );
           })}
+
+          <div role="listitem">
+            <PastelAddTile
+              label="Nueva bolsa"
+              onClick={() => {
+                setEditing(null);
+                setSheetOpen(true);
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -290,7 +245,7 @@ export function IncomePocketsSection({
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#525866] hover:text-[#111315] cursor-pointer"
           >
             {showArchived ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -307,7 +262,7 @@ export function IncomePocketsSection({
                   key={pocket.id}
                   className="flex items-center justify-between gap-3 py-3"
                 >
-                  <span className="text-sm text-[#475569] truncate">
+                  <span className="text-sm text-[#525866] truncate">
                     {pocket.name}
                   </span>
                   <Button
@@ -336,7 +291,7 @@ export function IncomePocketsSection({
           {formError ? (
             <div
               role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#DC2626]"
+              className="rounded-2xl border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#EF4444]"
             >
               {formError}
             </div>
@@ -354,7 +309,7 @@ export function IncomePocketsSection({
             <div>
               <label
                 htmlFor="pocket-kind"
-                className="block text-xs font-medium text-[#475569] mb-1.5"
+                className="block text-xs font-medium text-[#525866] mb-1.5"
               >
                 Tipo de bolsa
               </label>
@@ -362,7 +317,7 @@ export function IncomePocketsSection({
                 id="pocket-kind"
                 value={kind}
                 onChange={(e) => setKind(e.target.value as IncomePocketKind)}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
               >
                 {KIND_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -384,12 +339,12 @@ export function IncomePocketsSection({
 
           <IconPicker label="Ícono" value={icon} onChange={setIcon} />
 
-          <label className="flex items-center gap-2 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3 py-2 text-xs text-[#0F172A] cursor-pointer">
+          <label className="flex items-center gap-2 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 py-2 text-xs text-[#111315] cursor-pointer">
             <input
               type="checkbox"
               checked={isDefault}
               onChange={(e) => setIsDefault(e.target.checked)}
-              className="h-4 w-4 accent-[#0E6F55]"
+              className="h-4 w-4 accent-[#141517]"
             />
             <span>Usar como bolsa predeterminada en nuevos ingresos</span>
           </label>

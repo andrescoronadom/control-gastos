@@ -32,7 +32,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111315]/55 backdrop-blur-[2px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) {
           onCancel();
@@ -44,17 +44,20 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-md rounded-3xl bg-white border border-red-200 p-5 shadow-2xl space-y-4 text-[#0F172A]"
+        className="w-full max-w-md rounded-[28px] bg-white border border-red-200 p-5 shadow-[var(--shadow-floating)] space-y-4 text-[#111315]"
       >
         <div className="flex items-start gap-3">
-          <div className="rounded-2xl bg-red-50 p-2.5 text-[#DC2626] shrink-0">
+          <div className="rounded-2xl bg-[#FEF2F2] p-2.5 text-[#EF4444] shrink-0">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 id={titleId} className="text-base font-semibold text-[#0F172A]">
+            <h3
+              id={titleId}
+              className="text-base font-display font-semibold text-[#111315]"
+            >
               {title}
             </h3>
-            <p id={descId} className="mt-1 text-sm text-[#475569]">
+            <p id={descId} className="mt-1 text-sm text-[#525866]">
               {description}
             </p>
           </div>

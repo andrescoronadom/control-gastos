@@ -14,12 +14,12 @@ export function CalendarGrid({
   onSelectDay,
 }: CalendarGridProps) {
   return (
-    <div className="rounded-3xl bg-white border border-slate-200/90 p-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-2.5">
+    <div className="rounded-3xl bg-white border border-[#E6E8EC]/80 p-3.5 shadow-[var(--shadow-card)] space-y-2.5">
       <div className="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
         {WEEKDAY_HEADERS.map((letter) => (
           <span
             key={letter}
-            className="text-[11px] font-semibold uppercase text-[#64748B] py-1"
+            className="text-[11px] font-semibold uppercase text-[#868C98] py-1"
           >
             {letter}
           </span>
@@ -61,12 +61,12 @@ export function CalendarGrid({
               className={[
                 'flex flex-col items-center justify-center gap-1 min-h-11 rounded-2xl text-xs font-mono-tabular transition-executive',
                 !cell.inCurrentMonth
-                  ? 'opacity-30 text-[#64748B] cursor-default'
+                  ? 'opacity-30 text-[#868C98] cursor-default'
                   : selected
-                    ? 'bg-[#0E6F55] text-white font-bold shadow-xs cursor-pointer'
+                    ? 'bg-[#141517] text-[#C4F82A] font-bold shadow-xs cursor-pointer'
                     : cell.isToday
-                      ? 'bg-emerald-50 text-[#0E6F55] border border-[#0E6F55]/50 font-bold cursor-pointer hover:bg-emerald-100/70'
-                      : 'text-[#0F172A] hover:bg-slate-100 cursor-pointer font-medium',
+                      ? 'bg-[#C4F82A]/35 text-[#111315] border border-[#141517]/40 font-bold cursor-pointer'
+                      : 'text-[#111315] hover:bg-[#F4F5F7] cursor-pointer font-medium',
               ].join(' ')}
             >
               <span>{cell.dayNumber}</span>
@@ -75,7 +75,7 @@ export function CalendarGrid({
                   <span
                     className={[
                       'h-1.5 w-1.5 rounded-full',
-                      selected ? 'bg-emerald-200' : 'bg-[#059669]',
+                      selected ? 'bg-[#C4F82A]' : 'bg-[#16A34A]',
                     ].join(' ')}
                   />
                 ) : null}
@@ -83,7 +83,7 @@ export function CalendarGrid({
                   <span
                     className={[
                       'h-1.5 w-1.5 rounded-full',
-                      selected ? 'bg-rose-200' : 'bg-[#DC2626]',
+                      selected ? 'bg-[#EF4444]' : 'bg-[#EF4444]',
                     ].join(' ')}
                   />
                 ) : null}
@@ -93,13 +93,13 @@ export function CalendarGrid({
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-4 pt-1 border-t border-slate-100 text-[11px] text-[#64748B]">
+      <div className="flex items-center justify-center gap-4 pt-1 border-t border-[#E6E8EC] text-[11px] text-[#525866]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
           <span>Ingresos</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#DC2626]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-[#EF4444]" aria-hidden="true" />
           <span>Gastos</span>
         </span>
       </div>

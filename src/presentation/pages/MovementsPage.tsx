@@ -28,6 +28,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { CalendarGrid } from '../components/movements/CalendarGrid';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { FilterChip } from '../components/ui/FilterChip';
 import { MonthNavigator } from '../components/ui/MonthNavigator';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { useCategories } from '../hooks/useCategories';
@@ -223,8 +224,8 @@ export function MovementsPage() {
       subtitle="Historial, calendario y entradas de dinero"
       rightSlot={
         <Link to={`/perfil/recurrentes${query}`}>
-          <Button variant="secondary" size="md" aria-label="Gestionar recurrentes">
-            <Repeat className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+          <Button variant="secondary" size="sm" aria-label="Gestionar recurrentes">
+            <Repeat className="h-4 w-4 text-[#111315]" aria-hidden="true" />
             <span>Fijos</span>
           </Button>
         </Link>
@@ -237,24 +238,19 @@ export function MovementsPage() {
           role="group"
           aria-label="Filtrar por grupo"
         >
-          {[{ id: 'all', name: 'Todos' }, ...activeGroups].map((group) => {
-            const selected = groupId === group.id;
-            return (
-              <button
+          {[{ id: 'all', name: 'Todos', color: undefined }, ...activeGroups].map(
+            (group) => (
+              <FilterChip
                 key={group.id}
-                type="button"
+                tone="obsidian"
+                active={groupId === group.id}
+                dotColor={group.color}
                 onClick={() => setGroupId(group.id)}
-                className={[
-                  'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                  selected
-                    ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                    : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                ].join(' ')}
               >
                 {group.name}
-              </button>
-            );
-          })}
+              </FilterChip>
+            ),
+          )}
         </div>
 
         <MonthNavigator ym={selectedYm} onChange={setSelectedYm} />
@@ -299,7 +295,7 @@ export function MovementsPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Ej: Restaurante, mercado, sueldo, 45000..."
-                  className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-white border border-[#E6E8EC] pl-10 pr-4 text-sm text-[#111315] placeholder:text-[#868C98] focus:outline-2 focus:outline-[#141517]"
                 />
               </div>
             </div>
@@ -314,7 +310,7 @@ export function MovementsPage() {
               <div>
                 <label
                   htmlFor="filter-category"
-                  className="block text-xs font-medium text-[#475569] mb-1"
+                  className="block text-xs font-medium text-[#525866] mb-1"
                 >
                   Categoría
                 </label>
@@ -322,7 +318,7 @@ export function MovementsPage() {
                   id="filter-category"
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 px-3 text-xs sm:text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-white border border-[#E6E8EC] px-3 text-xs sm:text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   <option value="all">Todas</option>
                   {activeCategories.map((cat) => (
@@ -335,7 +331,7 @@ export function MovementsPage() {
               <div>
                 <label
                   htmlFor="filter-payment"
-                  className="block text-xs font-medium text-[#475569] mb-1"
+                  className="block text-xs font-medium text-[#525866] mb-1"
                 >
                   Método de pago
                 </label>
@@ -343,7 +339,7 @@ export function MovementsPage() {
                   id="filter-payment"
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value)}
-                  className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 px-3 text-xs sm:text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-white border border-[#E6E8EC] px-3 text-xs sm:text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   <option value="all">Todos</option>
                   {PAYMENT_METHOD_OPTIONS.map((opt) => (
@@ -357,7 +353,7 @@ export function MovementsPage() {
                 <div>
                   <label
                     htmlFor="filter-tag"
-                    className="block text-xs font-medium text-[#475569] mb-1"
+                    className="block text-xs font-medium text-[#525866] mb-1"
                   >
                     Etiqueta
                   </label>
@@ -365,7 +361,7 @@ export function MovementsPage() {
                     id="filter-tag"
                     value={tagFilter}
                     onChange={(e) => setTagFilter(e.target.value)}
-                    className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 px-3 text-xs sm:text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                    className="w-full min-h-11 md:min-h-10 rounded-2xl bg-white border border-[#E6E8EC] px-3 text-xs sm:text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                   >
                     <option value="all">Todas</option>
                     {availableTags.map((tag) => (

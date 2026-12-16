@@ -56,7 +56,7 @@ export function MoneyInput({
       {label ? (
         <label
           htmlFor={fieldId}
-          className="block text-xs font-medium text-[#475569]"
+          className="block text-xs font-medium text-[#525866]"
         >
           {label}
         </label>
@@ -64,9 +64,9 @@ export function MoneyInput({
 
       <div
         className={[
-          'flex items-center gap-2 rounded-2xl bg-[#F8FAFC] border transition-executive focus-within:outline-2 focus-within:outline-[#0E6F55]',
+          'flex items-center gap-2 rounded-2xl bg-[#F4F5F7] border transition-executive focus-within:bg-white focus-within:outline-2 focus-within:outline-[#141517]',
           isHero ? 'min-h-12 px-4' : 'min-h-11 md:min-h-10 px-3.5',
-          error ? 'border-[#DC2626]' : 'border-slate-300',
+          error ? 'border-[#EF4444]' : 'border-[#E6E8EC]',
           className,
         ]
           .filter(Boolean)
@@ -75,7 +75,7 @@ export function MoneyInput({
         <span
           aria-hidden="true"
           className={[
-            'font-mono-tabular font-semibold text-[#64748B] select-none shrink-0',
+            'font-mono-tabular font-semibold text-[#525866] select-none shrink-0',
             isHero ? 'text-xl' : 'text-sm',
           ].join(' ')}
         >
@@ -94,7 +94,7 @@ export function MoneyInput({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy || undefined}
           className={[
-            'w-full bg-transparent text-right font-mono-tabular text-[#0F172A] placeholder:text-[#64748B] focus:outline-none',
+            'w-full bg-transparent text-right font-mono-tabular text-[#111315] placeholder:text-[#868C98] focus:outline-none',
             isHero ? 'text-2xl font-bold' : 'text-sm font-semibold',
           ].join(' ')}
           {...props}
@@ -102,7 +102,7 @@ export function MoneyInput({
       </div>
 
       {helpText ? (
-        <p id={helpId} className="text-xs text-[#64748B]">
+        <p id={helpId} className="text-xs text-[#868C98]">
           {helpText}
         </p>
       ) : null}
@@ -111,7 +111,7 @@ export function MoneyInput({
         <p
           id={errorId}
           role="alert"
-          className="inline-flex items-center gap-1.5 text-xs text-[#DC2626] font-medium"
+          className="inline-flex items-center gap-1.5 text-xs text-[#EF4444] font-medium"
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>

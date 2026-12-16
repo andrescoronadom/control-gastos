@@ -2,11 +2,13 @@ import type { HTMLAttributes, ReactNode } from 'react';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   elevated?: boolean;
+  interactive?: boolean;
   children: ReactNode;
 }
 
 export function Card({
   elevated = false,
+  interactive = false,
   className = '',
   children,
   ...props
@@ -14,8 +16,9 @@ export function Card({
   return (
     <div
       className={[
-        'rounded-3xl border border-slate-200/90 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)]',
-        elevated ? 'bg-[#F8FAFC]' : 'bg-white',
+        'rounded-3xl border border-[#E6E8EC]/80 p-4 shadow-[var(--shadow-card)] text-[#111315]',
+        elevated ? 'bg-[#F4F5F7]' : 'bg-white',
+        interactive ? 'transition-executive hover:border-[#D0D4DC]' : '',
         className,
       ]
         .filter(Boolean)
@@ -27,15 +30,44 @@ export function Card({
   );
 }
 
+export interface HeroCardProps extends HTMLAttributes<HTMLDivElement> {
+  variant?: 'carbon' | 'dual';
+  banner?: ReactNode;
+  children: ReactNode;
+}
+
 export function HeroCard({
+  variant = 'carbon',
+  banner,
   className = '',
   children,
   ...props
-}: HTMLAttributes<HTMLDivElement>) {
+}: HeroCardProps) {
+  if (variant === 'dual') {
+    return (
+      <div
+        className={[
+          'hero-dual rounded-[28px] overflow-hidden shadow-[var(--shadow-hero)] relative',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        {...props}
+      >
+        {banner ? (
+          <div className="bg-[#C4F82A] text-[#111315] text-on-lime px-5 py-3">
+            {banner}
+          </div>
+        ) : null}
+        <div className="p-5">{children}</div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={[
-        'hero-gradient rounded-3xl p-5 text-white shadow-[0_12px_28px_rgba(14,111,85,0.22)]',
+        'hero-carbon rounded-[28px] p-5 text-white shadow-[var(--shadow-hero)] relative overflow-hidden',
         className,
       ]
         .filter(Boolean)
@@ -48,9 +80,8 @@ export function HeroCard({
 }
 
 /**
- * Excepción intencional de legibilidad Nivel 3 (design.md):
- * Tarjeta tipo recibo limpio (#F8FAFC / #0F172A) para lectura prolongada de
- * facturas, ítems extraídos o resúmenes de pedido.
+ * Excepción intencional de legibilidad Nivel 3:
+ * Tarjeta tipo recibo limpio para lectura prolongada de facturas, ítems o resúmenes.
  */
 export function PaperCard({
   className = '',
@@ -60,7 +91,7 @@ export function PaperCard({
   return (
     <div
       className={[
-        'paper-card rounded-3xl border border-dashed border-slate-300 p-4 shadow-2xs',
+        'paper-card rounded-3xl border border-dashed border-[#D0D4DC] p-4 shadow-2xs',
         className,
       ]
         .filter(Boolean)

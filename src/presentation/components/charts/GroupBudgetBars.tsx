@@ -23,7 +23,7 @@ const STATUS_BADGE: Record<
   ok: {
     tone: 'success',
     label: 'En rango',
-    barColor: 'bg-[#0E6F55]',
+    barColor: 'bg-[#C4F82A]',
   },
   warning: {
     tone: 'warning',
@@ -33,7 +33,7 @@ const STATUS_BADGE: Record<
   exceeded: {
     tone: 'danger',
     label: 'Excedido',
-    barColor: 'bg-[#DC2626]',
+    barColor: 'bg-[#EF4444]',
   },
 };
 
@@ -46,7 +46,7 @@ export function GroupBudgetBars({
 }: GroupBudgetBarsProps) {
   if (evaluations.length === 0) {
     return (
-      <p className="text-sm text-[#64748B]">
+      <p className="text-sm text-[#868C98]">
         No hay presupuestos activos configurados aún.
       </p>
     );
@@ -67,20 +67,20 @@ export function GroupBudgetBars({
         const widthPct = Math.min(100, Math.max(0, ev.pctUsed));
 
         const content = (
-          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2.5 text-left transition-executive hover:border-slate-300">
+          <div className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-3.5 space-y-2.5 text-left transition-executive hover:border-[#D0D4DC]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h4 className="text-sm font-semibold text-[#0F172A] truncate">
+                  <h4 className="text-sm font-semibold text-[#111315] truncate">
                     {ev.budget.name}
                   </h4>
                   {!ev.budget.isActive ? (
                     <StatusBadge tone="neutral" label="Pausado" />
                   ) : null}
                 </div>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#525866]">
                   {ev.budget.targetType === 'group' ? 'Grupo' : 'Categoría'}:{' '}
-                  <span className="font-medium text-[#334155]">{targetLabel}</span>{' '}
+                  <span className="font-semibold text-[#111315]">{targetLabel}</span>{' '}
                   · {periodLabel}
                 </p>
               </div>
@@ -89,7 +89,7 @@ export function GroupBudgetBars({
 
             <div className="space-y-1.5">
               <div
-                className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+                className="relative h-2.5 w-full overflow-hidden rounded-full bg-white border border-[#E6E8EC]"
                 role="progressbar"
                 aria-valuenow={Math.round(ev.pctUsed)}
                 aria-valuemin={0}
@@ -102,16 +102,16 @@ export function GroupBudgetBars({
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 w-0.5 bg-slate-500/60"
+                  className="absolute top-0 bottom-0 w-0.5 bg-[#141517]/50"
                   style={{ left: `${ev.budget.warnThresholdPct}%` }}
                   title={`Umbral de alerta: ${ev.budget.warnThresholdPct}%`}
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono-tabular text-[#0F172A] font-semibold">
+                <span className="font-mono-tabular text-[#111315] font-semibold">
                   {formatMoney(ev.spentMinor, currency)}{' '}
-                  <span className="font-normal text-[#64748B]">
+                  <span className="font-normal text-[#868C98]">
                     / {formatMoney(ev.budget.limitAmountMinor, currency)} (
                     {ev.pctUsed.toFixed(1)}%)
                   </span>
@@ -120,8 +120,8 @@ export function GroupBudgetBars({
                   className={[
                     'font-mono-tabular font-medium',
                     ev.remainingMinor < 0
-                      ? 'text-[#DC2626]'
-                      : 'text-[#475569]',
+                      ? 'text-[#EF4444]'
+                      : 'text-[#525866]',
                   ].join(' ')}
                 >
                   {ev.remainingMinor >= 0

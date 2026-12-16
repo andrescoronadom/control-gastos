@@ -30,7 +30,7 @@ export function TextField({
     <div className="space-y-1.5">
       <label
         htmlFor={fieldId}
-        className="block text-xs font-medium text-[#475569]"
+        className="block text-xs font-medium text-[#525866]"
       >
         {label}
       </label>
@@ -39,9 +39,9 @@ export function TextField({
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={describedBy || undefined}
         className={[
-          'w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] px-3.5 text-sm text-[#0F172A] placeholder:text-[#64748B]',
-          'border focus:outline-2 focus:outline-[#0E6F55]',
-          error ? 'border-[#DC2626]' : 'border-slate-300',
+          'w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] px-3.5 text-sm text-[#111315] placeholder:text-[#868C98]',
+          'border transition-executive focus:bg-white focus:outline-2 focus:outline-[#141517]',
+          error ? 'border-[#EF4444]' : 'border-[#E6E8EC]',
           className,
         ]
           .filter(Boolean)
@@ -49,7 +49,7 @@ export function TextField({
         {...props}
       />
       {helpText ? (
-        <p id={helpId} className="text-xs text-[#64748B]">
+        <p id={helpId} className="text-xs text-[#868C98]">
           {helpText}
         </p>
       ) : null}
@@ -57,7 +57,7 @@ export function TextField({
         <p
           id={errorId}
           role="alert"
-          className="inline-flex items-center gap-1.5 text-xs text-[#DC2626] font-medium"
+          className="inline-flex items-center gap-1.5 text-xs text-[#EF4444] font-medium"
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>

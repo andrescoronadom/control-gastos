@@ -6,6 +6,12 @@ import type { Category } from '../../../domain/models/category';
 import type { CategoryScope } from '../../../domain/models/common';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { FilterChip } from '../ui/FilterChip';
+import {
+  PastelAddTile,
+  PastelTile,
+  pickPastelTone,
+} from '../ui/PastelTile';
 import { getIcon } from '../ui/icon-registry';
 
 type ScopeFilter = 'all' | CategoryScope;
@@ -67,10 +73,10 @@ export function CategoryGridSection({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-[#525866]">
           Toca cualquier categoría para editarla, ocultarla o eliminarla.
         </p>
-        <Button variant="primary" size="md" onClick={onCreateCategory}>
+        <Button variant="primary" size="sm" onClick={onCreateCategory}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>+ Nueva</span>
         </Button>
@@ -81,79 +87,58 @@ export function CategoryGridSection({
         aria-label="Filtrar categorías por ámbito"
         className="flex gap-2 overflow-x-auto pb-1"
       >
-        {SCOPE_FILTERS.map((filter) => {
-          const selected = scopeFilter === filter.id;
-          return (
-            <button
-              key={filter.id}
-              type="button"
-              onClick={() => setScopeFilter(filter.id)}
-              className={[
-                'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                selected
-                  ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                  : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-              ].join(' ')}
-            >
-              {filter.label}
-            </button>
-          );
-        })}
+        {SCOPE_FILTERS.map((filter) => (
+          <FilterChip
+            key={filter.id}
+            tone="obsidian"
+            active={scopeFilter === filter.id}
+            onClick={() => setScopeFilter(filter.id)}
+          >
+            {filter.label}
+          </FilterChip>
+        ))}
       </div>
 
       {isLoading ? (
-        <Card className="py-6 text-center text-sm text-[#64748B]">
+        <Card className="py-6 text-center text-sm text-[#868C98]">
           Cargando categorías…
         </Card>
       ) : (
         <div
-          className="grid grid-cols-3 gap-2.5"
+          className="grid grid-cols-2 sm:grid-cols-3 gap-3"
           role="list"
           aria-label="Grilla de categorías"
         >
-          {filteredCategories.map((category) => {
+          {filteredCategories.map((category, idx) => {
             const Icon = getIcon(category.icon);
             const count = countByCategoryId?.get(category.id) ?? 0;
+            const countText =
+              count === 0
+                ? 'Sin gastos'
+                : count === 1
+                  ? '1 gasto'
+                  : `${count} gastos`;
             return (
-              <button
-                key={category.id}
-                type="button"
-                role="listitem"
-                onClick={() => onEditCategory(category)}
-                className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 p-2.5 text-center shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-executive cursor-pointer"
-              >
-                <span
-                  className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: `${category.color}20` }}
-                >
-                  <Icon
-                    className="h-5 w-5"
-                    style={{ color: category.color }}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="text-xs font-semibold text-[#0F172A] line-clamp-2 leading-tight">
-                  {category.name}
-                </span>
-                <span className="text-[11px] text-[#64748B] font-mono-tabular">
-                  {count === 0
-                    ? 'Sin gastos'
-                    : count === 1
-                      ? '1 gasto'
-                      : `${count} gastos`}
-                </span>
-              </button>
+              <div key={category.id} role="listitem">
+                <PastelTile
+                  tone={pickPastelTone(idx)}
+                  icon={Icon}
+                  title={category.name}
+                  subtitle={countText}
+                  onClick={() => onEditCategory(category)}
+                  className="min-h-[108px]"
+                />
+              </div>
             );
           })}
 
-          <button
-            type="button"
-            onClick={onCreateCategory}
-            className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-2xl border-2 border-dashed border-slate-300 bg-transparent hover:bg-slate-50/70 p-2.5 text-center text-[#0E6F55] transition-executive cursor-pointer"
-          >
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            <span className="text-xs font-semibold">Nueva</span>
-          </button>
+          <div role="listitem">
+            <PastelAddTile
+              label="Nueva"
+              onClick={onCreateCategory}
+              className="min-h-[108px]"
+            />
+          </div>
         </div>
       )}
 
@@ -162,7 +147,7 @@ export function CategoryGridSection({
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#525866] hover:text-[#111315] cursor-pointer"
           >
             {showArchived ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -179,7 +164,7 @@ export function CategoryGridSection({
                   key={category.id}
                   className="flex items-center justify-between gap-3 py-3"
                 >
-                  <span className="text-sm text-[#475569] truncate">
+                  <span className="text-sm text-[#525866] truncate">
                     {category.name}
                   </span>
                   <Button

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'md' | 'lg';
+export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'ghost' | 'danger';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -12,23 +12,29 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#0E6F55] text-white hover:bg-[#0B5A45] font-semibold shadow-sm',
+    'bg-[#C4F82A] text-[#111315] text-on-lime hover:bg-[#B5EA1E] active:bg-[#A6DA15] font-semibold shadow-[0_2px_10px_rgba(196,248,42,0.28)]',
+  dark:
+    'bg-[#141517] text-white hover:bg-[#222428] active:bg-[#0D0E10] font-semibold shadow-sm',
   secondary:
-    'bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs',
+    'bg-white text-[#111315] border border-[#E6E8EC] hover:bg-[#F4F5F7] font-semibold shadow-2xs',
   ghost:
-    'bg-transparent text-[#475569] hover:text-[#0F172A] hover:bg-slate-200/60 font-medium',
+    'bg-transparent text-[#525866] hover:text-[#111315] hover:bg-[#F0F2F5] font-medium',
   danger:
-    'bg-[#DC2626] text-white hover:bg-red-700 font-semibold shadow-sm',
+    'bg-[#EF4444] text-white hover:bg-[#DC2626] font-semibold shadow-sm',
 };
 
 /**
- * Botón táctil conforme a Ley de Fitts:
- * - size="lg" (acciones clave): >= 48px en móvil y escritorio.
- * - size="md": >= 44px en móvil, >= 36px en escritorio.
+ * Botón táctil conforme a Ley de Fitts y UI Kit v3 (Carbon & Lime):
+ * - size="lg": >= 48px
+ * - size="md": >= 44px móvil / >= 40px escritorio
+ * - size="sm": compacto 36px en pill
+ * - size="icon": circular 40px
  */
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  md: 'min-h-11 md:min-h-9 px-4 text-sm rounded-2xl',
-  lg: 'min-h-12 px-5 text-base rounded-2xl',
+  sm: 'min-h-9 px-3.5 text-xs rounded-full',
+  md: 'min-h-11 md:min-h-10 px-5 text-sm rounded-full',
+  lg: 'min-h-12 px-6 text-sm sm:text-base rounded-full',
+  icon: 'h-10 w-10 p-0 rounded-full',
 };
 
 export function Button({
@@ -45,7 +51,7 @@ export function Button({
       type={type}
       className={[
         'inline-flex items-center justify-center gap-2 transition-executive cursor-pointer select-none',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E6F55]',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141517]',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],

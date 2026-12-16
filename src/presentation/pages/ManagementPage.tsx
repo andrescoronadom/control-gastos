@@ -75,8 +75,9 @@ import { PaymentAccountsSection } from '../components/profile/PaymentAccountsSec
 import { PreferencesSection } from '../components/profile/PreferencesSection';
 import { TagsSection } from '../components/profile/TagsSection';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import { Card, HeroCard } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { IconBadge } from '../components/ui/IconBadge';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
@@ -153,10 +154,10 @@ const OCR_OPTIONS: Array<{
   value: AppSettings['ocrProvider'];
   label: string;
 }> = [
-  { value: 'gemini', label: 'Gemini IA' },
-  { value: 'tesseract', label: 'OCR Local' },
-  { value: 'manual_only', label: 'Solo manual' },
-];
+    { value: 'gemini', label: 'Gemini IA' },
+    { value: 'tesseract', label: 'OCR Local' },
+    { value: 'manual_only', label: 'Solo manual' },
+  ];
 
 type ThemeMode = NonNullable<AppSettings['themeMode']>;
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
@@ -352,12 +353,11 @@ export function ManagementPage() {
     try {
       await repos.settings.update({ themeMode });
       notifySuccess(
-        `Apariencia cambiada a ${
-          themeMode === 'dark'
-            ? 'Oscuro'
-            : themeMode === 'light'
-              ? 'Claro'
-              : 'Sistema'
+        `Apariencia cambiada a ${themeMode === 'dark'
+          ? 'Oscuro'
+          : themeMode === 'light'
+            ? 'Claro'
+            : 'Sistema'
         }`,
       );
     } catch (error) {
@@ -716,15 +716,15 @@ export function ManagementPage() {
 
   const shellProps = activeSection
     ? {
-        title: SECTION_META[activeSection].title,
-        subtitle: SECTION_META[activeSection].subtitle,
-        backTo: '/perfil',
-        backLabel: 'Perfil',
-      }
+      title: SECTION_META[activeSection].title,
+      subtitle: SECTION_META[activeSection].subtitle,
+      backTo: '/perfil',
+      backLabel: 'Perfil',
+    }
     : {
-        title: 'Perfil & Gestión',
-        subtitle: 'Cuenta, organización y personalización',
-      };
+      title: 'Perfil & Gestión',
+      subtitle: 'Cuenta, organización y personalización',
+    };
 
   return (
     <AppShell {...shellProps}>
@@ -752,17 +752,17 @@ export function ManagementPage() {
         {/* HUB PRINCIPAL: /perfil o /gestion */}
         {!activeSection ? (
           <div className="space-y-5">
-            {/* Tarjeta de Perfil / Cuenta */}
-            <Card className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="h-12 w-12 rounded-full bg-[#0E6F55] text-white font-bold text-lg flex items-center justify-center shrink-0">
+            {/* Tarjeta de Perfil / Cuenta Carbon Obsidian */}
+            <HeroCard variant="carbon" className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="h-12 w-12 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime font-display font-bold text-lg flex items-center justify-center shrink-0">
                   {avatarInitial || <User className="h-5 w-5" aria-hidden="true" />}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-base font-bold text-[#0F172A] truncate">
+                  <p className="text-base font-display font-bold text-white truncate">
                     {resolvedName}
                   </p>
-                  <p className="text-xs text-[#64748B] truncate">
+                  <p className="text-xs text-[#9BA1AE] truncate">
                     {cloud.user
                       ? `Google / Supabase activo (${cloud.user.email})`
                       : 'Modo Local-First · Mis datos en este dispositivo'}
@@ -771,61 +771,73 @@ export function ManagementPage() {
               </div>
               <Link
                 to="/perfil/preferencias"
-                className="text-xs font-semibold text-[#0E6F55] hover:underline shrink-0"
+                className="inline-flex items-center rounded-full bg-white/10 hover:bg-white/20 px-3.5 py-1.5 text-xs font-semibold text-[#C4F82A] transition-executive shrink-0"
               >
                 Editar
               </Link>
-            </Card>
+            </HeroCard>
 
-            {/* Grilla 2x2 de administración rápida con contadores en vivo */}
-            <section aria-label="Administración rápida" className="grid grid-cols-2 gap-2.5">
+            {/* Grilla 2x2 de administración rápida con pastel badges y contadores en vivo */}
+            <section aria-label="Administración rápida" className="grid grid-cols-2 gap-3">
               <Link
                 to="/perfil/categorias"
-                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+                className="pastel-lavender rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
               >
-                <Tag className="h-5 w-5 text-[#0E6F55]" aria-hidden="true" />
-                <p className="text-sm font-bold text-[#0F172A]">Categorías</p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  {activeCategories.length} activas
-                </p>
+                <IconBadge variant="circle-white" size="md" icon={Tag} />
+                <div>
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                    Categorías
+                  </p>
+                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                    {activeCategories.length} activas
+                  </p>
+                </div>
               </Link>
 
               <Link
                 to="/perfil/medios-pago"
-                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+                className="pastel-aqua rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
               >
-                <CreditCard className="h-5 w-5 text-[#0284C7]" aria-hidden="true" />
-                <p className="text-sm font-bold text-[#0F172A]">
-                  Medios de pago
-                </p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  {activeAccounts.length} medios
-                </p>
+                <IconBadge variant="circle-white" size="md" icon={CreditCard} />
+                <div>
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                    Medios de pago
+                  </p>
+                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                    {activeAccounts.length} medios
+                  </p>
+                </div>
               </Link>
 
               <Link
                 to="/perfil/recurrentes"
-                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+                className="pastel-peach rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
               >
-                <Repeat className="h-5 w-5 text-[#D97706]" aria-hidden="true" />
-                <p className="text-sm font-bold text-[#0F172A]">Recurrentes</p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  {activeTemplates.length}{' '}
-                  {activeTemplates.length === 1 ? 'fijo' : 'fijos'}
-                </p>
+                <IconBadge variant="circle-white" size="md" icon={Repeat} />
+                <div>
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                    Recurrentes
+                  </p>
+                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                    {activeTemplates.length}{' '}
+                    {activeTemplates.length === 1 ? 'fijo' : 'fijos'}
+                  </p>
+                </div>
               </Link>
 
               <Link
                 to="/perfil/grupos"
-                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+                className="pastel-mint rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
               >
-                <FolderKanban className="h-5 w-5 text-[#0E6F55]" aria-hidden="true" />
-                <p className="text-sm font-bold text-[#0F172A]">
-                  Grupos de gastos
-                </p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  {activeGroups.length} grupos
-                </p>
+                <IconBadge variant="circle-white" size="md" icon={FolderKanban} />
+                <div>
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                    Grupos de gastos
+                  </p>
+                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                    {activeGroups.length} grupos
+                  </p>
+                </div>
               </Link>
             </section>
 

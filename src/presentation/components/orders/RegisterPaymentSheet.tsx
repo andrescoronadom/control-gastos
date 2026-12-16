@@ -313,7 +313,7 @@ export function RegisterPaymentSheet({
                 onValueChange={setProductAmountText}
                 error={fieldErrors.amountMinor}
               />
-              <p className="text-right text-[11px] font-mono-tabular font-semibold text-[#0E6F55]">
+              <p className="text-right text-[11px] font-mono-tabular font-semibold text-[#111315]">
                 = {formatMoney(parsedProductMinor, order.currency)}
               </p>
             </div>
@@ -327,9 +327,9 @@ export function RegisterPaymentSheet({
             />
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-2.5 space-y-2">
+          <div className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A] cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#111315] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={includeDelivery}
@@ -349,21 +349,21 @@ export function RegisterPaymentSheet({
                       );
                     }
                   }}
-                  className="h-4 w-4 rounded border-slate-300 accent-[#0E6F55]"
+                  className="h-4 w-4 rounded border-[#D0D4DC] accent-[#141517]"
                 />
-                <Truck className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <Truck className="h-4 w-4 text-[#111315]" aria-hidden="true" />
                 <span>Este pago incluye domicilio</span>
               </label>
 
               {includeDelivery ? (
-                <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-medium text-[#0E6F55]">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime px-3 py-1 text-xs font-semibold">
                   <span>Total recibido:</span>
                   <span className="font-bold font-mono-tabular">
                     {formatMoney(totalPaymentMinor, order.currency)}
                   </span>
                 </div>
               ) : order.deliveryMethod === 'Domicilio' ? (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-[#0E6F55] border border-emerald-200">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-[#111315] border border-[#E6E8EC]">
                   Domicilio
                 </span>
               ) : null}
@@ -408,10 +408,10 @@ export function RegisterPaymentSheet({
                     aria-checked={selected}
                     onClick={() => setPaymentMethod(opt.value)}
                     className={[
-                      'min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                      'min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                       selected
-                        ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                        : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                        ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                        : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC]',
                     ].join(' ')}
                   >
                     {opt.label}
@@ -427,13 +427,13 @@ export function RegisterPaymentSheet({
                 htmlFor="payment-pocket"
                 className="block text-xs font-medium text-[#475569] mb-1.5"
               >
-                Bolsa de ingreso
+                Análisis de ingresos
               </label>
               <select
                 id="payment-pocket"
                 value={incomePocketId}
                 onChange={(e) => setIncomePocketId(e.target.value)}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3 text-xs sm:text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 text-xs sm:text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
               >
                 <option value="">Sin bolsa</option>
                 {activePockets.map((pocket) => (

@@ -1,36 +1,102 @@
 :root {
-  /* Superficies Light Fintech Ejecutivo (Referentes UI + design.md) */
-  --bg-main: #f4f6fa;
+  /* Superficies Light — Carbon & Lime Neo-Fintech + Pastel Tiles (v3) */
+  --bg-main: #f7f8fa;
   --bg-card: #ffffff;
-  --bg-elevated: #edf1f7;
-  --bg-input: #f8fafc;
+  --bg-elevated: #f0f2f5;
+  --bg-input: #f4f5f7;
+  --bg-hero: #141517;
+  --bg-hero-dock: #222428;
+  --bg-tooltip: #181a1d;
 
-  /* Marca y Hero Esmeralda Ejecutivo */
-  --brand-primary: #0e6f55;
-  --brand-accent: #10b981;
-  --brand-ink: #0f172a;
-  --hero-gradient: linear-gradient(135deg, #092620 0%, #0e6f55 62%, #138a6a 100%);
+  /* Marca */
+  --brand-obsidian: #141517;
+  --brand-obsidian-hover: #222428;
+  --brand-lime: #c4f82a;
+  --brand-lime-hover: #b5ea1e;
+  --brand-ink-on-lime: #111315;
+  --brand-ink-on-dark: #ffffff;
 
-  /* Semánticos de alto contraste sobre superficies claras */
-  --semantic-success: #059669;
-  --semantic-warning: #d97706;
-  --semantic-danger: #dc2626;
-  --semantic-info: #0284c7;
+  /* Texto */
+  --text-primary: #111315;
+  --text-secondary: #525866;
+  --text-muted: #868c98;
+  --text-on-hero: #ffffff;
+  --text-on-hero-muted: #9ba1ae;
+
+  /* Bordes */
+  --border-subtle: #e6e8ec;
+  --border-strong: #d0d4dc;
+  --border-focus: #141517;
+
+  /* Semánticos */
+  --color-positive: #16a34a;
+  --color-positive-soft: #ecfdf3;
+  --color-negative: #ef4444;
+  --color-negative-soft: #fef2f2;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-info: #2563eb;
+  --color-info-soft: #eff6ff;
+
+  /* 7 Pastel Tiles (Bolsas, Categorías y Quick Cards) */
+  --tile-mint: #bdf7c0;
+  --tile-peach: #ffe0c2;
+  --tile-blush: #ffd1d6;
+  --tile-aqua: #cbeff2;
+  --tile-butter: #fff6c2;
+  --tile-lavender: #e8e5ff;
+  --tile-sand: #fce6c5;
+  --tile-neutral: #dfe2e8;
 
   /* Papel digital Nivel 3 para lectura prolongada de recibos */
-  --surface-paper-bg: #f8fafc;
-  --surface-paper-fg: #0f172a;
+  --surface-paper-bg: #f4f5f7;
+  --surface-paper-fg: #111315;
 
-  /* Tipografía y bordes */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: #e2e8f0;
+  /* Alias de compatibilidad */
+  --brand-primary: var(--brand-lime);
+  --brand-accent: var(--brand-lime-hover);
+  --brand-ink: var(--text-primary);
+  --accent-primary: var(--brand-lime);
+  --accent-positive: var(--color-positive);
+  --accent-danger: var(--color-negative);
+  --accent-warning: var(--color-warning);
+  --semantic-success: var(--color-positive);
+  --semantic-warning: var(--color-warning);
+  --semantic-danger: var(--color-negative);
+  --semantic-info: var(--color-info);
+  --hero-gradient: radial-gradient(
+      circle at 88% 22%,
+      rgba(196, 248, 42, 0.08) 0%,
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 86% 24%,
+      transparent 34px,
+      rgba(255, 255, 255, 0.045) 35px,
+      transparent 36px,
+      transparent 66px,
+      rgba(255, 255, 255, 0.035) 67px,
+      transparent 68px,
+      transparent 102px,
+      rgba(255, 255, 255, 0.025) 103px,
+      transparent 104px
+    ),
+    linear-gradient(155deg, #1b1d21 0%, #141517 65%, #0e0f11 100%);
 
-  /* Fuentes */
+  /* Tipografía */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Sombras y radios */
+  --shadow-card: 0 4px 20px rgba(17, 19, 21, 0.04);
+  --shadow-floating: 0 12px 32px rgba(17, 19, 21, 0.14);
+  --shadow-hero: 0 14px 32px rgba(17, 19, 21, 0.22);
+  --radius-tile: 22px;
+  --radius-card: 24px;
+  --radius-hero: 28px;
+  --radius-sheet: 28px;
 
   /* Movimiento (12 principios: easing ejecutivo) */
   --ease-executive: cubic-bezier(0.22, 1, 0.36, 1);
@@ -39,23 +105,61 @@
 }
 
 :root[data-theme='dark'] {
-  --bg-main: #0b1120;
-  --bg-card: #111827;
-  --bg-elevated: #1e293b;
-  --bg-input: #0f172a;
-  --brand-primary: #10b981;
-  --brand-accent: #34d399;
-  --brand-ink: #f8fafc;
-  --hero-gradient: linear-gradient(135deg, #064e3b 0%, #0e6f55 58%, #047857 100%);
-  --semantic-success: #34d399;
-  --semantic-warning: #fbbf24;
-  --semantic-danger: #f87171;
-  --semantic-info: #38bdf8;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-subtle: #334155;
+  --bg-main: #0d0e10;
+  --bg-card: #16181b;
+  --bg-elevated: #202226;
+  --bg-input: #1e2024;
+  --bg-hero: #1b1d21;
+  --bg-hero-dock: #26292e;
+  --bg-tooltip: #26292e;
+
+  --brand-obsidian: #222428;
+  --brand-obsidian-hover: #2d3036;
+  --brand-lime: #c4f82a;
+  --brand-lime-hover: #b5ea1e;
+  --brand-ink-on-lime: #111315;
+  --brand-ink-on-dark: #ffffff;
+
+  --text-primary: #f5f6f8;
+  --text-secondary: #a0a6b1;
+  --text-muted: #6e7480;
+  --text-on-hero: #ffffff;
+  --text-on-hero-muted: #9ba1ae;
+
+  --border-subtle: #26292e;
+  --border-strong: #383c44;
+  --border-focus: #c4f82a;
+
+  --color-positive: #22c55e;
+  --color-positive-soft: #132b1e;
+  --color-negative: #f87171;
+  --color-negative-soft: #33181a;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #2e2311;
+  --color-info: #60a5fa;
+  --color-info-soft: #14233c;
+
+  --tile-mint: #1e3524;
+  --tile-peach: #3a291b;
+  --tile-blush: #3b1f24;
+  --tile-aqua: #1a3236;
+  --tile-butter: #363119;
+  --tile-lavender: #282540;
+  --tile-sand: #382d1c;
+  --tile-neutral: #23262c;
+
+  --surface-paper-bg: #1e2024;
+  --surface-paper-fg: #f5f6f8;
+
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-hero: 0 14px 32px rgba(0, 0, 0, 0.48);
+
   color-scheme: dark;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 .font-mono-tabular {
@@ -63,13 +167,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hero-carbon,
 .hero-gradient {
   background: var(--hero-gradient);
+  background-color: var(--bg-hero);
+  color: var(--text-on-hero);
+}
+
+.hero-dual {
+  background-color: var(--bg-hero);
+  color: var(--text-on-hero);
 }
 
 .paper-card {
   background-color: var(--surface-paper-bg);
   color: var(--surface-paper-fg);
+}
+
+.pastel-mint {
+  background-color: var(--tile-mint);
+}
+.pastel-peach {
+  background-color: var(--tile-peach);
+}
+.pastel-blush {
+  background-color: var(--tile-blush);
+}
+.pastel-aqua {
+  background-color: var(--tile-aqua);
+}
+.pastel-butter {
+  background-color: var(--tile-butter);
+}
+.pastel-lavender {
+  background-color: var(--tile-lavender);
+}
+.pastel-sand {
+  background-color: var(--tile-sand);
+}
+.pastel-neutral {
+  background-color: var(--tile-neutral);
 }
 
 .transition-executive {

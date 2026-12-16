@@ -36,10 +36,9 @@ export interface AppShellProps {
 }
 
 /**
- * Estructura de navegación persistente y sin callejones sin salida (IA v2):
- * - Móvil: Bottom Bar de 5 posiciones: Inicio | Movimientos | + Agregar | Pedidos | Tableros.
- * - Escritorio: Sidebar lateral izquierda con botón "+ Agregar" y los 5 destinos (incl. Perfil & Gestión).
- * - Subflujos: enlace visible "← Inicio" preservando filtros en URL.
+ * Estructura de navegación persistente v3 (Carbon & Lime Neo-Fintech):
+ * - Móvil: Bottom Bar de 5 posiciones con indicador superior Carbon y FAB central Obsidian + Acid Lime.
+ * - Escritorio: Sidebar limpia con CTA Acid Lime (+ Agregar) y destino activo Obsidian.
  */
 export function AppShell({
   title,
@@ -74,25 +73,30 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F4F6FA] text-[#0F172A] flex flex-col md:flex-row">
+    <div className="min-h-dvh bg-[#F7F8FA] text-[#111315] flex flex-col md:flex-row">
       {/* Sidebar Desktop */}
       <aside
         aria-label="Navegación principal escritorio"
-        className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200/90 bg-white px-4 py-6"
+        className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-[#E6E8EC] bg-white px-4 py-6"
       >
-        <div className="mb-6 px-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0E6F55]">
-            Finanzas
-          </p>
-          <h1 className="text-lg font-bold text-[#0F172A]">
-            Control de Gastos
-          </h1>
+        <div className="mb-6 px-2 flex items-center gap-2.5">
+          <span className="h-9 w-9 rounded-2xl bg-[#141517] text-[#C4F82A] flex items-center justify-center font-display font-extrabold text-sm shrink-0">
+            CG
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#868C98]">
+              Finanzas
+            </p>
+            <h1 className="text-base font-display font-bold text-[#111315] truncate">
+              Control de Gastos
+            </h1>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setAddSheetOpen(true)}
-          className="mb-5 flex items-center justify-center gap-2 min-h-11 rounded-2xl bg-[#0E6F55] text-white text-sm font-semibold shadow-sm hover:bg-[#0B5A45] transition-executive cursor-pointer"
+          className="mb-5 flex items-center justify-center gap-2 min-h-11 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime text-sm font-semibold shadow-[0_2px_10px_rgba(196,248,42,0.3)] hover:bg-[#B5EA1E] transition-executive cursor-pointer"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Agregar</span>
@@ -107,13 +111,19 @@ export function AppShell({
                 key={item.to}
                 to={`${item.to}${query}`}
                 className={[
-                  'flex items-center gap-3 rounded-2xl px-3 min-h-10 text-sm font-medium transition-executive',
+                  'flex items-center gap-3 rounded-2xl px-3.5 min-h-10 text-sm font-medium transition-executive',
                   active
-                    ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-slate-100',
+                    ? 'bg-[#141517] text-white font-semibold shadow-xs'
+                    : 'text-[#525866] hover:text-[#111315] hover:bg-[#F4F5F7]',
                 ].join(' ')}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={[
+                    'h-4 w-4 shrink-0',
+                    active ? 'text-[#C4F82A]' : '',
+                  ].join(' ')}
+                  aria-hidden="true"
+                />
                 <span>{item.label}</span>
               </Link>
             );
@@ -123,27 +133,27 @@ export function AppShell({
 
       {/* Contenido Principal */}
       <div className="flex-1 md:pl-64 flex flex-col min-h-dvh">
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#F4F6FA]/90 backdrop-blur px-4 py-3">
+        <header className="sticky top-0 z-20 border-b border-[#E6E8EC]/70 bg-[#F7F8FA]/90 backdrop-blur-md px-4 py-3">
           <div className="mx-auto max-w-4xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {backTo ? (
                 <Link
                   to={`${backTo}${query}`}
-                  className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-full bg-white border border-slate-200 shadow-2xs text-sm font-medium text-[#0F172A] hover:bg-slate-50 shrink-0"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full bg-white border border-[#E6E8EC] shadow-2xs text-sm font-semibold text-[#111315] hover:bg-[#F4F5F7] transition-executive shrink-0"
                 >
                   <ArrowLeft
-                    className="h-4 w-4 text-[#0E6F55]"
+                    className="h-4 w-4 text-[#111315]"
                     aria-hidden="true"
                   />
                   <span>{backLabel}</span>
                 </Link>
               ) : null}
               <div className="min-w-0">
-                <h2 className="text-base md:text-lg font-bold text-[#0F172A] truncate">
+                <h2 className="text-base md:text-lg font-display font-bold text-[#111315] truncate">
                   {title}
                 </h2>
                 {subtitle ? (
-                  <p className="text-xs text-[#475569] truncate">{subtitle}</p>
+                  <p className="text-xs text-[#525866] truncate">{subtitle}</p>
                 ) : null}
               </div>
             </div>
@@ -156,13 +166,12 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Bottom Navigation Móvil (5 posiciones IA v2: Inicio | Movimientos | + Agregar | Pedidos | Tableros) */}
+      {/* Bottom Navigation Móvil (5 posiciones: Inicio | Movimientos | + Agregar | Pedidos | Tableros) */}
       <nav
         aria-label="Navegación principal móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E6E8EC] bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(17,19,21,0.06)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 items-end">
-          {/* 1. Inicio */}
           <MobileNavLink
             to={`/${query}`}
             label="Inicio"
@@ -170,7 +179,6 @@ export function AppShell({
             active={isActive('/')}
           />
 
-          {/* 2. Movimientos */}
           <MobileNavLink
             to={`/movimientos${query}`}
             label="Movimientos"
@@ -178,21 +186,20 @@ export function AppShell({
             active={isActive('/movimientos')}
           />
 
-          {/* 3. + Agregar (Botón Central Elevado) */}
+          {/* Botón Central Elevado Carbon Obsidian + Acid Lime */}
           <button
             type="button"
             onClick={() => setAddSheetOpen(true)}
             aria-label="Agregar movimiento"
             aria-expanded={addSheetOpen}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] font-semibold text-[#0E6F55] cursor-pointer"
+            className="flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] font-semibold text-[#111315] cursor-pointer"
           >
-            <span className="-mt-4 h-11 w-11 rounded-full bg-[#0E6F55] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(14,111,85,0.35)] ring-4 ring-white transition-executive">
-              <Plus className="h-5 w-5" aria-hidden="true" />
+            <span className="-mt-5 h-12 w-12 rounded-full bg-[#141517] text-[#C4F82A] flex items-center justify-center shadow-[0_8px_20px_rgba(17,19,21,0.28)] ring-4 ring-white transition-executive">
+              <Plus className="h-5 w-5 stroke-[2.5]" aria-hidden="true" />
             </span>
             <span className="truncate max-w-full px-1">Agregar</span>
           </button>
 
-          {/* 4. Pedidos */}
           <MobileNavLink
             to={`/pedidos${query}`}
             label="Pedidos"
@@ -200,7 +207,6 @@ export function AppShell({
             active={isActive('/pedidos')}
           />
 
-          {/* 5. Tableros */}
           <MobileNavLink
             to={`/tableros${query}`}
             label="Tableros"
@@ -235,16 +241,22 @@ function MobileNavLink({
       to={to}
       aria-current={active ? 'page' : undefined}
       className={[
-        'flex flex-col items-center justify-center gap-1 min-h-14 py-1.5 text-[11px] font-medium transition-executive',
+        'relative flex flex-col items-center justify-center gap-1 min-h-14 py-1.5 text-[11px] transition-executive',
         active
-          ? 'text-[#0E6F55] font-semibold'
-          : 'text-[#64748B] hover:text-[#0F172A]',
+          ? 'text-[#111315] font-semibold'
+          : 'text-[#868C98] font-medium hover:text-[#111315]',
       ].join(' ')}
     >
+      {active ? (
+        <span
+          className="absolute top-0 h-0.5 w-6 rounded-full bg-[#141517]"
+          aria-hidden="true"
+        />
+      ) : null}
       <span
         className={[
-          'rounded-full px-2.5 py-1 transition-executive',
-          active ? 'bg-emerald-50' : '',
+          'rounded-full px-2.5 py-0.5 transition-executive',
+          active ? 'bg-[#C4F82A] text-[#111315] text-on-lime' : '',
         ].join(' ')}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

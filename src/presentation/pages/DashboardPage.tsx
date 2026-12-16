@@ -23,6 +23,8 @@ import { PocketFlowTrendChart } from '../components/charts/PocketFlowTrendChart'
 import { TrendChart } from '../components/charts/TrendChart';
 import { AppShell } from '../components/layout/AppShell';
 import { Card, HeroCard } from '../components/ui/Card';
+import { FilterChip } from '../components/ui/FilterChip';
+import { KpiCard } from '../components/ui/KpiCard';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
 import { getIcon } from '../components/ui/icon-registry';
@@ -157,11 +159,11 @@ export function DashboardPage() {
       }
     >
       <div className="space-y-4">
-        {/* Selector de pestaña principal */}
+        {/* Selector de pestaña principal (Pill Segmented v3) */}
         <div
           role="tablist"
           aria-label="Vistas del tablero"
-          className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#EDF1F7] p-1 border border-slate-200"
+          className="grid grid-cols-3 gap-1 rounded-full bg-[#F0F2F5] p-1 border border-[#E6E8EC]/80"
         >
           <button
             type="button"
@@ -169,10 +171,10 @@ export function DashboardPage() {
             aria-selected={activeTab === 'expenses'}
             onClick={() => setActiveTab('expenses')}
             className={[
-              'min-h-11 rounded-xl px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
+              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
               activeTab === 'expenses'
-                ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                : 'text-[#475569] hover:text-[#0F172A]',
+                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
+                : 'text-[#525866] hover:text-[#111315]',
             ].join(' ')}
           >
             Análisis de Gastos
@@ -183,13 +185,13 @@ export function DashboardPage() {
             aria-selected={activeTab === 'pockets'}
             onClick={() => setActiveTab('pockets')}
             className={[
-              'min-h-11 rounded-xl px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
+              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
               activeTab === 'pockets'
-                ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                : 'text-[#475569] hover:text-[#0F172A]',
+                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
+                : 'text-[#525866] hover:text-[#111315]',
             ].join(' ')}
           >
-            Bolsas de Ingreso
+            Análisis de Ingresos
           </button>
           <button
             type="button"
@@ -197,10 +199,10 @@ export function DashboardPage() {
             aria-selected={activeTab === 'pnl'}
             onClick={() => setActiveTab('pnl')}
             className={[
-              'min-h-11 rounded-xl px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
+              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
               activeTab === 'pnl'
-                ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                : 'text-[#475569] hover:text-[#0F172A]',
+                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
+                : 'text-[#525866] hover:text-[#111315]',
             ].join(' ')}
           >
             Ganancias y Pérdidas (P&L)
@@ -214,24 +216,16 @@ export function DashboardPage() {
             aria-label="Periodo del tablero"
             className="flex gap-2 overflow-x-auto pb-1"
           >
-            {PRESET_ORDER.map((preset) => {
-              const selected = period === preset;
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setPeriod(preset)}
-                  className={[
-                    'min-h-10 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                    selected
-                      ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                      : 'bg-[#F8FAFC] text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                  ].join(' ')}
-                >
-                  {PERIOD_LABELS[preset]}
-                </button>
-              );
-            })}
+            {PRESET_ORDER.map((preset) => (
+              <FilterChip
+                key={preset}
+                tone="obsidian"
+                active={period === preset}
+                onClick={() => setPeriod(preset)}
+              >
+                {PERIOD_LABELS[preset]}
+              </FilterChip>
+            ))}
           </div>
 
           {period === 'custom' ? (
@@ -253,7 +247,7 @@ export function DashboardPage() {
         </Card>
 
         {isLoading ? (
-          <Card className="py-10 text-center text-sm text-[#64748B]">
+          <Card className="py-10 text-center text-sm text-[#868C98]">
             Calculando indicadores…
           </Card>
         ) : activeTab === 'expenses' && analytics ? (
@@ -264,76 +258,64 @@ export function DashboardPage() {
               aria-label="Filtrar análisis por grupo"
               className="flex gap-2 overflow-x-auto pb-1"
             >
-              <button
-                type="button"
+              <FilterChip
+                tone="obsidian"
+                active={groupId === 'all'}
                 onClick={() => setGroupId('all')}
-                className={[
-                  'min-h-10 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                  groupId === 'all'
-                    ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                    : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                ].join(' ')}
               >
                 Todos los grupos
-              </button>
-              {activeGroups.map((g) => {
-                const selected = groupId === g.id;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setGroupId(g.id)}
-                    className={[
-                      'min-h-10 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                      selected
-                        ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                        : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                    ].join(' ')}
-                  >
-                    {g.name}
-                  </button>
-                );
-              })}
+              </FilterChip>
+              {activeGroups.map((g) => (
+                <FilterChip
+                  key={g.id}
+                  tone="obsidian"
+                  active={groupId === g.id}
+                  dotColor={g.color}
+                  onClick={() => setGroupId(g.id)}
+                >
+                  {g.name}
+                </FilterChip>
+              ))}
             </div>
 
             {/* Hero KPI de Gastos */}
-            <HeroCard className="space-y-4">
+            <HeroCard variant="carbon" className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/80">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1AE]">
                     Total gastado en el periodo
                   </p>
-                  <p className="mt-1 text-3xl font-bold font-mono-tabular text-white">
+                  <p className="mt-1 text-3xl font-display font-bold font-mono-tabular text-white">
                     {formatMoney(analytics.totalMinor, currency)}
                   </p>
                 </div>
 
                 {analytics.changePct !== null ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/10 px-3 py-1 text-xs font-semibold text-white">
                     {analytics.changePct > 0 ? (
-                      <ArrowUpRight className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                     ) : (
-                      <ArrowDownRight className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />
+                      <ArrowDownRight className="h-3.5 w-3.5 text-[#C4F82A]" aria-hidden="true" />
                     )}
                     {analytics.changePct > 0 ? '+' : ''}
                     {analytics.changePct.toFixed(1)}% vs periodo previo
                   </span>
                 ) : (
-                  <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs text-emerald-100">
+                  <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs text-[#9BA1AE]">
                     Sin base previa comparable
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/15">
-                <div className="rounded-2xl bg-white/10 p-3">
-                  <p className="text-xs text-emerald-100/80">Promedio diario</p>
-                  <p className="mt-1 text-base font-semibold font-mono-tabular text-white">
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div className="rounded-2xl bg-[#222428] p-3">
+                  <p className="text-xs text-[#9BA1AE]">Promedio diario</p>
+                  <p className="mt-1 text-base font-semibold font-mono-tabular text-[#C4F82A]">
                     {formatMoney(analytics.dailyAverageMinor, currency)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white/10 p-3">
-                  <p className="text-xs text-emerald-100/80">Movimientos</p>
+                <div className="rounded-2xl bg-[#222428] p-3">
+                  <p className="text-xs text-[#9BA1AE]">Movimientos</p>
                   <p className="mt-1 text-base font-semibold font-mono-tabular text-white">
                     {analytics.expenseCount}
                   </p>
@@ -344,10 +326,10 @@ export function DashboardPage() {
             {/* Tendencia */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Tendencia de gasto
                 </h2>
-                <span className="text-xs text-[#64748B]">
+                <span className="text-xs text-[#868C98]">
                   {analytics.granularity === 'month' ? 'Por mes' : 'Por día'}
                 </span>
               </div>
@@ -356,7 +338,7 @@ export function DashboardPage() {
 
             {/* Desglose por categoría */}
             <Card className="space-y-3">
-              <h2 className="text-base font-semibold text-[#0F172A]">
+              <h2 className="text-base font-display font-semibold text-[#111315]">
                 Gastos por categoría
               </h2>
               <CategoryBreakdownChart
@@ -369,12 +351,12 @@ export function DashboardPage() {
             {/* Presupuestos activos (RF-06) */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Presupuestos activos
                 </h2>
                 <Link
                   to="/gestion"
-                  className="text-xs font-semibold text-[#0E6F55] hover:underline"
+                  className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2"
                 >
                   Configurar en Gestión →
                 </Link>
@@ -390,11 +372,11 @@ export function DashboardPage() {
             {/* Distribución por grupo + Top comercios + Medios de pago */}
             <div className="grid gap-4 md:grid-cols-2">
               <Card className="space-y-3">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Distribución por grupo
                 </h2>
                 {analytics.byGroup.length === 0 ? (
-                  <p className="text-sm text-[#64748B]">
+                  <p className="text-sm text-[#868C98]">
                     Sin movimientos en los grupos seleccionados.
                   </p>
                 ) : (
@@ -402,14 +384,14 @@ export function DashboardPage() {
                     {analytics.byGroup.map((g) => (
                       <li key={g.groupId} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-[#0F172A]">
+                          <span className="font-semibold text-[#111315]">
                             {g.name}
                           </span>
-                          <span className="font-mono-tabular font-semibold text-[#0F172A]">
+                          <span className="font-mono-tabular font-semibold text-[#111315]">
                             {formatMoney(g.amountMinor, currency)} ({g.pct.toFixed(1)}%)
                           </span>
                         </div>
-                        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-2 rounded-full bg-[#F0F2F5] overflow-hidden">
                           <div
                             className="h-full rounded-full"
                             style={{
@@ -425,11 +407,11 @@ export function DashboardPage() {
               </Card>
 
               <Card className="space-y-3">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Top comercios y medios de pago
                 </h2>
                 {analytics.topMerchants.length === 0 ? (
-                  <p className="text-sm text-[#64748B]">
+                  <p className="text-sm text-[#868C98]">
                     Sin comercios registrados en este periodo.
                   </p>
                 ) : (
@@ -438,13 +420,13 @@ export function DashboardPage() {
                       {analytics.topMerchants.map((m) => (
                         <li
                           key={m.merchant}
-                          className="flex items-center justify-between text-xs rounded-xl bg-[#F8FAFC] px-3 py-2"
+                          className="flex items-center justify-between text-xs rounded-2xl bg-[#F4F5F7] px-3 py-2"
                         >
-                          <span className="font-medium text-[#0F172A] truncate">
+                          <span className="font-semibold text-[#111315] truncate">
                             {m.merchant}{' '}
-                            <span className="text-[#64748B]">({m.count})</span>
+                            <span className="text-[#868C98] font-normal">({m.count})</span>
                           </span>
-                          <span className="font-mono-tabular font-semibold text-[#0F172A] shrink-0">
+                          <span className="font-mono-tabular font-bold text-[#111315] shrink-0">
                             {formatMoney(m.amountMinor, currency)}
                           </span>
                         </li>
@@ -452,14 +434,14 @@ export function DashboardPage() {
                     </ul>
 
                     {analytics.byPaymentMethod.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E6E8EC]">
                         {analytics.byPaymentMethod.map((pm) => (
                           <span
                             key={pm.method}
-                            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-[#334155]"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#F0F2F5] px-2.5 py-1 text-[11px] font-medium text-[#525866]"
                           >
                             <span>{PAYMENT_METHOD_LABELS[pm.method]}:</span>
-                            <span className="font-mono-tabular font-semibold">
+                            <span className="font-mono-tabular font-semibold text-[#111315]">
                               {pm.pct.toFixed(0)}%
                             </span>
                           </span>
@@ -480,169 +462,152 @@ export function DashboardPage() {
                 aria-label="Filtrar análisis por bolsa de ingreso"
                 className="flex gap-2 overflow-x-auto pb-1"
               >
-                <button
-                  type="button"
+                <FilterChip
+                  tone="obsidian"
+                  active={selectedPocketId === 'all'}
                   onClick={() => setSelectedPocketId('all')}
-                  className={[
-                    'min-h-10 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                    selectedPocketId === 'all'
-                      ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                      : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                  ].join(' ')}
                 >
                   Todas las bolsas
-                </button>
+                </FilterChip>
                 {activePockets.map((pocket) => {
-                  const selected = selectedPocketId === pocket.id;
                   const Icon = getIcon(pocket.icon);
                   return (
-                    <button
+                    <FilterChip
                       key={pocket.id}
-                      type="button"
+                      tone="obsidian"
+                      active={selectedPocketId === pocket.id}
                       onClick={() => setSelectedPocketId(pocket.id)}
-                      className={[
-                        'inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                        selected
-                          ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                          : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                      ].join(' ')}
                     >
-                      <Icon
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: pocket.color }}
-                        aria-hidden="true"
-                      />
-                      <span>{pocket.name}</span>
-                    </button>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{pocket.name}</span>
+                      </span>
+                    </FilterChip>
                   );
                 })}
               </div>
 
               <Link
                 to="/perfil/bolsas"
-                className="text-xs font-semibold text-[#0E6F55] hover:underline shrink-0"
+                className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2 shrink-0"
               >
                 Administrar bolsas →
               </Link>
             </div>
 
-            {/* Hero Saldo disponible en bolsas */}
-            <HeroCard className="space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/80">
+            {/* Hero Dual-Tone (Franja Lime superior + Carbon Obsidian inferior) */}
+            <HeroCard
+              variant="dual"
+              banner={
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#111315] text-on-lime">
                     {selectedPocket
                       ? `Saldo disponible · ${selectedPocket.name}`
                       : 'Saldo disponible en bolsas'}
-                  </p>
-                  <p className="mt-1 text-3xl font-bold font-mono-tabular text-white">
-                    {pocketAnalytics.totalCumulativeBalanceMinor < 0 ? '-' : ''}
-                    {formatMoney(
-                      Math.abs(pocketAnalytics.totalCumulativeBalanceMinor),
-                      currency,
-                    )}
-                  </p>
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-[#141517] text-white px-2.5 py-0.5 text-[11px] font-semibold">
+                    {pocketAnalytics.scopedRows.length}{' '}
+                    {pocketAnalytics.scopedRows.length === 1 ? 'bolsa' : 'bolsas'}
+                  </span>
                 </div>
+              }
+            >
+              <div className="space-y-4">
+                <p className="text-3xl sm:text-4xl font-display font-bold font-mono-tabular text-white tracking-tight">
+                  {pocketAnalytics.totalCumulativeBalanceMinor < 0 ? '-' : ''}
+                  {formatMoney(
+                    Math.abs(pocketAnalytics.totalCumulativeBalanceMinor),
+                    currency,
+                  )}
+                </p>
 
-                <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
-                  {pocketAnalytics.scopedRows.length}{' '}
-                  {pocketAnalytics.scopedRows.length === 1 ? 'bolsa' : 'bolsas'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/15 text-xs">
-                <div>
-                  <p className="text-emerald-100/75">Ingresos periodo</p>
-                  <p className="font-semibold font-mono-tabular text-white">
-                    +{formatMoney(pocketAnalytics.totalPeriodIncomesMinor, currency)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-emerald-100/75">Gastos desde bolsas</p>
-                  <p className="font-semibold font-mono-tabular text-white">
-                    -{formatMoney(pocketAnalytics.totalPeriodExpensesMinor, currency)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-emerald-100/75">Retención periodo</p>
-                  <p className="font-semibold font-mono-tabular text-white">
-                    {pocketAnalytics.overallRetentionRatePct !== null
-                      ? `${pocketAnalytics.overallRetentionRatePct.toFixed(1)}%`
-                      : '—'}
-                  </p>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs">
+                  <div>
+                    <p className="text-[#9BA1AE]">Ingresos periodo</p>
+                    <p className="font-semibold font-mono-tabular text-[#C4F82A]">
+                      +{formatMoney(pocketAnalytics.totalPeriodIncomesMinor, currency)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#9BA1AE]">Gastos desde bolsas</p>
+                    <p className="font-semibold font-mono-tabular text-white">
+                      -{formatMoney(pocketAnalytics.totalPeriodExpensesMinor, currency)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#9BA1AE]">Retención periodo</p>
+                    <p className="font-semibold font-mono-tabular text-white">
+                      {pocketAnalytics.overallRetentionRatePct !== null
+                        ? `${pocketAnalytics.overallRetentionRatePct.toFixed(1)}%`
+                        : '—'}
+                    </p>
+                  </div>
                 </div>
               </div>
             </HeroCard>
 
-            {/* KPIs estadísticos 2x2 */}
+            {/* KPIs estadísticos 2x2 con KpiCard v3 */}
             <div className="grid grid-cols-2 gap-3">
-              <Card>
-                <p className="text-xs text-[#64748B]">Flujo neto del periodo</p>
-                <p
-                  className={[
-                    'mt-1 text-xl font-bold font-mono-tabular',
-                    pocketAnalytics.totalPeriodNetMinor < 0
-                      ? 'text-[#DC2626]'
-                      : 'text-[#059669]',
-                  ].join(' ')}
-                >
-                  {formatSignedMoney(pocketAnalytics.totalPeriodNetMinor, currency)}
-                </p>
-              </Card>
-              <Card className="space-y-1">
-                <p className="text-xs text-[#64748B]">Tasa de consumo</p>
-                <p className="text-xl font-bold font-mono-tabular text-[#0F172A]">
-                  {pocketAnalytics.overallConsumptionRatePct !== null
+              <KpiCard
+                label="Flujo neto del periodo"
+                value={formatSignedMoney(pocketAnalytics.totalPeriodNetMinor, currency)}
+                valueClassName={
+                  pocketAnalytics.totalPeriodNetMinor < 0
+                    ? 'text-[#EF4444]'
+                    : 'text-[#16A34A]'
+                }
+              />
+              <KpiCard
+                label="Tasa de consumo"
+                value={
+                  pocketAnalytics.overallConsumptionRatePct !== null
                     ? `${pocketAnalytics.overallConsumptionRatePct.toFixed(1)}%`
-                    : '—'}
-                </p>
-                <StatusBadge
-                  tone={
-                    pocketAnalytics.overallConsumptionRatePct === null
-                      ? 'neutral'
-                      : pocketAnalytics.overallConsumptionRatePct > 100
-                        ? 'danger'
-                        : pocketAnalytics.overallConsumptionRatePct >= 80
-                          ? 'warning'
-                          : 'success'
-                  }
-                  label={
-                    pocketAnalytics.overallConsumptionRatePct === null
-                      ? 'Sin ingresos'
-                      : pocketAnalytics.overallConsumptionRatePct > 100
-                        ? 'Sobregiro'
-                        : pocketAnalytics.overallConsumptionRatePct >= 80
-                          ? 'Alto consumo'
-                          : 'Saludable'
-                  }
-                />
-              </Card>
-              <Card>
-                <p className="text-xs text-[#64748B]">Movimientos en bolsas</p>
-                <p className="mt-1 text-xl font-bold font-mono-tabular text-[#0F172A]">
-                  {pocketAnalytics.totalPeriodIncomeCount +
-                    pocketAnalytics.totalPeriodExpenseCount}
-                </p>
-                <p className="text-[11px] text-[#64748B] font-mono-tabular">
-                  {pocketAnalytics.totalPeriodIncomeCount} ingresos ·{' '}
-                  {pocketAnalytics.totalPeriodExpenseCount} gastos
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-[#64748B]">Ticket promedio gasto</p>
-                <p className="mt-1 text-xl font-bold font-mono-tabular text-[#0F172A]">
-                  {formatMoney(pocketAnalytics.averageExpenseMinor, currency)}
-                </p>
-              </Card>
+                    : '—'
+                }
+                badge={
+                  <StatusBadge
+                    tone={
+                      pocketAnalytics.overallConsumptionRatePct === null
+                        ? 'neutral'
+                        : pocketAnalytics.overallConsumptionRatePct > 100
+                          ? 'danger'
+                          : pocketAnalytics.overallConsumptionRatePct >= 80
+                            ? 'warning'
+                            : 'success'
+                    }
+                    label={
+                      pocketAnalytics.overallConsumptionRatePct === null
+                        ? 'Sin ingresos'
+                        : pocketAnalytics.overallConsumptionRatePct > 100
+                          ? 'Sobregiro'
+                          : pocketAnalytics.overallConsumptionRatePct >= 80
+                            ? 'Alto consumo'
+                            : 'Saludable'
+                    }
+                  />
+                }
+              />
+              <KpiCard
+                label="Movimientos en bolsas"
+                value={String(
+                  pocketAnalytics.totalPeriodIncomeCount +
+                    pocketAnalytics.totalPeriodExpenseCount,
+                )}
+                caption={`${pocketAnalytics.totalPeriodIncomeCount} ingresos · ${pocketAnalytics.totalPeriodExpenseCount} gastos`}
+              />
+              <KpiCard
+                label="Ticket promedio gasto"
+                value={formatMoney(pocketAnalytics.averageExpenseMinor, currency)}
+              />
             </div>
 
             {/* Gráfica 1: Comparativa por bolsa */}
             <Card className="space-y-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+                <h3 className="text-sm font-display font-semibold text-[#111315]">
                   Comparativa por bolsa (Ingresos vs. Gastos)
                 </h3>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#525866]">
                   Entradas recibidas frente a gastos ejecutados en el periodo.
                 </p>
               </div>
@@ -656,10 +621,10 @@ export function DashboardPage() {
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                  <h3 className="text-sm font-display font-semibold text-[#111315]">
                     Evolución del flujo de bolsas
                   </h3>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#525866]">
                     Comportamiento {pocketAnalytics.granularity === 'month' ? 'mensual' : 'diario'}{' '}
                     {selectedPocket ? `en ${selectedPocket.name}` : 'consolidado'}
                   </p>
@@ -673,11 +638,11 @@ export function DashboardPage() {
 
             {/* Salud y desglose por bolsa */}
             <Card className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+              <h3 className="text-sm font-display font-semibold text-[#111315]">
                 Comportamiento y salud por bolsa
               </h3>
               {pocketAnalytics.scopedRows.length === 0 ? (
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#868C98]">
                   Aún no hay bolsas configuradas para analizar.
                 </p>
               ) : (
@@ -710,28 +675,21 @@ export function DashboardPage() {
                     return (
                       <div
                         key={row.pocket.id}
-                        className="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3.5 space-y-2.5"
+                        className="rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3.5 space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className="h-9 w-9 rounded-2xl flex items-center justify-center shrink-0"
-                              style={{ backgroundColor: `${row.pocket.color}1F` }}
-                            >
-                              <Icon
-                                className="h-4 w-4"
-                                style={{ color: row.pocket.color }}
-                                aria-hidden="true"
-                              />
+                            <span className="h-9 w-9 rounded-full bg-white text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0 shadow-2xs">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-sm font-bold text-[#0F172A] truncate">
+                                <span className="text-sm font-bold text-[#111315] truncate">
                                   {row.pocket.name}
                                 </span>
                                 <StatusBadge tone={badgeTone} label={badgeLabel} />
                               </div>
-                              <p className="text-[11px] text-[#64748B] font-mono-tabular">
+                              <p className="text-[11px] text-[#525866] font-mono-tabular">
                                 {row.incomeSharePct.toFixed(0)}% de ingresos ·{' '}
                                 {row.expenseSharePct.toFixed(0)}% de gastos
                               </p>
@@ -739,15 +697,15 @@ export function DashboardPage() {
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="block text-[10px] uppercase tracking-wider text-[#64748B]">
+                            <span className="block text-[10px] uppercase tracking-wider text-[#868C98]">
                               Disponible
                             </span>
                             <span
                               className={[
                                 'text-sm font-bold font-mono-tabular',
                                 row.cumulativeBalanceMinor < 0
-                                  ? 'text-[#DC2626]'
-                                  : 'text-[#059669]',
+                                  ? 'text-[#EF4444]'
+                                  : 'text-[#16A34A]',
                               ].join(' ')}
                             >
                               {row.cumulativeBalanceMinor < 0 ? '-' : ''}
@@ -760,7 +718,7 @@ export function DashboardPage() {
                         </div>
 
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs font-mono-tabular text-[#475569]">
+                          <div className="flex items-center justify-between text-xs font-mono-tabular text-[#525866]">
                             <span>
                               +{formatMoney(row.periodIncomesMinor, currency)} / -
                               {formatMoney(row.periodExpensesMinor, currency)}
@@ -774,15 +732,15 @@ export function DashboardPage() {
                                   : '0%'}
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                          <div className="h-2 rounded-full bg-white border border-[#E6E8EC] overflow-hidden">
                             <div
                               className={[
                                 'h-full rounded-full transition-executive',
                                 row.healthStatus === 'deficit'
-                                  ? 'bg-[#DC2626]'
+                                  ? 'bg-[#EF4444]'
                                   : row.healthStatus === 'warning'
                                     ? 'bg-[#D97706]'
-                                    : 'bg-[#0E6F55]',
+                                    : 'bg-[#141517]',
                               ].join(' ')}
                               style={{ width: `${pctBar}%` }}
                             />
@@ -817,7 +775,7 @@ export function DashboardPage() {
             </Card>
 
             {pocketAnalytics.unassignedPeriodIncomesMinor > 0 ||
-            pocketAnalytics.unassignedPeriodExpensesMinor > 0 ? (
+              pocketAnalytics.unassignedPeriodExpensesMinor > 0 ? (
               <Card className="bg-[#F8FAFC] space-y-1.5">
                 <p className="text-xs font-semibold text-[#0F172A]">
                   Movimientos del periodo sin bolsa asignada
@@ -883,13 +841,13 @@ export function DashboardPage() {
             </Card>
 
             {/* Hero P&L */}
-            <HeroCard className="space-y-4">
+            <HeroCard variant="carbon" className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/80">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1AE]">
                     Resultado neto en caja
                   </p>
-                  <p className="mt-1 text-3xl font-bold font-mono-tabular text-white">
+                  <p className="mt-1 text-3xl font-display font-bold font-mono-tabular text-white">
                     {formatSignedMoney(
                       effectivePnl.summary.cashNetProfitMinor,
                       currency,
@@ -898,7 +856,7 @@ export function DashboardPage() {
                 </div>
 
                 {effectivePnl.summary.cashNetProfitMinor > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 border border-emerald-200/40 px-3 py-1 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime px-3 py-1 text-xs font-semibold">
                     <TrendingUp className="h-4 w-4" aria-hidden="true" />
                     Ganancia neta
                     {effectivePnl.summary.cashMarginPct !== null
@@ -906,7 +864,7 @@ export function DashboardPage() {
                       : ''}
                   </span>
                 ) : effectivePnl.summary.cashNetProfitMinor < 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/30 border border-red-200/50 px-3 py-1 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/30 border border-red-300/40 px-3 py-1 text-xs font-semibold text-white">
                     <TrendingDown className="h-4 w-4" aria-hidden="true" />
                     Pérdida operativa
                     {effectivePnl.summary.cashMarginPct !== null
@@ -914,16 +872,16 @@ export function DashboardPage() {
                       : ''}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
                     <Briefcase className="h-4 w-4" aria-hidden="true" />
                     Punto de equilibrio
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/15">
-                <div className="rounded-2xl bg-white/10 p-3">
-                  <p className="text-xs text-emerald-100/80">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div className="rounded-2xl bg-[#222428] p-3">
+                  <p className="text-xs text-[#9BA1AE]">
                     Proyectado (según ventas facturadas)
                   </p>
                   <p className="mt-1 text-base font-semibold font-mono-tabular text-white">
@@ -933,11 +891,11 @@ export function DashboardPage() {
                     )}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white/10 p-3">
-                  <p className="text-xs text-emerald-100/80">
+                <div className="rounded-2xl bg-[#222428] p-3">
+                  <p className="text-xs text-[#9BA1AE]">
                     Ventas facturadas vs cobrado
                   </p>
-                  <p className="mt-1 text-sm font-semibold font-mono-tabular text-emerald-100">
+                  <p className="mt-1 text-sm font-semibold font-mono-tabular text-[#C4F82A]">
                     {formatMoney(effectivePnl.summary.billedSalesMinor, currency)}{' '}
                     · {effectivePnl.orderCount}{' '}
                     {effectivePnl.orderCount === 1 ? 'pedido' : 'pedidos'}
@@ -994,50 +952,44 @@ export function DashboardPage() {
               </Card>
             ) : null}
 
-            {/* 4 KPIs P&L */}
+            {/* 4 KPIs P&L con KpiCard v3 */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Card className="p-3.5 space-y-1">
-                <p className="text-xs text-[#64748B]">Ingresos cobrados</p>
-                <p className="text-base sm:text-lg font-bold font-mono-tabular text-[#0E6F55]">
-                  {formatMoney(
-                    effectivePnl.summary.collectedRevenueMinor,
-                    currency,
-                  )}
-                </p>
-              </Card>
-              <Card className="p-3.5 space-y-1">
-                <p className="text-xs text-[#64748B]">Gastos incluidos</p>
-                <p className="text-base sm:text-lg font-bold font-mono-tabular text-[#EA580C]">
-                  {formatMoney(
-                    effectivePnl.summary.totalExpensesMinor,
-                    currency,
-                  )}
-                </p>
-              </Card>
-              <Card className="p-3.5 space-y-1">
-                <p className="text-xs text-[#64748B]">Saldo por cobrar</p>
-                <p className="text-base sm:text-lg font-bold font-mono-tabular text-[#0F172A]">
-                  {formatMoney(
-                    effectivePnl.summary.accountsReceivableMinor,
-                    currency,
-                  )}
-                </p>
-              </Card>
-              <Card className="p-3.5 space-y-1">
-                <p className="text-xs text-[#64748B]">Ticket promedio</p>
-                <p className="text-base sm:text-lg font-bold font-mono-tabular text-[#0F172A]">
-                  {formatMoney(effectivePnl.averageTicketMinor, currency)}
-                </p>
-              </Card>
+              <KpiCard
+                label="Ingresos cobrados"
+                value={formatMoney(
+                  effectivePnl.summary.collectedRevenueMinor,
+                  currency,
+                )}
+                valueClassName="text-[#16A34A]"
+              />
+              <KpiCard
+                label="Gastos incluidos"
+                value={formatMoney(
+                  effectivePnl.summary.totalExpensesMinor,
+                  currency,
+                )}
+                valueClassName="text-[#EF4444]"
+              />
+              <KpiCard
+                label="Saldo por cobrar"
+                value={formatMoney(
+                  effectivePnl.summary.accountsReceivableMinor,
+                  currency,
+                )}
+              />
+              <KpiCard
+                label="Ticket promedio"
+                value={formatMoney(effectivePnl.averageTicketMinor, currency)}
+              />
             </div>
 
             {/* Gráfica Ingresos vs Gastos */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Ingresos cobrados vs Gastos
                 </h2>
-                <span className="text-xs text-[#64748B]">
+                <span className="text-xs text-[#868C98]">
                   {effectivePnl.granularity === 'month' ? 'Por mes' : 'Por día'}
                 </span>
               </div>
@@ -1050,12 +1002,12 @@ export function DashboardPage() {
             {/* Rentabilidad por pedido */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#0F172A]">
+                <h2 className="text-base font-display font-semibold text-[#111315]">
                   Rentabilidad directa por pedido
                 </h2>
                 <Link
                   to="/pedidos"
-                  className="text-xs font-semibold text-[#0E6F55] hover:underline"
+                  className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2"
                 >
                   Ver pedidos →
                 </Link>

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  Camera,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
   Mic,
   PenLine,
+  Plus,
   User,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -27,7 +29,9 @@ import { IncomeRow } from '../components/incomes/IncomeRow';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, HeroCard } from '../components/ui/Card';
+import { FilterChip } from '../components/ui/FilterChip';
 import { MonthNavigator } from '../components/ui/MonthNavigator';
+import { QuickActionDock } from '../components/ui/QuickActionDock';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useCategories } from '../hooks/useCategories';
 import { useDashboardData } from '../hooks/useDashboardData';
@@ -193,8 +197,36 @@ export function HomePage() {
   }
 
   const quickGroups = [
-    { id: 'all', label: 'Todos' },
-    ...activeGroups.map((g) => ({ id: g.id, label: g.name })),
+    { id: 'all', label: 'Todos', color: undefined },
+    ...activeGroups.map((g) => ({ id: g.id, label: g.name, color: g.color })),
+  ];
+
+  const dockItems = [
+    {
+      id: 'dock-expense',
+      label: 'Gasto',
+      icon: Plus,
+      to: `/gastos/nuevo${query}`,
+      highlighted: true,
+    },
+    {
+      id: 'dock-income',
+      label: 'Ingreso',
+      icon: ArrowUpRight,
+      to: `/ingresos/nuevo${query}`,
+    },
+    {
+      id: 'dock-scan',
+      label: 'Escanear',
+      icon: Camera,
+      to: `/escanear${query}`,
+    },
+    {
+      id: 'dock-voice',
+      label: 'Voz / Texto',
+      icon: Mic,
+      to: `/asistente${query}`,
+    },
   ];
 
   return (
@@ -208,10 +240,10 @@ export function HomePage() {
             onClick={() => void togglePrivacyMode()}
             aria-label={privacyMode ? 'Mostrar montos' : 'Ocultar montos'}
             aria-pressed={privacyMode}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-full bg-white border border-slate-200 text-[#475569] hover:text-[#0F172A] hover:bg-slate-50 transition-executive cursor-pointer"
+            className="inline-flex items-center justify-center h-10 w-10 md:h-9 md:w-9 rounded-full bg-white border border-[#E6E8EC] text-[#525866] hover:text-[#111315] hover:bg-[#F4F5F7] transition-executive cursor-pointer"
           >
             {privacyMode ? (
-              <EyeOff className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+              <EyeOff className="h-4 w-4 text-[#111315]" aria-hidden="true" />
             ) : (
               <Eye className="h-4 w-4" aria-hidden="true" />
             )}
@@ -254,7 +286,7 @@ export function HomePage() {
           <Link
             to="/perfil"
             aria-label="Ir a Perfil"
-            className="inline-flex items-center justify-center h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#0E6F55] text-white font-bold text-sm shadow-2xs hover:bg-[#0B5A45] transition-executive shrink-0"
+            className="inline-flex items-center justify-center h-10 w-10 md:h-9 md:w-9 rounded-full bg-[#141517] text-[#C4F82A] font-display font-bold text-sm shadow-2xs hover:bg-[#222428] transition-executive shrink-0"
           >
             {avatarInitial ? (
               <span>{avatarInitial}</span>
@@ -272,39 +304,32 @@ export function HomePage() {
           role="group"
           aria-label="Filtrar grupo activo"
         >
-          {quickGroups.map((group) => {
-            const selected = groupId === group.id;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                onClick={() => setGroupId(group.id)}
-                className={[
-                  'min-h-11 md:min-h-9 px-4 rounded-full text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                  selected
-                    ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                    : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                ].join(' ')}
-              >
-                {group.label}
-              </button>
-            );
-          })}
+          {quickGroups.map((group) => (
+            <FilterChip
+              key={group.id}
+              tone="obsidian"
+              active={groupId === group.id}
+              dotColor={group.color}
+              onClick={() => setGroupId(group.id)}
+            >
+              {group.label}
+            </FilterChip>
+          ))}
         </div>
 
         {/* Navegador de Mes */}
         <MonthNavigator ym={selectedYm} onChange={setSelectedYm} />
 
-        {/* Hero Card: Balance del mes */}
-        <HeroCard className="space-y-3.5">
+        {/* Hero Card Obsidian: Balance del mes + QuickActionDock */}
+        <HeroCard variant="carbon" className="space-y-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/85">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1AE]">
                 Balance del mes · {selectedGroup?.name ?? 'Todos'} (
                 {settings.baseCurrency})
               </p>
               <p
-                className="mt-1 text-3xl font-bold font-mono-tabular text-white"
+                className="mt-1 text-3xl sm:text-4xl font-display font-bold font-mono-tabular text-white tracking-tight"
                 aria-label={privacyMode ? 'Balance oculto' : undefined}
               >
                 {formatBalanceMoney(
@@ -314,7 +339,7 @@ export function HomePage() {
                 )}
               </p>
             </div>
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs shrink-0">
+            <span className="inline-flex items-center rounded-full bg-white/10 border border-white/10 px-3 py-1 text-xs font-medium text-white shrink-0">
               {balance.movementCount}{' '}
               {balance.movementCount === 1 ? 'movimiento' : 'movimientos'}
             </span>
@@ -324,35 +349,33 @@ export function HomePage() {
             type="button"
             aria-expanded={showBreakdown}
             onClick={() => setShowBreakdown((prev) => !prev)}
-            className="w-full flex items-center justify-between gap-2 rounded-2xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs text-emerald-50 transition-executive cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 rounded-2xl bg-white/10 hover:bg-white/15 px-3.5 py-2.5 text-xs text-white/90 transition-executive cursor-pointer"
           >
             <span className="font-mono-tabular truncate">
-              Ingresos{' '}
-              <strong>
+              <span className="text-[#9BA1AE]">Ingresos </span>
+              <strong className="text-[#C4F82A]">
                 {privacyMode
                   ? MASKED_MONEY
                   : formatMoney(balance.totalIncomeMinor, settings.baseCurrency)}
-              </strong>{' '}
-              · Gastos{' '}
-              <strong>
+              </strong>
+              <span className="text-[#9BA1AE]"> · Gastos </span>
+              <strong className="text-white">
                 {privacyMode
                   ? MASKED_MONEY
                   : formatMoney(balance.totalExpenseMinor, settings.baseCurrency)}
               </strong>
             </span>
             {showBreakdown ? (
-              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 shrink-0 text-[#9BA1AE]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#9BA1AE]" aria-hidden="true" />
             )}
           </button>
 
           {showBreakdown ? (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5 text-xs">
               <div className="rounded-2xl bg-white/10 p-2.5">
-                <span className="block text-emerald-100/80">
-                  Ingresos directos
-                </span>
+                <span className="block text-[#9BA1AE]">Ingresos directos</span>
                 <span className="font-mono-tabular font-semibold text-white">
                   {privacyMode
                     ? MASKED_MONEY
@@ -360,10 +383,8 @@ export function HomePage() {
                 </span>
               </div>
               <div className="rounded-2xl bg-white/10 p-2.5">
-                <span className="block text-emerald-100/80">
-                  Cobros de pedidos
-                </span>
-                <span className="font-mono-tabular font-semibold text-emerald-200">
+                <span className="block text-[#9BA1AE]">Cobros de pedidos</span>
+                <span className="font-mono-tabular font-semibold text-[#C4F82A]">
                   {privacyMode
                     ? MASKED_MONEY
                     : formatMoney(
@@ -373,7 +394,7 @@ export function HomePage() {
                 </span>
               </div>
               <div className="rounded-2xl bg-white/10 p-2.5">
-                <span className="block text-emerald-100/80">Gastos del mes</span>
+                <span className="block text-[#9BA1AE]">Gastos del mes</span>
                 <span className="font-mono-tabular font-semibold text-white">
                   {privacyMode
                     ? MASKED_MONEY
@@ -384,24 +405,24 @@ export function HomePage() {
           ) : null}
 
           {activeGroupBudget ? (
-            <div className="rounded-2xl bg-white/10 px-3 py-2 space-y-1.5 text-xs">
+            <div className="rounded-2xl bg-white/10 px-3.5 py-2.5 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-emerald-100/90 truncate">
+                <span className="text-white/85 truncate">
                   Presupuesto: {activeGroupBudget.budget.name}
                 </span>
-                <span className="font-mono-tabular font-semibold text-white shrink-0">
+                <span className="font-mono-tabular font-semibold text-[#C4F82A] shrink-0">
                   {activeGroupBudget.pctUsed.toFixed(0)}%
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
                 <div
                   className={[
-                    'h-full rounded-full',
+                    'h-full rounded-full transition-executive',
                     activeGroupBudget.status === 'exceeded'
-                      ? 'bg-red-400'
+                      ? 'bg-[#EF4444]'
                       : activeGroupBudget.status === 'warning'
-                        ? 'bg-amber-300'
-                        : 'bg-emerald-300',
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#C4F82A]',
                   ].join(' ')}
                   style={{
                     width: `${Math.min(100, Math.max(0, activeGroupBudget.pctUsed))}%`,
@@ -410,6 +431,8 @@ export function HomePage() {
               </div>
             </div>
           ) : null}
+
+          <QuickActionDock items={dockItems} />
         </HeroCard>
 
         {/* Categorías fijadas (+ Fijar categoría · máx. 3) */}
@@ -427,12 +450,12 @@ export function HomePage() {
         {recentItems.length === 0 ? (
           <Card className="text-center py-8 space-y-4">
             <div className="space-y-1.5">
-              <p className="text-sm font-semibold text-[#0F172A]">
+              <p className="text-sm font-display font-semibold text-[#111315]">
                 {selectedGroup
                   ? `Aún no hay movimientos en ${selectedGroup.name}`
                   : 'Aún no hay movimientos en este mes'}
               </p>
-              <p className="text-xs text-[#64748B] max-w-sm mx-auto">
+              <p className="text-xs text-[#525866] max-w-sm mx-auto">
                 {selectedGroup
                   ? 'Registra un ingreso o gasto en este grupo o cambia el filtro para ver tus demás movimientos.'
                   : 'Registra tu primer ingreso o gasto del mes para comenzar a ver el balance en tiempo real.'}
@@ -454,23 +477,23 @@ export function HomePage() {
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <Link
                 to={`/ingresos/nuevo${query}`}
-                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#059669] hover:bg-emerald-100/70 transition-executive"
+                className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-[#ECFDF3] border border-[#BBF7D0] text-xs font-semibold text-[#15803D] hover:bg-[#DCFCE7] transition-executive"
               >
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 <span>+ Ingreso</span>
               </Link>
               <Link
                 to={`/gastos/nuevo${query}`}
-                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-[#0E6F55] text-white text-xs font-semibold hover:bg-[#0B5A45] transition-executive"
+                className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime text-xs font-semibold hover:bg-[#B5EA1E] transition-executive shadow-2xs"
               >
                 <PenLine className="h-4 w-4" aria-hidden="true" />
                 <span>+ Gasto</span>
               </Link>
               <Link
                 to={`/asistente${query}`}
-                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-executive"
+                className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-white border border-[#E6E8EC] text-xs font-semibold text-[#111315] hover:bg-[#F4F5F7] transition-executive"
               >
-                <Mic className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <Mic className="h-4 w-4 text-[#111315]" aria-hidden="true" />
                 <span>Por voz o texto</span>
               </Link>
             </div>
@@ -478,12 +501,12 @@ export function HomePage() {
         ) : (
           <section aria-label="Últimos movimientos" className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                 Últimos movimientos
               </h3>
               <Link
                 to={`/movimientos${query}`}
-                className="text-xs font-semibold text-[#0E6F55] hover:underline"
+                className="text-xs font-semibold text-[#111315] underline decoration-[#C4F82A] decoration-2 underline-offset-2 hover:opacity-80"
               >
                 Ver todos →
               </Link>

@@ -222,7 +222,7 @@ describe('DashboardPage', () => {
 
     // Cambio a Tab de Bolsas de Ingreso: muestra análisis estadístico por bolsa y permite filtrar
     fireEvent.click(
-      screen.getByRole('tab', { name: 'Bolsas de Ingreso' }),
+      screen.getByRole('tab', { name: 'Análisis de Ingresos' }),
     );
     expect(
       await screen.findByText('Saldo disponible en bolsas'),
