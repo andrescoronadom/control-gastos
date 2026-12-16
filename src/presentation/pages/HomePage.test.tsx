@@ -261,4 +261,42 @@ describe('HomePage', () => {
     ).toBeInTheDocument();
     expect(within(pinnedRegion).getByText(/\$\s?50\.000/)).toBeInTheDocument();
   });
+
+  it('renderiza secciones modulares estilo Nubank (Bento 2x2, Pedidos y Cartera y Por descubrir) en paleta Carbon & Lime', async () => {
+    const testDb = await setupWithMovements({ withIncome: true });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <DatabaseProvider database={testDb}>
+          <HomePage />
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Pedidos y Cartera')).toBeInTheDocument();
+    expect(screen.getByText('Estás al día')).toBeInTheDocument();
+
+    const bentoSection = screen.getByRole('region', {
+      name: 'Haz más con tus finanzas',
+    });
+    expect(within(bentoSection).getByText('Bolsas de ingreso')).toBeInTheDocument();
+    expect(within(bentoSection).getByText('Mis medios de pago')).toBeInTheDocument();
+    expect(within(bentoSection).getByText('Tableros')).toBeInTheDocument();
+    expect(within(bentoSection).getByText('Calendario')).toBeInTheDocument();
+
+    const discoverSection = screen.getByRole('region', {
+      name: 'Por descubrir',
+    });
+    expect(
+      within(discoverSection).getByRole('link', {
+        name: /Importar extracto o factura PDF/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(discoverSection).getByRole('link', { name: 'Categorías' }),
+    ).toBeInTheDocument();
+    expect(
+      within(discoverSection).getByRole('link', { name: 'Perfil y datos' }),
+    ).toBeInTheDocument();
+  });
 });

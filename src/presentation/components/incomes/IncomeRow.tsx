@@ -14,6 +14,7 @@ export interface IncomeRowProps {
   queryString?: string;
   showDate?: boolean;
   hideAmount?: boolean;
+  variant?: 'card' | 'flat';
 }
 
 export function IncomeRow({
@@ -22,6 +23,7 @@ export function IncomeRow({
   queryString = '',
   showDate = false,
   hideAmount = false,
+  variant = 'card',
 }: IncomeRowProps) {
   const pocket = income.incomePocketId
     ? pocketsById?.get(income.incomePocketId)
@@ -30,7 +32,11 @@ export function IncomeRow({
   return (
     <Link
       to={`/ingresos/${income.id}${queryString}`}
-      className="flex items-center justify-between gap-3 min-h-14 rounded-2xl border border-[#BBF7D0]/80 bg-white hover:bg-[#ECFDF3]/45 px-3.5 py-2.5 shadow-[var(--shadow-card)] transition-executive"
+      className={
+        variant === 'flat'
+          ? 'flex items-center justify-between gap-3 min-h-14 px-4 py-3 hover:bg-[#ECFDF3]/45 transition-executive'
+          : 'flex items-center justify-between gap-3 min-h-14 rounded-2xl border border-[#BBF7D0]/80 bg-white hover:bg-[#ECFDF3]/45 px-3.5 py-2.5 shadow-[var(--shadow-card)] transition-executive'
+      }
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-10 w-10 rounded-full bg-[#ECFDF3] text-[#16A34A] flex items-center justify-center shrink-0">

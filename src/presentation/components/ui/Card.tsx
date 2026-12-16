@@ -16,7 +16,7 @@ export function Card({
   return (
     <div
       className={[
-        'rounded-3xl border border-[#E6E8EC]/80 p-4 shadow-[var(--shadow-card)] text-[#111315]',
+        'rounded-[26px] border border-[#E6E8EC]/75 p-4 sm:p-5 shadow-[0_2px_14px_rgba(17,19,21,0.04)] text-[#111315]',
         elevated ? 'bg-[#F4F5F7]' : 'bg-white',
         interactive ? 'transition-executive hover:border-[#D0D4DC]' : '',
         className,

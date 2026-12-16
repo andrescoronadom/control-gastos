@@ -106,4 +106,22 @@ describe('UI Kit v3 (Carbon & Lime Neo-Fintech + Pastel Tiles)', () => {
     expect(screen.getByRole('link', { name: 'Gasto' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ingreso' })).toBeInTheDocument();
   });
+
+  it('renderiza QuickActionDock variant="light" con círculos flotantes y micro-badge OCR', () => {
+    render(
+      <MemoryRouter>
+        <QuickActionDock
+          variant="light"
+          items={[
+            { id: 'exp', label: 'Gasto', icon: Plus, to: '/gastos/nuevo', highlighted: true },
+            { id: 'scan', label: 'Escanear', icon: Wallet, to: '/escanear', badge: 'OCR' },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('OCR')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gasto' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Escanear/i })).toBeInTheDocument();
+  });
 });

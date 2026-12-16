@@ -17,6 +17,7 @@ export interface ExpenseRowProps {
   queryString?: string;
   showDate?: boolean;
   hideAmount?: boolean;
+  variant?: 'card' | 'flat';
 }
 
 /**
@@ -31,6 +32,7 @@ export function ExpenseRow({
   queryString = '',
   showDate = false,
   hideAmount = false,
+  variant = 'card',
 }: ExpenseRowProps) {
   const firstAlloc =
     activeGroupId !== 'all'
@@ -48,7 +50,11 @@ export function ExpenseRow({
   return (
     <Link
       to={`/gastos/${expense.id}${queryString}`}
-      className="flex items-center justify-between gap-3 min-h-14 rounded-2xl border border-[#E6E8EC]/80 bg-white hover:bg-[#F7F8FA] px-3.5 py-2.5 shadow-[var(--shadow-card)] transition-executive"
+      className={
+        variant === 'flat'
+          ? 'flex items-center justify-between gap-3 min-h-14 px-4 py-3 hover:bg-[#F7F8FA] transition-executive'
+          : 'flex items-center justify-between gap-3 min-h-14 rounded-2xl border border-[#E6E8EC]/80 bg-white hover:bg-[#F7F8FA] px-3.5 py-2.5 shadow-[var(--shadow-card)] transition-executive'
+      }
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-10 w-10 rounded-full bg-[#F4F5F7] text-[#111315] flex items-center justify-center shrink-0">

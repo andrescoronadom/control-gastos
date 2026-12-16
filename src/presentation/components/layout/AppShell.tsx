@@ -37,6 +37,8 @@ export interface AppShellProps {
   subtitle?: string;
   backTo?: string;
   backLabel?: string;
+  headerVariant?: 'default' | 'carbon';
+  headerLeftSlot?: ReactNode;
   rightSlot?: ReactNode;
   children: ReactNode;
 }
@@ -51,6 +53,8 @@ export function AppShell({
   subtitle,
   backTo,
   backLabel = 'Inicio',
+  headerVariant = 'default',
+  headerLeftSlot,
   rightSlot,
   children,
 }: AppShellProps) {
@@ -160,37 +164,70 @@ export function AppShell({
 
       {/* Contenido Principal */}
       <div className="flex-1 md:pl-64 flex flex-col min-h-dvh">
-        <header className="sticky top-0 z-20 border-b border-[#E6E8EC]/70 bg-[#F7F8FA]/90 backdrop-blur-md px-4 py-3">
-          <div className="mx-auto max-w-4xl flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {backTo ? (
-                <Link
-                  to={`${backTo}${query}`}
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full bg-white border border-[#E6E8EC] shadow-2xs text-sm font-semibold text-[#111315] hover:bg-[#F4F5F7] transition-executive shrink-0"
-                >
-                  <ArrowLeft
-                    className="h-4 w-4 text-[#111315]"
-                    aria-hidden="true"
-                  />
-                  <span>{backLabel}</span>
-                </Link>
-              ) : null}
-              <div className="min-w-0">
-                <h2 className="text-base md:text-lg font-display font-bold text-[#111315] truncate">
-                  {title}
-                </h2>
-                {subtitle ? (
-                  <p className="text-xs text-[#525866] truncate">{subtitle}</p>
-                ) : null}
+        {headerVariant === 'carbon' ? (
+          <>
+            <header className="bg-[#141517] text-white px-4 pt-3.5 pb-8">
+              <div className="mx-auto max-w-4xl space-y-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {headerLeftSlot}
+                  </div>
+                  {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-display font-bold text-white truncate">
+                    {title}
+                  </h2>
+                  {subtitle ? (
+                    <p className="text-xs text-[#9BA1AE] truncate mt-0.5">
+                      {subtitle}
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
-            {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
-          </div>
-        </header>
+            </header>
 
-        <main className="flex-1 mx-auto w-full max-w-4xl px-4 pt-4 pb-24 md:pb-8">
-          {children}
-        </main>
+            <main className="flex-1 -mt-4 rounded-t-[28px] md:rounded-t-[32px] bg-[#F4F5F7]">
+              <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-24 md:pb-8">
+                {children}
+              </div>
+            </main>
+          </>
+        ) : (
+          <>
+            <header className="sticky top-0 z-20 border-b border-[#E6E8EC]/70 bg-[#F7F8FA]/90 backdrop-blur-md px-4 py-3">
+              <div className="mx-auto max-w-4xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {backTo ? (
+                    <Link
+                      to={`${backTo}${query}`}
+                      className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full bg-white border border-[#E6E8EC] shadow-2xs text-sm font-semibold text-[#111315] hover:bg-[#F4F5F7] transition-executive shrink-0"
+                    >
+                      <ArrowLeft
+                        className="h-4 w-4 text-[#111315]"
+                        aria-hidden="true"
+                      />
+                      <span>{backLabel}</span>
+                    </Link>
+                  ) : null}
+                  <div className="min-w-0">
+                    <h2 className="text-base md:text-lg font-display font-bold text-[#111315] truncate">
+                      {title}
+                    </h2>
+                    {subtitle ? (
+                      <p className="text-xs text-[#525866] truncate">{subtitle}</p>
+                    ) : null}
+                  </div>
+                </div>
+                {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
+              </div>
+            </header>
+
+            <main className="flex-1 mx-auto w-full max-w-4xl px-4 pt-4 pb-24 md:pb-8">
+              {children}
+            </main>
+          </>
+        )}
       </div>
 
       {/* Bottom Navigation Móvil (5 posiciones: Inicio | Movimientos | + Agregar | Pedidos | Tableros) */}
