@@ -5,6 +5,7 @@ export interface PdfParsedMovement {
   occurredOn: string;
   description: string;
   amountMinor: number;
+  taxAmountMinor?: number;
   kind: 'expense' | 'income';
   paymentMethod?: PaymentMethod;
   suggestedCategoryId?: string;

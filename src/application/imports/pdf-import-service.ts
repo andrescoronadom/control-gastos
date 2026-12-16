@@ -150,6 +150,7 @@ export async function commitPdfImportBatch(
         repos,
         {
           amountMinor: row.amountMinor,
+          taxAmountMinor: row.taxAmountMinor,
           occurredOn: safeDate,
           merchant: row.description.trim() || 'Movimiento PDF',
           paymentMethod: row.paymentMethod ?? 'credit_card',

@@ -95,6 +95,7 @@ export function ScanReceiptPage() {
   const today = useMemo(() => todayYmd(), []);
   const scanTokenRef = useRef(0);
   const pendingCompressedRef = useRef<CompressedImage | null>(null);
+  const appliedCategoryForRef = useRef<ReceiptExtractionResult | null>(null);
   const [liveCameraOpen, setLiveCameraOpen] = useState(false);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -165,15 +166,62 @@ export function ScanReceiptPage() {
   );
 
   useEffect(() => {
-    const suggestedSlug = extraction?.suggestedCategorySlug?.value;
-    if (!suggestedSlug || categoryId || activeCategories.length === 0) {
+    if (
+      !extraction ||
+      appliedCategoryForRef.current === extraction ||
+      activeCategories.length === 0 ||
+      activeGroups.length === 0
+    ) {
       return;
     }
-    const matched = activeCategories.find((c) => c.slug === suggestedSlug);
-    if (matched && isCategoryCompatible(matched, selectedGroup)) {
-      setCategoryId(matched.id);
+
+    const suggestedSlug = extraction.suggestedCategorySlug?.value;
+    if (!suggestedSlug) {
+      appliedCategoryForRef.current = extraction;
+      return;
     }
-  }, [extraction, categoryId, activeCategories, selectedGroup]);
+
+    const matched = activeCategories.find((c) => c.slug === suggestedSlug);
+    if (!matched) {
+      appliedCategoryForRef.current = extraction;
+      return;
+    }
+
+    if (selectedGroup && isCategoryCompatible(matched, selectedGroup)) {
+      setCategoryId(matched.id);
+      appliedCategoryForRef.current = extraction;
+      return;
+    }
+
+    if (filterGroupId === 'all') {
+      const preferredKind =
+        matched.scope === 'personal'
+          ? 'personal'
+          : matched.scope === 'business'
+            ? 'business'
+            : undefined;
+      const compatibleGroup =
+        (preferredKind
+          ? activeGroups.find(
+              (g) =>
+                g.groupKind === preferredKind &&
+                isCategoryCompatible(matched, g),
+            )
+          : undefined) ??
+        activeGroups.find(
+          (g) => g.isDefault && isCategoryCompatible(matched, g),
+        ) ??
+        activeGroups.find((g) => isCategoryCompatible(matched, g));
+      if (compatibleGroup) {
+        setGroupId(compatibleGroup.id);
+        setCategoryId(matched.id);
+        appliedCategoryForRef.current = extraction;
+      }
+    } else if (!selectedGroup) {
+      setCategoryId(matched.id);
+      appliedCategoryForRef.current = extraction;
+    }
+  }, [extraction, activeCategories, activeGroups, selectedGroup, filterGroupId]);
 
   const compatibleCategories = useMemo(
     () => activeCategories.filter((cat) => isCategoryCompatible(cat, selectedGroup)),
@@ -200,7 +248,7 @@ export function ScanReceiptPage() {
 
     try {
       const compressedImg = await services.compressor.compress(file, {
-        maxDimension: 1400,
+        maxDimension: 1800,
         maxBytes: 350 * 1024,
       });
       if (scanTokenRef.current !== token) return;
@@ -259,16 +307,8 @@ export function ScanReceiptPage() {
             )
           : '',
       );
+      setPaymentMethod(outcomeExtraction.paymentMethod?.value ?? 'cash');
       setItems(outcomeExtraction.items ?? []);
-
-      if (outcomeExtraction.suggestedCategorySlug?.value) {
-        const matched = activeCategories.find(
-          (c) => c.slug === outcomeExtraction.suggestedCategorySlug?.value,
-        );
-        if (matched && isCategoryCompatible(matched, selectedGroup)) {
-          setCategoryId(matched.id);
-        }
-      }
 
       setStep(2);
     } catch (error) {
@@ -417,12 +457,14 @@ export function ScanReceiptPage() {
     setStep(1);
     setCompressed(null);
     setExtraction(null);
+    appliedCategoryForRef.current = null;
     setAmountText('');
     setMerchant('');
     setOccurredOn(today);
     setTaxText('');
     setItems([]);
     setCategoryId('');
+    setPaymentMethod('cash');
     setNote('');
     setSplitMode(false);
     setSplitRows([]);
@@ -741,12 +783,27 @@ export function ScanReceiptPage() {
                   />
                 </div>
 
-                <MoneyInput
-                  label={`Impuesto / IVA (${settings.baseCurrency}) (opcional)`}
-                  currency={settings.baseCurrency}
-                  value={taxText}
-                  onValueChange={setTaxText}
-                />
+                <div className="space-y-1.5">
+                  {extraction?.taxAmountMinor ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#525866]">
+                        Impuesto / IVA ({settings.baseCurrency}) (opcional)
+                      </span>
+                      {confidenceBadge(extraction.taxAmountMinor.confidence)}
+                    </div>
+                  ) : null}
+                  <MoneyInput
+                    label={
+                      extraction?.taxAmountMinor
+                        ? undefined
+                        : `Impuesto / IVA (${settings.baseCurrency}) (opcional)`
+                    }
+                    aria-label={`Impuesto / IVA (${settings.baseCurrency}) (opcional)`}
+                    currency={settings.baseCurrency}
+                    value={taxText}
+                    onValueChange={setTaxText}
+                  />
+                </div>
               </div>
             </Card>
 
@@ -1013,9 +1070,14 @@ export function ScanReceiptPage() {
             )}
 
             <Card className="space-y-3">
-              <span className="block text-xs font-medium text-[#525866]">
-                Método de pago
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="block text-xs font-medium text-[#525866]">
+                  Método de pago
+                </span>
+                {extraction?.paymentMethod
+                  ? confidenceBadge(extraction.paymentMethod.confidence)
+                  : null}
+              </div>
               <div
                 role="radiogroup"
                 aria-label="Método de pago"

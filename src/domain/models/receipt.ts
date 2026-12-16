@@ -1,4 +1,4 @@
-import type { CurrencyCode } from './common';
+import type { CurrencyCode, PaymentMethod } from './common';
 import type { ExpenseItemLine } from './expense';
 
 export type FieldConfidence = 'high' | 'medium' | 'low';
@@ -29,6 +29,7 @@ export interface ReceiptExtractionResult {
   taxAmountMinor?: ExtractedField<number>;
   currency?: ExtractedField<CurrencyCode>;
   suggestedCategorySlug?: ExtractedField<string>;
+  paymentMethod?: ExtractedField<PaymentMethod>;
   items: ExpenseItemLine[];
   rawText?: string;
   errorMessage?: string;

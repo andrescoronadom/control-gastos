@@ -5,6 +5,7 @@ const CATEGORIES = [
   { id: 'cat-rest', slug: 'restaurante', name: 'Restaurante' },
   { id: 'cat-trans', slug: 'transporte', name: 'Transporte' },
   { id: 'cat-merc', slug: 'mercado-hogar', name: 'Mercado / Hogar' },
+  { id: 'cat-med', slug: 'medicamentos', name: 'Medicamentos' },
 ];
 
 describe('pdf-statement-parser', () => {
@@ -63,5 +64,35 @@ describe('pdf-statement-parser', () => {
     expect(res.mode).toBe('image_fallback_needed');
     expect(res.movements).toHaveLength(0);
     expect(res.warningMessage).toBeTruthy();
+  });
+
+  it('extrae total, fecha de compra, IVA, categoría y método de pago en factura electrónica única', () => {
+    const raw = [
+      'DISTRIBUIDORA PASTEUR',
+      '890941663-1',
+      'FECHA INICIO 12-08-2026',
+      'HASTA 11-02-2028',
+      'FECHA: 15-12-2026 13:33',
+      'TOTAL: 53,667',
+      'MEDIO DE PAGO: TARJETA DEBITO',
+      'FORMA DE PAGO: CONTADO',
+      'IVA DE: 19  267  51',
+    ].join('\n');
+
+    const res = parsePdfStatementText(raw, {
+      pageCount: 1,
+      categories: CATEGORIES,
+      today: '2026-12-16',
+    });
+
+    expect(res.mode).toBe('single_receipt');
+    expect(res.movements[0]).toMatchObject({
+      description: 'DISTRIBUIDORA PASTEUR',
+      occurredOn: '2026-12-15',
+      amountMinor: 53667,
+      taxAmountMinor: 51,
+      paymentMethod: 'debit_card',
+      suggestedCategoryId: 'cat-med',
+    });
   });
 });

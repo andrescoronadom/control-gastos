@@ -31,6 +31,11 @@ const geminiReceiptResponseSchema = z.object({
   taxAmountMinor: z.number().int().nonnegative().nullable().optional(),
   currency: z.enum(['COP', 'USD', 'MXN', 'EUR']).nullable().optional(),
   suggestedCategorySlug: z.string().trim().nullable().optional(),
+  paymentMethod: z
+    .enum(['cash', 'debit_card', 'credit_card', 'transfer', 'other'])
+    .nullable()
+    .optional(),
+  paymentMethodConfidence: z.enum(['high', 'medium', 'low']).optional(),
   items: z.array(geminiItemSchema).optional().default([]),
 });
 
@@ -74,7 +79,13 @@ function buildPrompt(
 
   return [
     'Analiza la imagen de esta factura o recibo de compra y responde SOLO con un objeto JSON válido.',
-    `Moneda base esperada: ${baseCurrency}. Para COP usa montos enteros en pesos (sin centavos); para USD/MXN/EUR usa centavos enteros.`,
+    `Moneda base esperada: ${baseCurrency}. Para COP usa montos enteros en pesos (sin centavos); en tirillas colombianas tanto coma (53,667) como punto (53.667) seguidos de 3 dígitos son separadores de miles (53667), NO decimales. Para USD/MXN/EUR usa centavos enteros.`,
+    'Reglas importantes para facturas electrónicas/POS:',
+    '- merchant: nombre comercial principal del establecimiento (ignora encabezados legales como NIT, régimen, resolución o texto de teclado/fondo).',
+    '- occurredOn: fecha real de emisión/compra (FECHA: ...), NO uses las fechas de autorización DIAN (FECHA INICIO, HASTA, RES ...).',
+    '- totalAmountMinor: el TOTAL A PAGAR / TOTAL DE FACTURA final.',
+    '- taxAmountMinor: suma de los impuestos pagados (IVA, Impoconsumo). En tablas DESCRIPCION | BASE | IMPUESTO (ej. "IVA DE: 19 | 267 | 51"), toma el valor de la columna IMPUESTO (51), NO la tasa (19) ni la BASE gravable (267).',
+    '- paymentMethod: usa el MEDIO DE PAGO específico ("TARJETA DEBITO" -> "debit_card", "TARJETA CREDITO"/Visa/Mastercard -> "credit_card", "EFECTIVO" -> "cash", "NEQUI"/"DAVIPLATA"/"PSE"/"TRANSFERENCIA" -> "transfer"). Ignora "FORMA DE PAGO: CONTADO" si hay un medio específico.',
     `Categorías disponibles (elige el slug más cercano): ${categoryList || 'otros'}.`,
     'Estructura JSON exacta:',
     '{',
@@ -87,6 +98,8 @@ function buildPrompt(
     '  "taxAmountMinor": number | null,',
     '  "currency": "COP" | "USD" | "MXN" | "EUR" | null,',
     '  "suggestedCategorySlug": string | null,',
+    '  "paymentMethod": "cash" | "debit_card" | "credit_card" | "transfer" | "other" | null,',
+    '  "paymentMethodConfidence": "high" | "medium" | "low",',
     '  "items": [{ "description": string, "quantity"?: number, "unitPriceMinor"?: number, "totalPriceMinor": number }]',
     '}',
   ].join('\n');
@@ -231,6 +244,12 @@ export class GeminiVisionExtractor implements IReceiptExtractor {
         : { value: baseCurrency, confidence: 'medium' },
       suggestedCategorySlug: validSuggestedSlug
         ? { value: validSuggestedSlug, confidence: 'medium' }
+        : undefined,
+      paymentMethod: validated.paymentMethod
+        ? {
+            value: validated.paymentMethod,
+            confidence: validated.paymentMethodConfidence ?? 'high',
+          }
         : undefined,
       items: validated.items ?? [],
       rawText,

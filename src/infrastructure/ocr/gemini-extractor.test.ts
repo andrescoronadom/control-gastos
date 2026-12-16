@@ -27,6 +27,8 @@ describe('GeminiVisionExtractor', () => {
                       taxAmountMinor: 14768,
                       currency: 'COP',
                       suggestedCategorySlug: 'insumos',
+                      paymentMethod: 'debit_card',
+                      paymentMethodConfidence: 'high',
                       items: [
                         { description: 'Cacao 1kg', totalPriceMinor: 52500 },
                         { description: 'Moldes silicona', totalPriceMinor: 40000 },
@@ -55,7 +57,9 @@ describe('GeminiVisionExtractor', () => {
     expect(result.overallConfidence).toBe('high');
     expect(result.merchant?.value).toBe('Casa del Repostero');
     expect(result.totalAmountMinor?.value).toBe(92500);
+    expect(result.taxAmountMinor?.value).toBe(14768);
     expect(result.suggestedCategorySlug?.value).toBe('insumos');
+    expect(result.paymentMethod?.value).toBe('debit_card');
     expect(result.items).toHaveLength(2);
   });
 

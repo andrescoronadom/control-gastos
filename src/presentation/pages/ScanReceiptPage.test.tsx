@@ -234,4 +234,82 @@ describe('ScanReceiptPage', () => {
 
     resolvePending?.();
   });
+
+  it('preselecciona método de pago, IVA y ajusta grupo compatible para la categoría sugerida al guardar', async () => {
+    const testDb = await createSeededTestDb();
+    await testDb.settings.update('singleton', { defaultGroupId: 'grp-business' });
+
+    const pasteurExtractor: IReceiptExtractor = {
+      engine: 'tesseract',
+      async extract() {
+        return {
+          engine: 'tesseract',
+          overallConfidence: 'high',
+          merchant: { value: 'DISTRIBUIDORA PASTEUR', confidence: 'medium' },
+          occurredOn: { value: '2026-12-15', confidence: 'high' },
+          totalAmountMinor: { value: 53667, confidence: 'high' },
+          taxAmountMinor: { value: 51, confidence: 'medium' },
+          suggestedCategorySlug: { value: 'medicamentos', confidence: 'high' },
+          paymentMethod: { value: 'debit_card', confidence: 'high' },
+          items: [
+            { description: 'SILIMARINA MINERALIN CAPSULAS', totalPriceMinor: 39585 },
+          ],
+        };
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/escanear']}>
+        <DatabaseProvider
+          database={testDb}
+          services={{
+            compressor: mockCompressor,
+            extractorFactory: () => pasteurExtractor,
+          }}
+        >
+          <Routes>
+            <Route path="/escanear" element={<ScanReceiptPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const galleryInput = screen.getByLabelText('Seleccionar imagen de galería');
+    fireEvent.change(galleryInput, {
+      target: {
+        files: [new File(['pasteur'], 'pasteur.jpg', { type: 'image/jpeg' })],
+      },
+    });
+
+    expect(
+      await screen.findByDisplayValue('DISTRIBUIDORA PASTEUR'),
+    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue('2026-12-15')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('53.667')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('51')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Continuar a clasificar' }),
+    );
+
+    const medRadio = await screen.findByRole('radio', { name: 'Medicamentos' });
+    expect(medRadio).toHaveAttribute('aria-checked', 'true');
+    const debitRadio = screen.getByRole('radio', { name: 'Débito' });
+    expect(debitRadio).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y Guardar' }));
+
+    expect(
+      await screen.findByText('Gasto guardado con factura'),
+    ).toBeInTheDocument();
+
+    const saved = (await testDb.expenses.toArray())[0];
+    expect(saved.totalAmountMinor).toBe(53667);
+    expect(saved.taxAmountMinor).toBe(51);
+    expect(saved.paymentMethod).toBe('debit_card');
+    expect(saved.occurredOn).toBe('2026-12-15');
+
+    const alloc = (await testDb.allocations.toArray())[0];
+    expect(alloc.groupId).toBe('grp-personal');
+  });
 });
