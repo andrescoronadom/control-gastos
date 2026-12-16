@@ -13,7 +13,7 @@ import type { ExpenseGroup } from '../../../domain/models/group';
 import type { RecurringTemplate } from '../../../domain/models/settings';
 import {
   formatMoney,
-  minorToMajor,
+  minorToMaskedInput,
   parseMoneyInput,
 } from '../../../domain/services/money';
 import { todayYmd } from '../../../domain/services/period';
@@ -21,6 +21,7 @@ import { RECURRING_FREQUENCY_LABELS } from '../../../domain/services/recurring-s
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { MoneyInput } from '../ui/MoneyInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
@@ -83,7 +84,7 @@ export function RecurringFormSheet({
     if (template) {
       setTitle(template.title);
       setMerchant(template.merchant);
-      setAmountText(String(minorToMajor(template.amountMinor, currency)));
+      setAmountText(minorToMaskedInput(template.amountMinor, currency));
       setGroupId(template.groupId);
       setCategoryId(template.categoryId);
       setPaymentMethod(template.paymentMethod);
@@ -213,12 +214,12 @@ export function RecurringFormSheet({
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <TextField
+            <MoneyInput
               label={`Monto estimado (${currency})`}
-              inputMode="numeric"
+              currency={currency}
               value={amountText}
-              onChange={(e) => setAmountText(e.target.value)}
-              placeholder="Ej: 120000"
+              onValueChange={setAmountText}
+              placeholder="0"
               helpText={
                 parsedAmountMinor && parsedAmountMinor > 0
                   ? formatMoney(parsedAmountMinor, currency)

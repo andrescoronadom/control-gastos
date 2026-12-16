@@ -17,6 +17,7 @@ import { createIncome } from '../../application/incomes/income-service';
 import type { ExpenseSource, PaymentMethod } from '../../domain/models/common';
 import {
   formatMoney,
+  minorToMaskedInput,
   parseMoneyInput,
 } from '../../domain/services/money';
 import { parseNaturalLanguageEntry } from '../../domain/services/nl-entry-parser';
@@ -34,6 +35,7 @@ import {
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
 import { useSettings } from '../hooks/useSettings';
@@ -97,8 +99,8 @@ export function QuickAssistantPage() {
   const voiceSessionRef = useRef<VoiceCaptureSession | null>(null);
 
   const frequentEntries = useMemo(
-    () => computeFrequentEntries(expenses, 4),
-    [expenses],
+    () => computeFrequentEntries(expenses, 4, settings.baseCurrency),
+    [expenses, settings.baseCurrency],
   );
 
   const fallbackGroupId =
@@ -143,7 +145,9 @@ export function QuickAssistantPage() {
       source,
       confidence: candidate.confidence,
       kind: candidate.kind,
-      amountText: candidate.amountMinor ? String(candidate.amountMinor) : '',
+      amountText: candidate.amountMinor
+        ? minorToMaskedInput(candidate.amountMinor, settings.baseCurrency)
+        : '',
       merchantOrTitle: candidate.merchantOrTitle ?? '',
       occurredOn: candidate.occurredOn,
       groupId: candidate.suggestedGroupId ?? fallbackGroupId,
@@ -237,7 +241,6 @@ export function QuickAssistantPage() {
             currency: settings.baseCurrency,
             occurredOn: draft.occurredOn,
             title,
-            groupId: draft.groupId,
             paymentMethod: draft.paymentMethod,
           },
           { today },
@@ -397,22 +400,16 @@ export function QuickAssistantPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <label className="space-y-1 block">
-                <span className="font-semibold text-[#475569]">
-                  Monto ({settings.baseCurrency})
-                </span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={draft.amountText}
-                  onChange={(e) =>
-                    setDraft((prev) =>
-                      prev ? { ...prev, amountText: e.target.value } : null,
-                    )
-                  }
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono-tabular text-[#0F172A]"
-                />
-              </label>
+              <MoneyInput
+                label={`Monto (${settings.baseCurrency})`}
+                currency={settings.baseCurrency}
+                value={draft.amountText}
+                onValueChange={(masked) =>
+                  setDraft((prev) =>
+                    prev ? { ...prev, amountText: masked } : null,
+                  )
+                }
+              />
 
               <label className="space-y-1 block">
                 <span className="font-semibold text-[#475569]">
@@ -444,44 +441,46 @@ export function QuickAssistantPage() {
                 />
               </label>
 
-              <label className="space-y-1 block">
-                <span className="font-semibold text-[#475569]">Grupo</span>
-                <select
-                  value={draft.groupId}
-                  onChange={(e) =>
-                    setDraft((prev) =>
-                      prev ? { ...prev, groupId: e.target.value } : null,
-                    )
-                  }
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
-                >
-                  {activeGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               {draft.kind === 'expense' ? (
-                <label className="space-y-1 block">
-                  <span className="font-semibold text-[#475569]">Categoría</span>
-                  <select
-                    value={draft.categoryId}
-                    onChange={(e) =>
-                      setDraft((prev) =>
-                        prev ? { ...prev, categoryId: e.target.value } : null,
-                      )
-                    }
-                    className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
-                  >
-                    {activeCategories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <>
+                  <label className="space-y-1 block">
+                    <span className="font-semibold text-[#475569]">Grupo</span>
+                    <select
+                      value={draft.groupId}
+                      onChange={(e) =>
+                        setDraft((prev) =>
+                          prev ? { ...prev, groupId: e.target.value } : null,
+                        )
+                      }
+                      className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                    >
+                      {activeGroups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="space-y-1 block">
+                    <span className="font-semibold text-[#475569]">Categoría</span>
+                    <select
+                      value={draft.categoryId}
+                      onChange={(e) =>
+                        setDraft((prev) =>
+                          prev ? { ...prev, categoryId: e.target.value } : null,
+                        )
+                      }
+                      className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                    >
+                      {activeCategories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
               ) : null}
 
               <label className="space-y-1 block">

@@ -14,7 +14,7 @@ export interface Income {
   occurredOn: string;
   title: string;
   sourceTag?: string;
-  groupId: string;
+  groupId?: string;
   paymentMethod: PaymentMethod;
   paymentAccountId?: string;
   includeInPnl?: boolean;

@@ -78,7 +78,7 @@ describe('QuickAssistantPage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText(/crepes & waffles 65000/i);
+    await screen.findByText(/Crepes & Waffles · \$\s?65\.000/);
 
     const topChip = screen.getByRole('button', {
       name: 'En qué gasté más',
@@ -96,7 +96,7 @@ describe('QuickAssistantPage', () => {
     expect(
       await screen.findByText('Confirmar movimiento detectado'),
     ).toBeInTheDocument();
-    expect(screen.getByDisplayValue('38000')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('38.000')).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Confirmar y Guardar' }),

@@ -8,7 +8,6 @@ import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { useGroups } from '../hooks/useGroups';
 import { useIncome } from '../hooks/useIncomes';
 import { PAYMENT_METHOD_LABELS, formatShortDate } from '../labels';
 import { useFilterStore } from '../state/filter-store';
@@ -18,7 +17,6 @@ export function IncomeDetailPage() {
   const navigate = useNavigate();
   const { repos } = useDatabase();
   const { income, isLoading } = useIncome(id);
-  const { allGroups } = useGroups();
   const { buildQueryString } = useFilterStore();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -53,8 +51,6 @@ export function IncomeDetailPage() {
     );
   }
 
-  const group = allGroups.find((g) => g.id === income.groupId);
-
   async function handleConfirmDelete() {
     if (!income) return;
     setBusy(true);
@@ -77,7 +73,7 @@ export function IncomeDetailPage() {
           <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Ingreso · {group?.name ?? 'Sin grupo'}
+                Ingreso{income.sourceTag ? ` · ${income.sourceTag}` : ''}
               </p>
               <h3 className="mt-1 text-xl font-bold text-[#0F172A]">
                 {income.title}

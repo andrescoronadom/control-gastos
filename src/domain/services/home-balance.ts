@@ -6,9 +6,13 @@ import type { Order, OrderPayment } from '../models/order';
 import type { BudgetEvaluation } from './budget-evaluator';
 import { amountForGroup, filterExpensesByGroup } from './expense-summary';
 import { filterIncomesByGroup } from './income-summary';
-import { formatMoney } from './money';
+import { formatMoney, getCurrencySymbol } from './money';
 
 export const MASKED_MONEY = '$ ••••••';
+
+export function formatMaskedMoney(currency: CurrencyCode = 'COP'): string {
+  return `${getCurrencySymbol(currency)} ••••••`;
+}
 
 export interface HomeBalanceSummary {
   directIncomeMinor: number;
@@ -35,7 +39,7 @@ export function formatBalanceMoney(
   privacyMode = false,
 ): string {
   if (privacyMode) {
-    return MASKED_MONEY;
+    return formatMaskedMoney(currency);
   }
   if (balanceMinor < 0) {
     return `-${formatMoney(Math.abs(balanceMinor), currency)}`;

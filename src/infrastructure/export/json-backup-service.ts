@@ -196,7 +196,7 @@ const incomeSchema = z.object({
   occurredOn: z.string(),
   title: z.string(),
   sourceTag: z.string().optional(),
-  groupId: z.string(),
+  groupId: z.string().optional(),
   paymentMethod: paymentMethodSchema,
   paymentAccountId: z.string().optional(),
   includeInPnl: z.boolean().optional(),

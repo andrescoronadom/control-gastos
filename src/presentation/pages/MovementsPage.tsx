@@ -92,7 +92,7 @@ export function MovementsPage() {
     monthRange.end,
     groupId,
   );
-  const { incomes: allGroupIncomes } = useIncomes(groupId);
+  const { incomes: allIncomes } = useIncomes('all');
 
   const isLoading = loadingExpenses || loadingIncomes;
 
@@ -270,9 +270,9 @@ export function MovementsPage() {
 
         {activeTab === 'incomes' ? (
           <IncomesPanel
-            incomes={allGroupIncomes}
+            incomes={allIncomes}
             referenceYm={selectedYm}
-            groupId={groupId}
+            groupId="all"
             currency={settings.baseCurrency}
             queryString={query}
           />

@@ -249,7 +249,7 @@ export function computeQuickInsight(
 const DEFAULT_FREQUENT_EXAMPLES: FrequentEntrySuggestion[] = [
   {
     key: 'ex-cafe',
-    label: 'café 3500',
+    label: `Café · ${formatMoney(3500, 'COP')}`,
     phrase: 'café 3500',
     merchant: 'Café',
     amountMinor: 3500,
@@ -257,7 +257,7 @@ const DEFAULT_FREQUENT_EXAMPLES: FrequentEntrySuggestion[] = [
   },
   {
     key: 'ex-uber',
-    label: 'uber 15000',
+    label: `Uber · ${formatMoney(15000, 'COP')}`,
     phrase: 'uber 15000',
     merchant: 'Uber',
     amountMinor: 15000,
@@ -265,7 +265,7 @@ const DEFAULT_FREQUENT_EXAMPLES: FrequentEntrySuggestion[] = [
   },
   {
     key: 'ex-cuotas',
-    label: 'tv 600.000 en 12 cuotas',
+    label: `Tv (12 cuotas) · ${formatMoney(600000, 'COP')}`,
     phrase: 'tv 600.000 en 12 cuotas',
     merchant: 'Tv',
     amountMinor: 600000,
@@ -279,9 +279,16 @@ const DEFAULT_FREQUENT_EXAMPLES: FrequentEntrySuggestion[] = [
 export function computeFrequentEntries(
   expenses: ReadonlyArray<Expense>,
   limit = 4,
+  currency: CurrencyCode = 'COP',
 ): FrequentEntrySuggestion[] {
   if (expenses.length === 0) {
-    return DEFAULT_FREQUENT_EXAMPLES.slice(0, limit);
+    return DEFAULT_FREQUENT_EXAMPLES.slice(0, limit).map((item) => ({
+      ...item,
+      label:
+        item.key === 'ex-cuotas'
+          ? `Tv (12 cuotas) · ${formatMoney(item.amountMinor, currency)}`
+          : `${item.merchant} · ${formatMoney(item.amountMinor, currency)}`,
+    }));
   }
 
   const counts = new Map<
@@ -315,7 +322,7 @@ export function computeFrequentEntries(
     .slice(0, limit)
     .map(([key, item]) => ({
       key,
-      label: `${item.merchant.toLowerCase()} ${item.amountMinor}`,
+      label: `${item.merchant} · ${formatMoney(item.amountMinor, currency)}`,
       phrase: `${item.merchant} ${item.amountMinor}`,
       merchant: item.merchant,
       amountMinor: item.amountMinor,

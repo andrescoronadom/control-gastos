@@ -28,7 +28,11 @@ export const incomeInputSchema = z
       .max(40)
       .optional()
       .transform((v) => (v === '' ? undefined : v)),
-    groupId: z.string().trim().min(1, 'Elige un grupo válido.'),
+    groupId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
     paymentMethod: z.enum(
       ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
       { message: 'Elige un método de cobro válido.' },

@@ -13,12 +13,13 @@ import type { CurrencyCode } from '../../../domain/models/common';
 import type { ExpenseGroup } from '../../../domain/models/group';
 import {
   formatMoney,
-  minorToMajor,
+  minorToMaskedInput,
   parseMoneyInput,
 } from '../../../domain/services/money';
 import { todayYmd } from '../../../domain/services/period';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { MoneyInput } from '../ui/MoneyInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
@@ -76,7 +77,7 @@ export function BudgetFormSheet({
       setPeriodType(budget.periodType);
       setStartsOn(budget.startsOn ?? '');
       setEndsOn(budget.endsOn ?? '');
-      setLimitText(String(minorToMajor(budget.limitAmountMinor, currency)));
+      setLimitText(minorToMaskedInput(budget.limitAmountMinor, currency));
       setWarnThresholdPct(String(budget.warnThresholdPct));
       setIsActive(budget.isActive);
       return;
@@ -273,12 +274,12 @@ export function BudgetFormSheet({
           ) : null}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <TextField
+            <MoneyInput
               label={`Monto límite (${currency})`}
-              inputMode="numeric"
+              currency={currency}
               value={limitText}
-              onChange={(e) => setLimitText(e.target.value)}
-              placeholder="Ej. 800000"
+              onValueChange={setLimitText}
+              placeholder="0"
               helpText={
                 parsedLimitMinor && parsedLimitMinor > 0
                   ? `Tope: ${formatMoney(parsedLimitMinor, currency)}`

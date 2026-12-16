@@ -20,11 +20,16 @@ import { useDatabase } from '../../../app/database-context';
 import type { PaymentMethod } from '../../../domain/models/common';
 import type { Order } from '../../../domain/models/order';
 import type { CompressedImage } from '../../../domain/ports/media';
-import { formatMoney, parseMoneyInput } from '../../../domain/services/money';
+import {
+  formatMoney,
+  minorToMaskedInput,
+  parseMoneyInput,
+} from '../../../domain/services/money';
 import { todayYmd } from '../../../domain/services/period';
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
 import { LiveCameraSheet } from '../receipts/LiveCameraSheet';
 import { Button } from '../ui/Button';
+import { MoneyInput } from '../ui/MoneyInput';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
 
@@ -86,12 +91,11 @@ export function RegisterPaymentSheet({
       remainingDeliveryFeeMinor > 0 ||
       (orderDeliveryMethod === 'Domicilio' && paidDeliveryFeeMinor === 0);
 
-    setProductAmountText(
-      remainingProductsMinor > 0 ? String(remainingProductsMinor) : '',
-    );
+    const currency = order?.currency ?? 'COP';
+    setProductAmountText(minorToMaskedInput(remainingProductsMinor, currency));
     setIncludeDelivery(shouldPrecheckDelivery);
     setDeliveryAmountText(
-      remainingDeliveryFeeMinor > 0 ? String(remainingDeliveryFeeMinor) : '',
+      minorToMaskedInput(remainingDeliveryFeeMinor, currency),
     );
     setPaidOn(today);
     setPaymentMethod('transfer');
@@ -239,13 +243,16 @@ export function RegisterPaymentSheet({
                 fullWidth
                 onClick={() => {
                   setProductAmountText(
-                    remainingProductsMinor > 0
-                      ? String(remainingProductsMinor)
-                      : '',
+                    minorToMaskedInput(remainingProductsMinor, order.currency),
                   );
                   if (remainingDeliveryFeeMinor > 0) {
                     setIncludeDelivery(true);
-                    setDeliveryAmountText(String(remainingDeliveryFeeMinor));
+                    setDeliveryAmountText(
+                      minorToMaskedInput(
+                        remainingDeliveryFeeMinor,
+                        order.currency,
+                      ),
+                    );
                   }
                 }}
               >
@@ -257,7 +264,10 @@ export function RegisterPaymentSheet({
                 fullWidth
                 onClick={() => {
                   setProductAmountText(
-                    String(Math.round(remainingProductsMinor / 2)),
+                    minorToMaskedInput(
+                      Math.round(remainingProductsMinor / 2),
+                      order.currency,
+                    ),
                   );
                   setIncludeDelivery(false);
                   setDeliveryAmountText('');
@@ -282,31 +292,23 @@ export function RegisterPaymentSheet({
           ) : null}
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="payment-amount"
-              className="block text-xs font-medium text-[#475569]"
-            >
-              {includeDelivery
-                ? `Abono al pedido (productos) (${order.currency})`
-                : `Monto del pago (${order.currency})`}
-            </label>
-            <input
+            <MoneyInput
               id="payment-amount"
-              type="text"
-              inputMode="numeric"
+              label={
+                includeDelivery
+                  ? `Abono al pedido (productos) (${order.currency})`
+                  : `Monto del pago (${order.currency})`
+              }
+              currency={order.currency}
+              variant="hero"
               value={productAmountText}
-              onChange={(e) => setProductAmountText(e.target.value)}
-              className="w-full min-h-12 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-4 text-xl font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+              onValueChange={setProductAmountText}
+              error={fieldErrors.amountMinor}
             />
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-end text-xs">
               <span className="font-mono-tabular font-semibold text-[#0E6F55]">
                 = {formatMoney(parsedProductMinor, order.currency)}
               </span>
-              {fieldErrors.amountMinor ? (
-                <span role="alert" className="text-[#DC2626] font-medium">
-                  {fieldErrors.amountMinor}
-                </span>
-              ) : null}
             </div>
           </div>
 
@@ -320,7 +322,12 @@ export function RegisterPaymentSheet({
                     const checked = e.target.checked;
                     setIncludeDelivery(checked);
                     if (checked && !deliveryAmountText && remainingDeliveryFeeMinor > 0) {
-                      setDeliveryAmountText(String(remainingDeliveryFeeMinor));
+                      setDeliveryAmountText(
+                        minorToMaskedInput(
+                          remainingDeliveryFeeMinor,
+                          order.currency,
+                        ),
+                      );
                     }
                   }}
                   className="h-4 w-4 rounded border-slate-300 accent-[#0E6F55]"
@@ -337,30 +344,18 @@ export function RegisterPaymentSheet({
 
             {includeDelivery ? (
               <div className="space-y-2 pt-1 border-t border-slate-200">
-                <label
-                  htmlFor="payment-delivery-fee"
-                  className="block text-xs font-medium text-[#475569]"
-                >
-                  Valor del domicilio ({order.currency})
-                </label>
-                <input
+                <MoneyInput
                   id="payment-delivery-fee"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
+                  label={`Valor del domicilio (${order.currency})`}
+                  currency={order.currency}
                   value={deliveryAmountText}
-                  onChange={(e) => setDeliveryAmountText(e.target.value)}
-                  className="w-full min-h-11 rounded-2xl bg-white border border-slate-300 px-3.5 text-base font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  onValueChange={setDeliveryAmountText}
+                  error={fieldErrors.deliveryFeeMinor}
                 />
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-end text-xs">
                   <span className="font-mono-tabular font-semibold text-[#0E6F55]">
                     Domicilio: {formatMoney(parsedDeliveryMinor, order.currency)}
                   </span>
-                  {fieldErrors.deliveryFeeMinor ? (
-                    <span role="alert" className="text-[#DC2626] font-medium">
-                      {fieldErrors.deliveryFeeMinor}
-                    </span>
-                  ) : null}
                 </div>
                 <p className="text-[11px] text-[#64748B]">
                   {remainingDeliveryFeeMinor > 0

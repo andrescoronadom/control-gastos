@@ -138,7 +138,6 @@ export async function commitPdfImportBatch(
           currency: settings.baseCurrency,
           occurredOn: safeDate,
           title: row.description.trim() || 'Ingreso PDF',
-          groupId: row.groupId,
           paymentMethod: row.paymentMethod ?? 'transfer',
           note: 'Importado desde PDF',
         },

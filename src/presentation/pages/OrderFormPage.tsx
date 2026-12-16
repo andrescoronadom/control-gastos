@@ -5,11 +5,16 @@ import { DomainValidationError } from '../../application/errors';
 import { createOrder, updateOrder } from '../../application/orders/order-service';
 import { useDatabase } from '../../app/database-context';
 import type { OrderItem } from '../../domain/models/order';
-import { formatMoney, parseMoneyInput } from '../../domain/services/money';
+import {
+  formatMoney,
+  minorToMaskedInput,
+  parseMoneyInput,
+} from '../../domain/services/money';
 import { todayYmd } from '../../domain/services/period';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TextField } from '../components/ui/TextField';
 import { useGroups } from '../hooks/useGroups';
@@ -80,17 +85,18 @@ export function OrderFormPage() {
         ? editingOrder.items.map((item) => ({
             description: item.description,
             quantityText: String(item.quantity),
-            unitPriceText: String(item.unitPriceMinor),
+            unitPriceText: minorToMaskedInput(
+              item.unitPriceMinor,
+              editingOrder.currency,
+            ),
           }))
         : [{ description: '', quantityText: '1', unitPriceText: '' }],
     );
     setDeliveryFeeText(
-      editingOrder.deliveryFeeMinor > 0
-        ? String(editingOrder.deliveryFeeMinor)
-        : '',
+      minorToMaskedInput(editingOrder.deliveryFeeMinor, editingOrder.currency),
     );
     setDiscountText(
-      editingOrder.discountMinor > 0 ? String(editingOrder.discountMinor) : '',
+      minorToMaskedInput(editingOrder.discountMinor, editingOrder.currency),
     );
     setNotes(editingOrder.notes ?? '');
   }, [isEditing, editingOrder]);
@@ -361,14 +367,12 @@ export function OrderFormPage() {
                       updateItemRow(index, { quantityText: e.target.value })
                     }
                   />
-                  <TextField
+                  <MoneyInput
                     label={`Precio unitario (${settings.baseCurrency})`}
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="0"
+                    currency={settings.baseCurrency}
                     value={row.unitPriceText}
-                    onChange={(e) =>
-                      updateItemRow(index, { unitPriceText: e.target.value })
+                    onValueChange={(masked) =>
+                      updateItemRow(index, { unitPriceText: masked })
                     }
                   />
                 </div>
@@ -383,22 +387,18 @@ export function OrderFormPage() {
           ) : null}
 
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <TextField
+            <MoneyInput
               label={`Domicilio (${settings.baseCurrency})`}
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
+              currency={settings.baseCurrency}
               helpText="Se precargará automáticamente al registrar el pago."
               value={deliveryFeeText}
-              onChange={(e) => setDeliveryFeeText(e.target.value)}
+              onValueChange={setDeliveryFeeText}
             />
-            <TextField
+            <MoneyInput
               label={`Descuento (${settings.baseCurrency})`}
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
+              currency={settings.baseCurrency}
               value={discountText}
-              onChange={(e) => setDiscountText(e.target.value)}
+              onValueChange={setDiscountText}
             />
           </div>
 

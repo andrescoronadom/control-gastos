@@ -10,23 +10,11 @@ import {
 } from 'recharts';
 import type { CurrencyCode } from '../../../domain/models/common';
 import type { TimelinePoint } from '../../../domain/services/analytics-calculator';
-import { formatMoney, minorToMajor } from '../../../domain/services/money';
+import { formatAxisMoney, formatMoney } from '../../../domain/services/money';
 
 export interface TrendChartProps {
   points: ReadonlyArray<TimelinePoint>;
   currency: CurrencyCode;
-}
-
-function formatAxisMoney(value: number, currency: CurrencyCode): string {
-  const major = minorToMajor(value, currency);
-  if (major === 0) return '0';
-  if (Math.abs(major) >= 1_000_000) {
-    return `${(major / 1_000_000).toFixed(1)}M`;
-  }
-  if (Math.abs(major) >= 1_000) {
-    return `${Math.round(major / 1_000)}k`;
-  }
-  return String(Math.round(major));
 }
 
 export function TrendChart({ points, currency }: TrendChartProps) {

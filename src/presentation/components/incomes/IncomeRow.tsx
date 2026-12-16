@@ -8,7 +8,7 @@ import { PAYMENT_METHOD_LABELS, formatShortDate } from '../../labels';
 
 export interface IncomeRowProps {
   income: Income;
-  groupsById: ReadonlyMap<string, ExpenseGroup>;
+  groupsById?: ReadonlyMap<string, ExpenseGroup>;
   queryString?: string;
   showDate?: boolean;
   hideAmount?: boolean;
@@ -16,12 +16,10 @@ export interface IncomeRowProps {
 
 export function IncomeRow({
   income,
-  groupsById,
   queryString = '',
   showDate = false,
   hideAmount = false,
 }: IncomeRowProps) {
-  const group = groupsById.get(income.groupId);
 
   return (
     <Link
@@ -45,8 +43,7 @@ export function IncomeRow({
             ) : null}
           </div>
           <p className="text-xs text-[#64748B] truncate">
-            Ingreso · {group?.name ?? 'Sin grupo'} ·{' '}
-            {PAYMENT_METHOD_LABELS[income.paymentMethod]}
+            Ingreso · {PAYMENT_METHOD_LABELS[income.paymentMethod]}
             {showDate ? ` · ${formatShortDate(income.occurredOn)}` : ''}
           </p>
         </div>

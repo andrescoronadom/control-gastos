@@ -48,11 +48,11 @@ export async function createIncome(
   const data = parseIncomeInput(input, today);
 
   const [group, settings] = await Promise.all([
-    repos.groups.getById(data.groupId),
+    data.groupId ? repos.groups.getById(data.groupId) : Promise.resolve(undefined),
     repos.settings.get(),
   ]);
 
-  if (!group || group.isArchived) {
+  if (data.groupId && (!group || group.isArchived)) {
     throw new DomainValidationError('Elige un grupo válido y activo.', {
       groupId: 'Elige un grupo válido y activo.',
     });
@@ -93,7 +93,7 @@ export async function createIncome(
     groupId: data.groupId,
     paymentMethod: data.paymentMethod,
     paymentAccountId: data.paymentAccountId,
-    includeInPnl: data.includeInPnl ?? group.groupKind === 'business',
+    includeInPnl: data.includeInPnl ?? group?.groupKind === 'business',
     note: data.note,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -109,7 +109,7 @@ export async function createIncome(
       title: data.title,
       amountMinor: data.amountMinor,
       currency,
-      groupId: data.groupId,
+      groupId: data.groupId ?? '',
       categoryId: '',
       paymentMethod: data.paymentMethod,
       merchant: data.title,
@@ -141,11 +141,11 @@ export async function updateIncome(
   const data = parseIncomeInput(input, today);
 
   const [group, settings] = await Promise.all([
-    repos.groups.getById(data.groupId),
+    data.groupId ? repos.groups.getById(data.groupId) : Promise.resolve(undefined),
     repos.settings.get(),
   ]);
 
-  if (!group || group.isArchived) {
+  if (data.groupId && (!group || group.isArchived)) {
     throw new DomainValidationError('Elige un grupo válido y activo.', {
       groupId: 'Elige un grupo válido y activo.',
     });

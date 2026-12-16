@@ -123,4 +123,22 @@ describe('income-service integration', () => {
       ),
     ).rejects.toBeInstanceOf(DomainValidationError);
   });
+
+  it('permite crear un ingreso sin asociar grupo de gasto (groupId undefined)', async () => {
+    const { repos } = await setupSeeded();
+
+    const { income } = await createIncome(
+      repos,
+      {
+        amountMinor: 500_000,
+        occurredOn: '2026-12-15',
+        title: 'Bono sin grupo',
+        paymentMethod: 'transfer',
+      },
+      { today: '2026-12-15' },
+    );
+
+    expect(income.groupId).toBeUndefined();
+    expect(income.baseAmountMinor).toBe(500_000);
+  });
 });

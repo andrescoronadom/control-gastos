@@ -6,12 +6,13 @@ import type { ExpenseGroup } from '../../../domain/models/group';
 import { createId } from '../../../domain/services/id';
 import {
   formatMoney,
-  minorToMajor,
+  minorToMaskedInput,
   parseMoneyInput,
 } from '../../../domain/services/money';
 import { validateAllocations } from '../../../domain/services/split-validator';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { MoneyInput } from '../ui/MoneyInput';
 import { StatusBadge } from '../ui/StatusBadge';
 import { TextField } from '../ui/TextField';
 
@@ -66,16 +67,14 @@ export function seedSplitRows(params: {
       id: createId(),
       groupId: firstGroup,
       categoryId: firstCat,
-      amountText:
-        half > 0 ? String(minorToMajor(half, currency)) : '',
+      amountText: minorToMaskedInput(half, currency),
       memo: '',
     },
     {
       id: createId(),
       groupId: secondGroup,
       categoryId: secondCat,
-      amountText:
-        rest > 0 ? String(minorToMajor(rest, currency)) : '',
+      amountText: minorToMaskedInput(rest, currency),
       memo: '',
     },
   ];
@@ -89,7 +88,7 @@ export function allocationsToSplitDraftRows(
     id: alloc.id || createId(),
     groupId: alloc.groupId,
     categoryId: alloc.categoryId,
-    amountText: String(minorToMajor(alloc.amountMinor, currency)),
+    amountText: minorToMaskedInput(alloc.amountMinor, currency),
     memo: alloc.memo ?? '',
   }));
 }
@@ -127,7 +126,7 @@ export function SplitEditor({
     const defaultCat = categories[0]?.id ?? '';
     const fillAmount =
       validation.diffMinor > 0
-        ? String(minorToMajor(validation.diffMinor, currency))
+        ? minorToMaskedInput(validation.diffMinor, currency)
         : '';
     onChange([
       ...rows,
@@ -152,7 +151,7 @@ export function SplitEditor({
     const currentMinor = parseMoneyInput(last.amountText, currency) ?? 0;
     const nextMinor = currentMinor + validation.diffMinor;
     updateRow(last.id, {
-      amountText: String(minorToMajor(nextMinor, currency)),
+      amountText: minorToMaskedInput(nextMinor, currency),
     });
   };
 
@@ -255,14 +254,13 @@ export function SplitEditor({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <TextField
+              <MoneyInput
                 label={`Monto (${currency})`}
-                inputMode="numeric"
+                currency={currency}
                 value={row.amountText}
-                onChange={(e) =>
-                  updateRow(row.id, { amountText: e.target.value })
+                onValueChange={(masked) =>
+                  updateRow(row.id, { amountText: masked })
                 }
-                placeholder="0"
               />
               <TextField
                 label="Nota de línea (opcional)"

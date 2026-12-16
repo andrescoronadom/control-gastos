@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateMarginPct,
+  formatAxisMoney,
   formatMoney,
+  formatMoneyInputMask,
   formatSignedMoney,
+  minorToMaskedInput,
   parseMoneyInput,
 } from './money';
 
@@ -14,6 +17,28 @@ describe('money service', () => {
 
   it('formatea montos en USD desde centavos', () => {
     expect(formatMoney(12550, 'USD')).toBe('$125.50');
+  });
+
+  it('formatea ejes de gráficas con el símbolo de la moneda configurada', () => {
+    expect(formatAxisMoney(150000, 'COP')).toBe('$ 150k');
+    expect(formatAxisMoney(1500000, 'COP')).toBe('$ 1.5M');
+    expect(formatAxisMoney(0, 'USD')).toBe('US$ 0');
+    expect(formatAxisMoney(500000, 'EUR')).toBe('€ 5k');
+  });
+
+  it('aplica máscara de miles al escribir y hace round-trip con parseMoneyInput', () => {
+    expect(formatMoneyInputMask('1500000', 'COP')).toBe('1.500.000');
+    expect(formatMoneyInputMask('0004500', 'COP')).toBe('4.500');
+    expect(minorToMaskedInput(82000, 'COP')).toBe('82.000');
+    expect(parseMoneyInput('1.500.000', 'COP')).toBe(1500000);
+
+    expect(formatMoneyInputMask('1250.5', 'USD')).toBe('1,250.5');
+    expect(minorToMaskedInput(125500, 'USD')).toBe('1,255.00');
+    expect(parseMoneyInput('1,250', 'USD')).toBe(125000);
+    expect(parseMoneyInput('1,250.50', 'USD')).toBe(125050);
+
+    expect(formatMoneyInputMask('1250,5', 'EUR')).toBe('1.250,5');
+    expect(parseMoneyInput('1.250,50', 'EUR')).toBe(125050);
   });
 
   it('formatea montos con signo explícito para P&L', () => {

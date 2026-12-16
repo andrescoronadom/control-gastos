@@ -16,7 +16,7 @@ import {
   buildSixMonthIncomeSeries,
   summarizeIncomesForMonth,
 } from '../../../domain/services/income-summary';
-import { formatMoney, minorToMajor } from '../../../domain/services/money';
+import { formatAxisMoney, formatMoney } from '../../../domain/services/money';
 import { formatShortDate } from '../../labels';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -27,18 +27,6 @@ export interface IncomesPanelProps {
   groupId: string;
   currency: CurrencyCode;
   queryString?: string;
-}
-
-function formatAxisMoney(value: number, currency: CurrencyCode): string {
-  const major = minorToMajor(value, currency);
-  if (major === 0) return '0';
-  if (Math.abs(major) >= 1_000_000) {
-    return `${(major / 1_000_000).toFixed(1)}M`;
-  }
-  if (Math.abs(major) >= 1_000) {
-    return `${Math.round(major / 1_000)}k`;
-  }
-  return String(Math.round(major));
 }
 
 export function IncomesPanel({

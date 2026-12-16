@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -22,16 +21,19 @@ import {
   computeSavedAmountFromPct,
   computeSavedPctFromAmount,
 } from '../../../domain/services/income-summary';
-import { formatMoney, parseMoneyInput } from '../../../domain/services/money';
+import {
+  formatMoney,
+  minorToMaskedInput,
+  parseMoneyInput,
+} from '../../../domain/services/money';
 import { addDaysYmd, todayYmd } from '../../../domain/services/period';
 import { RECURRING_FREQUENCY_LABELS } from '../../../domain/services/recurring-schedule';
-import { useGroups } from '../../hooks/useGroups';
 import { useSettings } from '../../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
 import { useFilterStore } from '../../state/filter-store';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { getIcon } from '../ui/icon-registry';
+import { MoneyInput } from '../ui/MoneyInput';
 import { TextField } from '../ui/TextField';
 
 export interface IncomeFormProps {
@@ -51,21 +53,21 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
   const isEditing = Boolean(editingIncome);
   const { repos } = useDatabase();
   const { settings } = useSettings();
-  const { activeGroups } = useGroups();
-  const { groupId: filterGroupId, buildQueryString } = useFilterStore();
+  const { buildQueryString } = useFilterStore();
 
   const today = useMemo(() => todayYmd(), []);
   const yesterday = useMemo(() => addDaysYmd(today, -1), [today]);
 
   const [amountText, setAmountText] = useState(
-    editingIncome ? String(editingIncome.amountMinor) : '',
+    editingIncome
+      ? minorToMaskedInput(editingIncome.amountMinor, editingIncome.currency)
+      : '',
   );
   const [currency, setCurrency] = useState<CurrencyCode>(
     editingIncome?.currency ?? settings.baseCurrency,
   );
   const [title, setTitle] = useState(editingIncome?.title ?? '');
   const [sourceTag, setSourceTag] = useState(editingIncome?.sourceTag ?? '');
-  const [groupId, setGroupId] = useState(editingIncome?.groupId ?? '');
   const [occurredOn, setOccurredOn] = useState(editingIncome?.occurredOn ?? today);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     editingIncome?.paymentMethod ?? 'transfer',
@@ -79,7 +81,9 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
     editingIncome?.savedPct ? String(editingIncome.savedPct) : '',
   );
   const [savedAmountText, setSavedAmountText] = useState(
-    editingIncome?.savedAmountMinor ? String(editingIncome.savedAmountMinor) : '',
+    editingIncome?.savedAmountMinor
+      ? minorToMaskedInput(editingIncome.savedAmountMinor, editingIncome.currency)
+      : '',
   );
   const [repeatEnabled, setRepeatEnabled] = useState(false);
   const [repeatFrequency, setRepeatFrequency] =
@@ -96,21 +100,6 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
     }
   }, [editingIncome, settings.baseCurrency, currency, amountText]);
 
-  useEffect(() => {
-    if (isEditing || groupId || activeGroups.length === 0) return;
-    const fromFilter =
-      filterGroupId !== 'all'
-        ? activeGroups.find((g) => g.id === filterGroupId)
-        : undefined;
-    const fromSettings = activeGroups.find(
-      (g) => g.id === settings.defaultGroupId,
-    );
-    const chosen = fromFilter ?? fromSettings ?? activeGroups[0];
-    if (chosen) {
-      setGroupId(chosen.id);
-    }
-  }, [isEditing, groupId, activeGroups, filterGroupId, settings.defaultGroupId]);
-
   const parsedAmountMinor = useMemo(
     () => parseMoneyInput(amountText, currency) ?? 0,
     [amountText, currency],
@@ -126,7 +115,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
     const pctNum = Number.parseFloat(savedPctText.replace(',', '.'));
     if (savedPctText.trim() && Number.isFinite(pctNum) && nextAmount > 0) {
       const nextSaved = computeSavedAmountFromPct(nextAmount, pctNum);
-      setSavedAmountText(nextSaved > 0 ? String(nextSaved) : '');
+      setSavedAmountText(minorToMaskedInput(nextSaved, currency));
     }
   }
 
@@ -139,7 +128,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
     }
     if (parsedAmountMinor > 0) {
       const computed = computeSavedAmountFromPct(parsedAmountMinor, pctNum);
-      setSavedAmountText(computed > 0 ? String(computed) : '');
+      setSavedAmountText(minorToMaskedInput(computed, currency));
     }
   }
 
@@ -187,7 +176,6 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
       occurredOn,
       title: title.trim() || INCOME_SOURCE_CHIPS.find((c) => c.tag === sourceTag)?.label || '',
       sourceTag: sourceTag || undefined,
-      groupId,
       paymentMethod,
       savedAmountMinor: parsedSavedAmountMinor,
       savedPct:
@@ -309,29 +297,20 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
           </select>
         </div>
 
-        <input
+        <MoneyInput
           id="income-amount"
-          type="text"
-          inputMode="numeric"
-          placeholder="0"
+          aria-label={`Monto del ingreso (${currency})`}
+          currency={currency}
+          variant="hero"
           value={amountText}
-          onChange={(e) => handleAmountChange(e.target.value)}
-          aria-invalid={fieldErrors.amountMinor ? 'true' : undefined}
-          className={[
-            'w-full min-h-12 rounded-2xl bg-[#F8FAFC] px-4 text-2xl font-bold font-mono-tabular text-[#0F172A] placeholder:text-[#64748B] border focus:outline-2 focus:outline-[#0E6F55]',
-            fieldErrors.amountMinor ? 'border-[#DC2626]' : 'border-slate-300',
-          ].join(' ')}
+          onValueChange={handleAmountChange}
+          error={fieldErrors.amountMinor}
         />
 
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center justify-end gap-2 text-xs">
           <span className="font-mono-tabular font-semibold text-[#059669]">
             + {formatMoney(parsedAmountMinor, currency)}
           </span>
-          {fieldErrors.amountMinor ? (
-            <span role="alert" className="text-[#DC2626] font-medium">
-              {fieldErrors.amountMinor}
-            </span>
-          ) : null}
         </div>
       </Card>
 
@@ -416,43 +395,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
         ) : null}
       </Card>
 
-      {/* 4. Grupo */}
-      <Card className="space-y-2">
-        <span className="block text-xs font-medium text-[#475569]">Grupo</span>
-        <div role="radiogroup" aria-label="Grupo del ingreso" className="flex flex-wrap gap-2">
-          {activeGroups.map((group) => {
-            const Icon = getIcon(group.icon);
-            const selected = groupId === group.id;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => setGroupId(group.id)}
-                style={selected ? { borderColor: group.color } : undefined}
-                className={[
-                  'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
-                  selected
-                    ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                    : 'bg-[#F8FAFC] border-slate-200 text-[#475569] hover:text-[#0F172A]',
-                ].join(' ')}
-              >
-                <Icon className="h-4 w-4 shrink-0" style={{ color: group.color }} aria-hidden="true" />
-                <span>{group.name}</span>
-                {selected ? <Check className="h-3.5 w-3.5 text-[#0E6F55]" aria-hidden="true" /> : null}
-              </button>
-            );
-          })}
-        </div>
-        {fieldErrors.groupId ? (
-          <p role="alert" className="text-xs text-[#DC2626] font-medium">
-            {fieldErrors.groupId}
-          </p>
-        ) : null}
-      </Card>
-
-      {/* 5. Método de cobro */}
+      {/* 4. Método de cobro */}
       <Card className="space-y-2">
         <span className="block text-xs font-medium text-[#475569]">
           Medio de cobro
@@ -508,16 +451,15 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                 type="text"
                 inputMode="decimal"
                 placeholder="0"
+                className="text-right font-mono-tabular"
                 value={savedPctText}
                 onChange={(e) => handlePctChange(e.target.value)}
               />
-              <TextField
+              <MoneyInput
                 label={`Monto ahorro (${currency})`}
-                type="text"
-                inputMode="numeric"
-                placeholder="0"
+                currency={currency}
                 value={savedAmountText}
-                onChange={(e) => handleSavedAmountChange(e.target.value)}
+                onValueChange={handleSavedAmountChange}
                 error={fieldErrors.savedAmountMinor}
               />
             </div>

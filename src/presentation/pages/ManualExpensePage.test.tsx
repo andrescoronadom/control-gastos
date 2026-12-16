@@ -53,7 +53,9 @@ describe('ManualExpensePage', () => {
     );
 
     const amountInput = await screen.findByLabelText(/Monto del gasto/i);
+    expect(amountInput).toHaveClass('text-right');
     fireEvent.change(amountInput, { target: { value: '45000' } });
+    expect(amountInput).toHaveValue('45.000');
 
     const merchantInput = screen.getByLabelText(/Dónde o en qué gastaste/i);
     fireEvent.change(merchantInput, { target: { value: 'Almuerzo Centro' } });
@@ -97,7 +99,7 @@ describe('ManualExpensePage', () => {
     expect(
       await screen.findByText('Recuperamos tu borrador sin guardar'),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('82000');
+    expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('82.000');
   });
 
   it('permite cambiar a Ingreso con cálculo de ahorro (% <-> $) y crear una categoría inline sin perder el gasto', async () => {
@@ -129,13 +131,19 @@ describe('ManualExpensePage', () => {
 
     const newCatRadio = await screen.findByRole('radio', { name: 'Mascota' });
     expect(newCatRadio).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('55000');
+    expect(screen.getByLabelText(/Monto del gasto/i)).toHaveValue('55.000');
 
-    // 2. Cambiar al modo Ingreso y registrar un ingreso con 10% de ahorro
+    // 2. Cambiar al modo Ingreso (sin selector de grupo de gasto) y registrar ahorro 10%
     fireEvent.click(screen.getByRole('radio', { name: 'Ingreso' }));
 
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Grupo del ingreso' }),
+    ).not.toBeInTheDocument();
+
     const incomeAmount = await screen.findByLabelText(/Monto del ingreso/i);
+    expect(incomeAmount).toHaveClass('text-right');
     fireEvent.change(incomeAmount, { target: { value: '2000000' } });
+    expect(incomeAmount).toHaveValue('2.000.000');
 
     fireEvent.click(screen.getByRole('button', { name: 'Sueldo' }));
     fireEvent.click(
@@ -145,7 +153,7 @@ describe('ManualExpensePage', () => {
     fireEvent.change(screen.getByLabelText('Porcentaje (%)'), {
       target: { value: '10' },
     });
-    expect(screen.getByLabelText(/Monto ahorro/i)).toHaveValue('200000');
+    expect(screen.getByLabelText(/Monto ahorro/i)).toHaveValue('200.000');
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Ingreso' }));
 
@@ -155,5 +163,6 @@ describe('ManualExpensePage', () => {
     expect(saved.amountMinor).toBe(2_000_000);
     expect(saved.savedAmountMinor).toBe(200_000);
     expect(saved.savedPct).toBe(10);
+    expect(saved.groupId).toBeUndefined();
   });
 });

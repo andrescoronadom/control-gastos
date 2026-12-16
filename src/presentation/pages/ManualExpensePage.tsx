@@ -26,7 +26,11 @@ import type { Category } from '../../domain/models/category';
 import type { PaymentMethod } from '../../domain/models/common';
 import type { Expense } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
-import { formatMoney, parseMoneyInput } from '../../domain/services/money';
+import {
+  formatMoney,
+  minorToMaskedInput,
+  parseMoneyInput,
+} from '../../domain/services/money';
 import { addDaysYmd, todayYmd } from '../../domain/services/period';
 import { validateAllocations } from '../../domain/services/split-validator';
 import {
@@ -41,6 +45,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { getIcon } from '../components/ui/icon-registry';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TextField } from '../components/ui/TextField';
@@ -199,7 +204,9 @@ export function ManualExpensePage() {
     }
     hydratedEditRef.current = true;
     const firstAlloc = editingExpense.allocations[0];
-    setAmountText(String(editingExpense.totalAmountMinor));
+    setAmountText(
+      minorToMaskedInput(editingExpense.totalAmountMinor, editingExpense.currency),
+    );
     setOccurredOn(editingExpense.occurredOn);
     setGroupId(firstAlloc?.groupId ?? '');
     setCategoryId(firstAlloc?.categoryId ?? '');
@@ -628,36 +635,19 @@ export function ManualExpensePage() {
 
         {/* 1. Monto del gasto */}
         <Card className="space-y-2">
-          <label
-            htmlFor="expense-amount"
-            className="block text-xs font-medium text-[#475569]"
-          >
-            Monto del gasto ({settings.baseCurrency})
-          </label>
-          <input
+          <MoneyInput
             id="expense-amount"
-            type="text"
-            inputMode="numeric"
-            placeholder="0"
+            label={`Monto del gasto (${settings.baseCurrency})`}
+            currency={settings.baseCurrency}
+            variant="hero"
             value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
-            aria-invalid={fieldErrors.amountMinor ? 'true' : undefined}
-            className={[
-              'w-full min-h-12 rounded-2xl bg-[#F8FAFC] px-4 text-2xl font-bold font-mono-tabular text-[#0F172A] placeholder:text-[#64748B] border focus:outline-2 focus:outline-[#0E6F55]',
-              fieldErrors.amountMinor
-                ? 'border-[#DC2626]'
-                : 'border-slate-300',
-            ].join(' ')}
+            onValueChange={setAmountText}
+            error={fieldErrors.amountMinor}
           />
-          <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center justify-end gap-2 text-xs">
             <span className="font-mono-tabular font-semibold text-[#0E6F55]">
               = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
             </span>
-            {fieldErrors.amountMinor ? (
-              <span role="alert" className="text-[#DC2626] font-medium">
-                {fieldErrors.amountMinor}
-              </span>
-            ) : null}
           </div>
         </Card>
 

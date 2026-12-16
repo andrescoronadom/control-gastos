@@ -29,7 +29,11 @@ import type {
   ReceiptExtractionResult,
 } from '../../domain/models/receipt';
 import type { CompressedImage } from '../../domain/ports/media';
-import { formatMoney, parseMoneyInput } from '../../domain/services/money';
+import {
+  formatMoney,
+  minorToMaskedInput,
+  parseMoneyInput,
+} from '../../domain/services/money';
 import { todayYmd } from '../../domain/services/period';
 import { validateAllocations } from '../../domain/services/split-validator';
 import {
@@ -42,6 +46,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { LiveCameraSheet } from '../components/receipts/LiveCameraSheet';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { getIcon } from '../components/ui/icon-registry';
 import { Sheet } from '../components/ui/Sheet';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -235,14 +240,20 @@ export function ScanReceiptPage() {
 
       setAmountText(
         outcomeExtraction.totalAmountMinor
-          ? String(outcomeExtraction.totalAmountMinor.value)
+          ? minorToMaskedInput(
+              outcomeExtraction.totalAmountMinor.value,
+              settings.baseCurrency,
+            )
           : '',
       );
       setMerchant(outcomeExtraction.merchant?.value ?? '');
       setOccurredOn(outcomeExtraction.occurredOn?.value ?? today);
       setTaxText(
         outcomeExtraction.taxAmountMinor
-          ? String(outcomeExtraction.taxAmountMinor.value)
+          ? minorToMaskedInput(
+              outcomeExtraction.taxAmountMinor.value,
+              settings.baseCurrency,
+            )
           : '',
       );
       setItems(outcomeExtraction.items ?? []);
@@ -678,23 +689,18 @@ export function ScanReceiptPage() {
                   </label>
                   {confidenceBadge(extraction?.totalAmountMinor?.confidence)}
                 </div>
-                <input
+                <MoneyInput
                   id="scan-amount"
-                  type="text"
-                  inputMode="numeric"
+                  currency={settings.baseCurrency}
+                  variant="hero"
                   value={amountText}
-                  onChange={(e) => setAmountText(e.target.value)}
-                  className="w-full min-h-12 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-4 text-2xl font-bold font-mono-tabular text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  onValueChange={setAmountText}
+                  error={fieldErrors.amountMinor}
                 />
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-end text-xs">
                   <span className="font-mono-tabular font-semibold text-[#0E6F55]">
                     = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
                   </span>
-                  {fieldErrors.amountMinor ? (
-                    <span role="alert" className="text-[#DC2626] font-medium">
-                      {fieldErrors.amountMinor}
-                    </span>
-                  ) : null}
                 </div>
               </div>
 
@@ -731,13 +737,11 @@ export function ScanReceiptPage() {
                   />
                 </div>
 
-                <TextField
-                  label="Impuesto / IVA (opcional)"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
+                <MoneyInput
+                  label={`Impuesto / IVA (${settings.baseCurrency}) (opcional)`}
+                  currency={settings.baseCurrency}
                   value={taxText}
-                  onChange={(e) => setTaxText(e.target.value)}
+                  onValueChange={setTaxText}
                 />
               </div>
             </Card>
