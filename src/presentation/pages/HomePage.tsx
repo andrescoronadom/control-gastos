@@ -2,22 +2,18 @@ import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Calendar,
-  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   ClipboardList,
-  Database,
   Eye,
   EyeOff,
   FileText,
   Menu,
   Mic,
   PenLine,
-  Plus,
   Repeat,
-  Tag,
   Target,
   User,
   Wallet,
@@ -43,7 +39,6 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
 import { MonthNavigator } from '../components/ui/MonthNavigator';
-import { QuickActionDock } from '../components/ui/QuickActionDock';
 import { useCategories } from '../hooks/useCategories';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useExpensesInRange } from '../hooks/useExpenses';
@@ -245,35 +240,6 @@ export function HomePage() {
     ...activeGroups.map((g) => ({ id: g.id, label: g.name, color: g.color })),
   ];
 
-  const dockItems = [
-    {
-      id: 'dock-expense',
-      label: 'Gasto',
-      icon: Plus,
-      to: `/gastos/nuevo${query}`,
-      highlighted: true,
-    },
-    {
-      id: 'dock-income',
-      label: 'Ingreso',
-      icon: ArrowUpRight,
-      to: `/ingresos/nuevo${query}`,
-    },
-    {
-      id: 'dock-scan',
-      label: 'Escanear',
-      icon: Camera,
-      to: `/escanear${query}`,
-      badge: 'OCR',
-    },
-    {
-      id: 'dock-voice',
-      label: 'Voz / Texto',
-      icon: Mic,
-      to: `/asistente${query}`,
-    },
-  ];
-
   const cloudStatusDot =
     cloud.status === 'error'
       ? 'bg-[#EF4444]'
@@ -378,9 +344,6 @@ export function HomePage() {
       }
     >
       <div className="space-y-4">
-        {/* Fila de 4 Acciones Circulares estilo Nubank */}
-        <QuickActionDock variant="light" items={dockItems} />
-
         {/* Contexto de Filtro: Grupo + Mes */}
         <div className="space-y-2.5">
           <div
@@ -877,7 +840,7 @@ export function HomePage() {
           </section>
         )}
 
-        {/* Sección Por descubrir + Botones gemelos al pie */}
+        {/* Sección Por descubrir */}
         <section aria-label="Por descubrir" className="space-y-2.5 pt-1">
           <h3 className="text-sm font-display font-semibold text-[#525866] px-1">
             Por descubrir
@@ -914,23 +877,6 @@ export function HomePage() {
               <ChevronRight className="h-4 w-4 text-[#868C98] shrink-0" aria-hidden="true" />
             </Link>
           </Card>
-
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            <Link
-              to="/perfil/categorias"
-              className="inline-flex items-center justify-center gap-2 min-h-12 rounded-full bg-white border border-[#E6E8EC]/80 shadow-[0_2px_10px_rgba(17,19,21,0.04)] text-xs font-semibold text-[#111315] hover:bg-[#F7F8FA] transition-executive"
-            >
-              <Tag className="h-4 w-4" aria-hidden="true" />
-              <span>Categorías</span>
-            </Link>
-            <Link
-              to="/perfil/datos"
-              className="inline-flex items-center justify-center gap-2 min-h-12 rounded-full bg-white border border-[#E6E8EC]/80 shadow-[0_2px_10px_rgba(17,19,21,0.04)] text-xs font-semibold text-[#111315] hover:bg-[#F7F8FA] transition-executive"
-            >
-              <Database className="h-4 w-4" aria-hidden="true" />
-              <span>Perfil y datos</span>
-            </Link>
-          </div>
         </section>
       </div>
     </AppShell>

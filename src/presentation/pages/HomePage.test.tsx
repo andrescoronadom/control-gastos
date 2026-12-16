@@ -292,11 +292,5 @@ describe('HomePage', () => {
         name: /Importar extracto o factura PDF/i,
       }),
     ).toBeInTheDocument();
-    expect(
-      within(discoverSection).getByRole('link', { name: 'Categorías' }),
-    ).toBeInTheDocument();
-    expect(
-      within(discoverSection).getByRole('link', { name: 'Perfil y datos' }),
-    ).toBeInTheDocument();
   });
 });
