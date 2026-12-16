@@ -1020,7 +1020,7 @@ export function ManagementPage() {
               </Card>
 
               <p className="text-center text-[11px] text-[#64748B]">
-                Control de Gastos · Qué Gusto Repostería · v2.0
+                Control de Gastos · v2.0
               </p>
             </section>
           </div>

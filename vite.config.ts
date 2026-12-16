@@ -11,10 +11,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/favicon.svg', 'icons/icon-192.svg', 'icons/icon-512.svg'],
       manifest: {
-        name: 'Control de Gastos — Qué Gusto',
-        short_name: 'Gastos QG',
+        name: 'Control de Gastos',
+        short_name: 'Control Gastos',
         description:
-          'Control mobile-first de gastos personales, emprendimiento, pedidos y P&L',
+          'Control mobile-first de gastos, ingresos, bolsas, pedidos y finanzas personales o de emprendimiento',
         theme_color: '#0B1120',
         background_color: '#0B1120',
         display: 'standalone',

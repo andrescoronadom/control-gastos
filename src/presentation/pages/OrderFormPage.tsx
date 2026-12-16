@@ -46,8 +46,8 @@ export function OrderFormPage() {
   const [deliveryOn, setDeliveryOn] = useState('');
   const [deliverySlot, setDeliverySlot] = useState<'Mañana' | 'Tarde'>('Mañana');
   const [deliveryMethod, setDeliveryMethod] = useState<
-    'Recoger en Envigado' | 'Domicilio'
-  >('Recoger en Envigado');
+    'Recoger en tienda' | 'Domicilio'
+  >('Recoger en tienda');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [items, setItems] = useState<ItemDraftRow[]>([
     { description: '', quantityText: '1', unitPriceText: '' },
@@ -68,7 +68,11 @@ export function OrderFormPage() {
     setOrderedOn(editingOrder.orderedOn);
     setDeliveryOn(editingOrder.deliveryOn ?? '');
     setDeliverySlot(editingOrder.deliverySlot ?? 'Mañana');
-    setDeliveryMethod(editingOrder.deliveryMethod ?? 'Recoger en Envigado');
+    setDeliveryMethod(
+      editingOrder.deliveryMethod === 'Domicilio'
+        ? 'Domicilio'
+        : 'Recoger en tienda',
+    );
     setDeliveryAddress(editingOrder.deliveryAddress ?? '');
     setItems(
       editingOrder.items.length > 0
@@ -265,7 +269,7 @@ export function OrderFormPage() {
             label="Método de entrega"
             value={deliveryMethod}
             options={[
-              { value: 'Recoger en Envigado', label: 'Recoger en Envigado' },
+              { value: 'Recoger en tienda', label: 'Recoger en tienda' },
               { value: 'Domicilio', label: 'Domicilio' },
             ]}
             onChange={setDeliveryMethod}
@@ -318,7 +322,7 @@ export function OrderFormPage() {
 
                 <TextField
                   label="Descripción"
-                  placeholder="Ej: Torta chocolate 10 porciones"
+                  placeholder="Ej: Producto o servicio personalizado"
                   value={row.description}
                   onChange={(e) =>
                     updateItemRow(index, { description: e.target.value })

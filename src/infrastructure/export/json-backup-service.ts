@@ -127,7 +127,9 @@ const orderSchema = z.object({
   orderedOn: z.string(),
   deliveryOn: z.string().optional(),
   deliverySlot: z.enum(['Mañana', 'Tarde']).optional(),
-  deliveryMethod: z.enum(['Domicilio', 'Recoger en Envigado']).optional(),
+  deliveryMethod: z
+    .enum(['Domicilio', 'Recoger en tienda', 'Recoger en Envigado'])
+    .optional(),
   deliveryAddress: z.string().optional(),
   externalTaskUrl: z.string().optional(),
   externalStatusRaw: z.string().optional(),

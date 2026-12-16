@@ -311,7 +311,7 @@ export function QuickAssistantPage() {
             <ul className="text-xs text-[#0F172A] space-y-1 list-disc pl-4">
               <li>"café 3500"</li>
               <li>"almuerzo 42.000 nequi ayer"</li>
-              <li>"harina 85.000 emprendimiento efectivo"</li>
+              <li>"insumos 85.000 emprendimiento efectivo"</li>
               <li>"tv 600.000 en 12 cuotas"</li>
               <li>"sueldo 2.500.000 bancolombia"</li>
             </ul>

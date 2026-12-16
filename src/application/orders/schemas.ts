@@ -56,7 +56,9 @@ export const orderInputSchema = z
       .regex(YMD_REGEX, 'Usa una fecha de pedido válida (AAAA-MM-DD).'),
     deliveryOn: optionalYmd,
     deliverySlot: z.enum(['Mañana', 'Tarde']).optional(),
-    deliveryMethod: z.enum(['Domicilio', 'Recoger en Envigado']).optional(),
+    deliveryMethod: z
+      .enum(['Domicilio', 'Recoger en tienda', 'Recoger en Envigado'])
+      .optional(),
     deliveryAddress: z
       .string()
       .trim()

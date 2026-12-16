@@ -298,7 +298,7 @@ export function MovementsPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Ej: Restaurante, harina, sueldo, 45000..."
+                  placeholder="Ej: Restaurante, mercado, sueldo, 45000..."
                   className="w-full min-h-11 md:min-h-9 rounded-2xl bg-white border border-slate-300 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-2 focus:outline-[#0E6F55]"
                 />
               </div>

@@ -266,7 +266,7 @@ export function SplitEditor({
                 label="Nota de línea (opcional)"
                 value={row.memo}
                 onChange={(e) => updateRow(row.id, { memo: e.target.value })}
-                placeholder="Ej: Harina y azúcar"
+                placeholder="Ej: Insumos y mercado"
               />
             </div>
           </div>

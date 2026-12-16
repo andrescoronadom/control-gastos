@@ -980,7 +980,7 @@ export function ManualExpensePage() {
         <Card className="space-y-4">
           <TextField
             label="¿Dónde o en qué gastaste?"
-            placeholder="Ej: Restaurante La Esquina, Harina..."
+            placeholder="Ej: Restaurante La Esquina, Supermercado..."
             value={merchant}
             onChange={(e) => setMerchant(e.target.value)}
             error={fieldErrors.merchant}

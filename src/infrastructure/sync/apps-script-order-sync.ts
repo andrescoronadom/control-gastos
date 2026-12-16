@@ -24,7 +24,9 @@ const sheetOrderSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   deliverySlot: z.enum(['Mañana', 'Tarde']).optional(),
-  deliveryMethod: z.enum(['Domicilio', 'Recoger en Envigado']).optional(),
+  deliveryMethod: z
+    .enum(['Domicilio', 'Recoger en tienda', 'Recoger en Envigado'])
+    .optional(),
   deliveryAddress: z.string().optional(),
   notes: z.string().optional(),
   totalAmountMinor: z.number().int().nonnegative(),

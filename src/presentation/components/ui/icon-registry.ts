@@ -42,7 +42,7 @@ export const ICON_OPTIONS: IconOption[] = [
   { id: 'megaphone', label: 'Marketing', icon: Megaphone },
   { id: 'home', label: 'Hogar', icon: Home },
   { id: 'piggy-bank', label: 'Ahorro', icon: PiggyBank },
-  { id: 'cake', label: 'Repostería', icon: Cake },
+  { id: 'cake', label: 'Celebración', icon: Cake },
   { id: 'sparkles', label: 'Especial', icon: Sparkles },
   { id: 'circle-ellipsis', label: 'Otros', icon: CircleEllipsis },
 ];

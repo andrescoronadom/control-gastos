@@ -7,7 +7,7 @@ export interface ExternalOrderDTO {
   customerPhone?: string;
   deliveryOn?: string;
   deliverySlot?: 'Mañana' | 'Tarde';
-  deliveryMethod?: 'Domicilio' | 'Recoger en Envigado';
+  deliveryMethod?: 'Domicilio' | 'Recoger en tienda' | 'Recoger en Envigado';
   deliveryAddress?: string;
   notes?: string;
   totalAmountMinor: number;

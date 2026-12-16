@@ -82,7 +82,7 @@ export function AppShell({
       >
         <div className="mb-6 px-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#0E6F55]">
-            Qué Gusto
+            Finanzas
           </p>
           <h1 className="text-lg font-bold text-[#0F172A]">
             Control de Gastos

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Control de Gastos — Qué Gusto Repostería
+-- Control de Gastos
 -- Esquema idempotente para Sincronización Bidireccional + Storage Privado
 -- Ejecutar completo en: Supabase Dashboard -> SQL Editor -> New query
 -- =============================================================================

@@ -526,7 +526,7 @@ export function OrderDetailPage() {
           </div>
           {directExpenses.length === 0 ? (
             <p className="text-xs text-[#64748B]">
-              Opcional: vincula empaques especiales, toppers o envíos propios de
+              Opcional: vincula empaques, insumos o envíos propios de
               este pedido para ver su margen directo.
             </p>
           ) : (

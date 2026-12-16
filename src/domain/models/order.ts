@@ -31,7 +31,7 @@ export interface Order {
   orderedOn: string;
   deliveryOn?: string;
   deliverySlot?: 'Mañana' | 'Tarde';
-  deliveryMethod?: 'Domicilio' | 'Recoger en Envigado';
+  deliveryMethod?: 'Domicilio' | 'Recoger en tienda' | 'Recoger en Envigado';
   deliveryAddress?: string;
   externalTaskUrl?: string;
   externalStatusRaw?: string;
