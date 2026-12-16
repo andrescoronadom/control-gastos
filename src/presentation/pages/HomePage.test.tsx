@@ -149,8 +149,8 @@ describe('HomePage', () => {
       expect.stringContaining('/gastos/nuevo'),
     );
     expect(
-      screen.getByRole('link', { name: 'Escanear factura' }),
-    ).toHaveAttribute('href', expect.stringContaining('/escanear'));
+      screen.getByRole('link', { name: 'Por voz o texto' }),
+    ).toHaveAttribute('href', expect.stringContaining('/asistente'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
 

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
-  Camera,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
+  Mic,
   PenLine,
   User,
 } from 'lucide-react';
@@ -456,11 +456,11 @@ export function HomePage() {
                 <span>+ Gasto</span>
               </Link>
               <Link
-                to={`/escanear${query}`}
+                to={`/asistente${query}`}
                 className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-executive"
               >
-                <Camera className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
-                <span>Escanear factura</span>
+                <Mic className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <span>Por voz o texto</span>
               </Link>
             </div>
           </Card>
