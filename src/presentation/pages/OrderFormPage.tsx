@@ -17,7 +17,6 @@ import { Card } from '../components/ui/Card';
 import { MoneyInput } from '../components/ui/MoneyInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TextField } from '../components/ui/TextField';
-import { useGroups } from '../hooks/useGroups';
 import { useOrderDetail } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import { useFilterStore } from '../state/filter-store';
@@ -35,7 +34,6 @@ export function OrderFormPage() {
 
   const { repos } = useDatabase();
   const { settings } = useSettings();
-  const { activeGroups } = useGroups();
   const { order: editingOrder, isLoading } = useOrderDetail(id);
   const { buildQueryString } = useFilterStore();
 
@@ -44,7 +42,6 @@ export function OrderFormPage() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [groupId, setGroupId] = useState('');
   const [orderedOn, setOrderedOn] = useState(today);
   const [deliveryOn, setDeliveryOn] = useState('');
   const [deliverySlot, setDeliverySlot] = useState<'Mañana' | 'Tarde'>('Mañana');
@@ -64,17 +61,10 @@ export function OrderFormPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isEditing || groupId || activeGroups.length === 0) return;
-    const business = activeGroups.find((g) => g.groupKind === 'business');
-    setGroupId(business?.id ?? activeGroups[0].id);
-  }, [isEditing, groupId, activeGroups]);
-
-  useEffect(() => {
     if (!isEditing || !editingOrder || hydratedRef.current) return;
     hydratedRef.current = true;
     setCustomerName(editingOrder.customerName);
     setCustomerPhone(editingOrder.customerPhone ?? '');
-    setGroupId(editingOrder.groupId);
     setOrderedOn(editingOrder.orderedOn);
     setDeliveryOn(editingOrder.deliveryOn ?? '');
     setDeliverySlot(editingOrder.deliverySlot ?? 'Mañana');
@@ -160,7 +150,6 @@ export function OrderFormPage() {
     const payload = {
       customerName,
       customerPhone,
-      groupId,
       orderedOn,
       deliveryOn: deliveryOn || undefined,
       deliverySlot,
@@ -211,7 +200,7 @@ export function OrderFormPage() {
   return (
     <AppShell
       title={isEditing ? 'Editar pedido' : 'Nuevo pedido'}
-      subtitle="Registro de órdenes del emprendimiento o campañas"
+      subtitle="Registro de pedidos de clientes"
       backTo={isEditing && id ? `/pedidos/${id}` : '/pedidos'}
       backLabel={isEditing ? 'Volver' : 'Pedidos'}
     >
@@ -242,27 +231,6 @@ export function OrderFormPage() {
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
           />
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="order-group"
-              className="block text-xs font-medium text-[#475569]"
-            >
-              Grupo del negocio / campaña
-            </label>
-            <select
-              id="order-group"
-              value={groupId}
-              onChange={(e) => setGroupId(e.target.value)}
-              className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
-            >
-              {activeGroups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
         </Card>
 
         <Card className="space-y-3">

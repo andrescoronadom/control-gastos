@@ -23,7 +23,6 @@ import { RegisterPaymentSheet } from '../components/orders/RegisterPaymentSheet'
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
-import { useGroups } from '../hooks/useGroups';
 import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import {
@@ -60,7 +59,6 @@ const ORDER_TONES: Record<string, BadgeTone> = {
 export function OrdersPage() {
   const { repos, services } = useDatabase();
   const { settings } = useSettings();
-  const { allGroups } = useGroups();
   const { orders, paymentsByOrder, directExpensesByOrder, isLoading } =
     useOrders();
   const { buildQueryString } = useFilterStore();
@@ -81,11 +79,6 @@ export function OrdersPage() {
     balanceDueMinor: number;
     paidDeliveryFeeMinor: number;
   } | null>(null);
-
-  const groupsById = useMemo(
-    () => new Map(allGroups.map((g) => [g.id, g])),
-    [allGroups],
-  );
 
   const enrichedOrders = useMemo(() => {
     return orders.map((order) => {
@@ -371,7 +364,6 @@ export function OrdersPage() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.map(({ order, balance, overdue }) => {
-              const group = groupsById.get(order.groupId);
               const pctPaid =
                 order.totalAmountMinor > 0
                   ? Math.min(
@@ -406,7 +398,7 @@ export function OrdersPage() {
                           </span>
                         </div>
                         <p className="text-xs text-[#64748B] font-mono-tabular mt-0.5">
-                          {order.orderNumber} · {group?.name ?? 'Negocio'}
+                          {order.orderNumber}
                         </p>
                       </div>
 

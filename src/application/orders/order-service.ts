@@ -70,19 +70,45 @@ function computeTotals(data: ReturnType<typeof parseOrderInput>) {
   return { subtotalMinor, totalAmountMinor, items };
 }
 
+async function resolveOrderGroupId(
+  groupsRepo: IGroupRepository,
+  fallbackGroupId: string,
+  requestedGroupId?: string,
+): Promise<string> {
+  if (requestedGroupId) {
+    const requested = await groupsRepo.getById(requestedGroupId);
+    if (!requested || requested.isArchived) {
+      throw new DomainValidationError('Elige un grupo válido y activo.', {
+        groupId: 'Elige un grupo válido y activo.',
+      });
+    }
+    return requested.id;
+  }
+
+  const all = await groupsRepo.listAll();
+  const activeBusiness = all.find(
+    (g) => !g.isArchived && g.groupKind === 'business',
+  );
+  if (activeBusiness) return activeBusiness.id;
+  const activeFallback = all.find(
+    (g) => !g.isArchived && g.id === fallbackGroupId,
+  );
+  if (activeFallback) return activeFallback.id;
+  return all[0]?.id ?? fallbackGroupId;
+}
+
 export async function createOrder(
   repos: OrderServiceRepos,
   input: OrderInput,
 ): Promise<Order> {
   const data = parseOrderInput(input);
-  const group = await repos.groups.getById(data.groupId);
-  if (!group || group.isArchived) {
-    throw new DomainValidationError('Elige un grupo válido y activo.', {
-      groupId: 'Elige un grupo válido y activo.',
-    });
-  }
-
   const settings = await repos.settings.get();
+  const groupId = await resolveOrderGroupId(
+    repos.groups,
+    settings.defaultGroupId,
+    data.groupId,
+  );
+
   const { subtotalMinor, totalAmountMinor, items } = computeTotals(data);
   const orderNumber = await repos.orders.getNextManualOrderNumber();
   const nowIso = new Date().toISOString();
@@ -93,7 +119,7 @@ export async function createOrder(
     orderNumber,
     customerName: data.customerName,
     customerPhone: data.customerPhone,
-    groupId: data.groupId,
+    groupId,
     items,
     subtotalMinor,
     deliveryFeeMinor: data.deliveryFeeMinor,
@@ -126,11 +152,15 @@ export async function updateOrder(
   }
 
   const data = parseOrderInput(input);
-  const group = await repos.groups.getById(data.groupId);
-  if (!group || group.isArchived) {
-    throw new DomainValidationError('Elige un grupo válido y activo.', {
-      groupId: 'Elige un grupo válido y activo.',
-    });
+  let nextGroupId = existing.groupId;
+  if (data.groupId) {
+    const group = await repos.groups.getById(data.groupId);
+    if (!group || group.isArchived) {
+      throw new DomainValidationError('Elige un grupo válido y activo.', {
+        groupId: 'Elige un grupo válido y activo.',
+      });
+    }
+    nextGroupId = data.groupId;
   }
 
   const { subtotalMinor, totalAmountMinor, items } = computeTotals(data);
@@ -139,7 +169,7 @@ export async function updateOrder(
     ...existing,
     customerName: data.customerName,
     customerPhone: data.customerPhone,
-    groupId: data.groupId,
+    groupId: nextGroupId,
     items,
     subtotalMinor,
     deliveryFeeMinor: data.deliveryFeeMinor,

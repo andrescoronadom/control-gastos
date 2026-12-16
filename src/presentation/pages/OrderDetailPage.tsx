@@ -26,7 +26,6 @@ import { Card, PaperCard } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Sheet } from '../components/ui/Sheet';
 import { StatusBadge } from '../components/ui/StatusBadge';
-import { useGroups } from '../hooks/useGroups';
 import { useOrderDetail } from '../hooks/useOrders';
 import { useReceipt } from '../hooks/useReceipt';
 import {
@@ -46,7 +45,6 @@ const STEPPER_STATES: Array<{ status: OrderStatus; label: string }> = [
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { repos, services } = useDatabase();
-  const { allGroups } = useGroups();
   const { buildQueryString } = useFilterStore();
   const {
     isLoading,
@@ -98,7 +96,6 @@ export function OrderDetailPage() {
     );
   }
 
-  const group = allGroups.find((g) => g.id === order.groupId);
   const nextStatus = nextOrderStatus(order.status);
   const activeStepIdx = STEPPER_STATES.findIndex(
     (s) => s.status === order.status,
@@ -172,7 +169,7 @@ export function OrderDetailPage() {
   return (
     <AppShell
       title={`Pedido ${order.orderNumber}`}
-      subtitle={`${order.customerName} · ${group?.name ?? 'Negocio'}`}
+      subtitle={order.customerName}
       backTo="/pedidos"
       backLabel="Pedidos"
     >

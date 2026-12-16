@@ -45,7 +45,11 @@ export const orderInputSchema = z
       .max(40, 'El teléfono no puede superar 40 caracteres.')
       .optional()
       .transform((v) => (v === '' ? undefined : v)),
-    groupId: z.string().trim().min(1, 'Elige un grupo para el pedido.'),
+    groupId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
     orderedOn: z
       .string()
       .trim()

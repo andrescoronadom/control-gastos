@@ -55,12 +55,11 @@ afterEach(async () => {
 });
 
 describe('order-service & sync-orders integration', () => {
-  it('crea pedido, registra abonos parciales con comprobante, vincula gasto directo y reembolsa', async () => {
+  it('crea pedido sin indicar grupo (asigna negocio por defecto), registra abonos parciales con comprobante, vincula gasto directo y reembolsa', async () => {
     const { database, repos } = await setupSeeded();
 
     const order = await createOrder(repos, {
       customerName: 'Ana Martínez',
-      groupId: DEFAULT_GROUP_IDS.business,
       orderedOn: '2026-12-10',
       deliveryOn: '2026-12-12',
       items: [
@@ -74,6 +73,8 @@ describe('order-service & sync-orders integration', () => {
       deliveryFeeMinor: 10000,
       discountMinor: 0,
     });
+
+    expect(order.groupId).toBe(DEFAULT_GROUP_IDS.business);
 
     expect(order.orderNumber).toBe('PED-001');
     expect(order.totalAmountMinor).toBe(110000);
