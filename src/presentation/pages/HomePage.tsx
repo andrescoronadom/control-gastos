@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowDownLeft,
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -454,7 +454,7 @@ export function HomePage() {
                 to={`/ingresos/nuevo${query}`}
                 className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#059669] hover:bg-emerald-100/70 transition-executive"
               >
-                <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 <span>+ Ingreso</span>
               </Link>
               <Link

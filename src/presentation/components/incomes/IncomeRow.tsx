@@ -1,4 +1,4 @@
-import { ArrowDownLeft, PiggyBank } from 'lucide-react';
+import { ArrowUpRight, PiggyBank } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ExpenseGroup } from '../../../domain/models/group';
 import type { Income } from '../../../domain/models/income';
@@ -28,7 +28,7 @@ export function IncomeRow({
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-10 w-10 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
-          <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
