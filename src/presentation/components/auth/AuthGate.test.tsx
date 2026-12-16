@@ -1,8 +1,8 @@
 import type { User } from '@supabase/supabase-js';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudSyncContextValue } from '../../../app/cloud-sync-context';
-import { AuthGateView } from './AuthGate';
+import { AuthGateView, lockAppSession } from './AuthGate';
 
 function makeCloudState(
   overrides: Partial<CloudSyncContextValue> = {},
@@ -108,7 +108,7 @@ describe('AuthGate (acceso obligatorio con Google)', () => {
     expect(screen.getByText('Movimientos secretos')).toBeInTheDocument();
   });
 
-  it('sin Supabase configurado ofrece configurar credenciales o continuar en modo local', () => {
+  it('sin Supabase configurado ofrece configurar credenciales o continuar en modo local y bloquea al cerrar sesión', () => {
     const cloud = makeCloudState({ isConfigured: false, configSource: 'none' });
     render(
       <AuthGateView cloud={cloud} onSaveSupabaseConfig={async () => {}}>
@@ -122,5 +122,10 @@ describe('AuthGate (acceso obligatorio con Google)', () => {
     });
     fireEvent.click(localBtn);
     expect(screen.getByText('Movimientos locales')).toBeInTheDocument();
+
+    act(() => {
+      lockAppSession();
+    });
+    expect(screen.queryByText('Movimientos locales')).not.toBeInTheDocument();
   });
 });

@@ -13,6 +13,7 @@ import {
   formatSupabaseAuthError,
   getSupabaseClient,
   isEmailAllowed,
+  lockAppSession,
   parseAllowedEmails,
   resolveSupabaseConfig,
   type SupabaseConfigSource,
@@ -379,11 +380,16 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    if (!client) return;
-    await client.auth.signOut();
-    setUser(null);
-    setStatus('idle');
-    setLastError(null);
+    try {
+      if (client) {
+        await client.auth.signOut();
+      }
+    } finally {
+      setUser(null);
+      setStatus('idle');
+      setLastError(null);
+      lockAppSession();
+    }
   }, [client]);
 
   const value = useMemo<CloudSyncContextValue>(

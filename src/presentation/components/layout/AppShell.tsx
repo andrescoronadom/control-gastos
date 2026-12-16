@@ -11,6 +11,10 @@ import {
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCloudSync } from '../../../app/cloud-sync-context';
+import {
+  lockAppSession,
+  readLocalBypass,
+} from '../../../infrastructure/supabase/client';
 import { useFilterStore } from '../../state/filter-store';
 import { AddActionSheet } from '../navigation/AddActionSheet';
 
@@ -133,14 +137,18 @@ export function AppShell({
           })}
         </nav>
 
-        {cloud.user ? (
+        {cloud.user || readLocalBypass() ? (
           <div className="pt-4 mt-4 border-t border-[#E6E8EC] space-y-2">
             <p className="px-2 text-[11px] font-medium text-[#868C98] truncate">
-              {cloud.user.email}
+              {cloud.user ? cloud.user.email : 'Modo local activo'}
             </p>
             <button
               type="button"
-              onClick={() => void cloud.signOut()}
+              onClick={() =>
+                void (cloud.user
+                  ? cloud.signOut()
+                  : Promise.resolve(lockAppSession()))
+              }
               className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 min-h-10 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] transition-executive cursor-pointer"
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />

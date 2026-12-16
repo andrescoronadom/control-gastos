@@ -1,23 +1,18 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   useCloudSync,
   type CloudSyncContextValue,
 } from '../../../app/cloud-sync-context';
 import { useDatabase } from '../../../app/database-context';
+import {
+  AUTH_LOCK_EVENT,
+  enableLocalBypass,
+  lockAppSession,
+  readLocalBypass,
+} from '../../../infrastructure/supabase/client';
 import { AuthGatePage } from '../../pages/AuthGatePage';
 
-const LOCAL_BYPASS_KEY = 'cf_local_dev_bypass';
-
-function readLocalBypass(): boolean {
-  try {
-    return (
-      typeof window !== 'undefined' &&
-      window.sessionStorage.getItem(LOCAL_BYPASS_KEY) === '1'
-    );
-  } catch {
-    return false;
-  }
-}
+export { lockAppSession };
 
 export interface AuthGateViewProps {
   cloud: CloudSyncContextValue;
@@ -32,12 +27,18 @@ export function AuthGateView({
 }: AuthGateViewProps) {
   const [localBypass, setLocalBypass] = useState<boolean>(() => readLocalBypass());
 
+  useEffect(() => {
+    const handleLock = () => {
+      setLocalBypass(false);
+    };
+    window.addEventListener(AUTH_LOCK_EVENT, handleLock);
+    return () => {
+      window.removeEventListener(AUTH_LOCK_EVENT, handleLock);
+    };
+  }, []);
+
   function handleContinueLocal() {
-    try {
-      window.sessionStorage.setItem(LOCAL_BYPASS_KEY, '1');
-    } catch {
-      // Ignore storage failures in restricted contexts
-    }
+    enableLocalBypass();
     setLocalBypass(true);
   }
 

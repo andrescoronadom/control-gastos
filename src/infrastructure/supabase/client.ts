@@ -87,6 +87,41 @@ export function parseAllowedEmails(raw?: string): string[] {
   return result;
 }
 
+export const LOCAL_BYPASS_STORAGE_KEY = 'cf_local_dev_bypass';
+export const AUTH_LOCK_EVENT = 'cf:auth-lock';
+
+export function readLocalBypass(): boolean {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      window.sessionStorage.getItem(LOCAL_BYPASS_STORAGE_KEY) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function enableLocalBypass(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(LOCAL_BYPASS_STORAGE_KEY, '1');
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
+export function lockAppSession(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(LOCAL_BYPASS_STORAGE_KEY);
+      window.dispatchEvent(new Event(AUTH_LOCK_EVENT));
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
 export function isEmailAllowed(
   email: string | null | undefined,
   allowedEmails: ReadonlyArray<string>,

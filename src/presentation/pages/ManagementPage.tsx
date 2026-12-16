@@ -56,7 +56,10 @@ import {
   parseBackupJson,
   type BackupPayload,
 } from '../../infrastructure/export/json-backup-service';
-import { validateSupabaseCredentials } from '../../infrastructure/supabase/client';
+import {
+  lockAppSession,
+  validateSupabaseCredentials,
+} from '../../infrastructure/supabase/client';
 import { GroupBudgetBars } from '../components/charts/GroupBudgetBars';
 import { AppShell } from '../components/layout/AppShell';
 import { BudgetFormSheet } from '../components/management/BudgetFormSheet';
@@ -226,6 +229,8 @@ export function ManagementPage() {
   const [pendingRestorePreview, setPendingRestorePreview] =
     useState<BackupPayload | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Estado de configuración OCR
   const [ocrProvider, setOcrProvider] = useState<AppSettings['ocrProvider']>(
@@ -694,6 +699,29 @@ export function ManagementPage() {
     }
   }
 
+  async function handleConfirmSignOut() {
+    setSigningOut(true);
+    setActionError(null);
+    try {
+      if (cloud.user) {
+        await cloud.signOut();
+      } else {
+        lockAppSession();
+      }
+      setSignOutConfirmOpen(false);
+      notifySuccess('Sesión cerrada.');
+    } catch (error) {
+      setSignOutConfirmOpen(false);
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos cerrar la sesión. Intenta de nuevo.',
+      );
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const resolvedName =
     settings.displayName?.trim() ||
     (typeof cloud.user?.user_metadata?.full_name === 'string' &&
@@ -1002,14 +1030,14 @@ export function ManagementPage() {
 
             {/* Seguridad y Cuenta */}
             <section aria-label="Seguridad y cuenta" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
                 Seguridad y cuenta
               </h3>
               <Card className="space-y-3">
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
                   <span className="flex items-center gap-2.5">
-                    <Bell className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-[#0F172A]">
+                    <Bell className="h-4 w-4 text-[#111315]" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-[#111315]">
                       Recordatorios locales
                     </span>
                   </span>
@@ -1019,27 +1047,30 @@ export function ManagementPage() {
                     onChange={(e) =>
                       void handleToggleReminders(e.target.checked)
                     }
-                    className="h-4 w-4 accent-[#0E6F55]"
+                    className="h-4 w-4 accent-[#141517]"
                   />
                 </label>
 
-                {cloud.user ? (
-                  <div className="pt-2 border-t border-slate-100">
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      fullWidth
-                      onClick={() => void cloud.signOut()}
-                      className="text-[#DC2626]"
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      <span>Cerrar sesión</span>
-                    </Button>
-                  </div>
-                ) : null}
+                <div className="pt-3 border-t border-[#E6E8EC] space-y-2.5">
+                  <p className="text-xs text-[#525866] truncate">
+                    {cloud.user
+                      ? `Sesión activa: ${cloud.user.email}`
+                      : 'Modo local · Volver a la pantalla de acceso'}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    onClick={() => setSignOutConfirmOpen(true)}
+                    className="text-[#DC2626] border-[#FECACA] hover:bg-[#FEF2F2]"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>Cerrar sesión</span>
+                  </Button>
+                </div>
               </Card>
 
-              <p className="text-center text-[11px] text-[#64748B]">
+              <p className="text-center text-[11px] text-[#868C98]">
                 Control de Finanzas · v3.0
               </p>
             </section>
@@ -1669,6 +1700,21 @@ export function ManagementPage() {
         onCancel={() => {
           setPendingRestoreRaw(null);
           setPendingRestorePreview(null);
+        }}
+      />
+      <ConfirmDialog
+        open={signOutConfirmOpen}
+        title="¿Cerrar sesión?"
+        description={
+          cloud.user
+            ? `Se cerrará tu sesión con ${cloud.user.email} y se bloqueará el acceso a la aplicación hasta que vuelvas a iniciar sesión con Google.`
+            : 'Se bloqueará el acceso a la aplicación y regresarás a la pantalla de inicio de sesión.'
+        }
+        confirmLabel="Sí, cerrar sesión"
+        busy={signingOut}
+        onConfirm={() => void handleConfirmSignOut()}
+        onCancel={() => {
+          if (!signingOut) setSignOutConfirmOpen(false);
         }}
       />
     </AppShell>

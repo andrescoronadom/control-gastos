@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseProvider } from '../../app/database-context';
 import { createId } from '../../domain/services/id';
+import {
+  AUTH_LOCK_EVENT,
+  LOCAL_BYPASS_STORAGE_KEY,
+} from '../../infrastructure/supabase/client';
 import {
   createDatabase,
   type AppDatabase,
@@ -193,5 +197,41 @@ describe('ManagementPage (Perfil & Gestión v2)', () => {
 
     expect(await screen.findByText('Bolsa Navidad')).toBeInTheDocument();
     expect(await testDb.incomePockets.count()).toBe(4);
+  });
+
+  it('muestra Cerrar sesión en Seguridad y cuenta de /perfil, pide confirmación y bloquea el acceso', async () => {
+    const testDb = await createSeededTestDb();
+    window.sessionStorage.setItem(LOCAL_BYPASS_STORAGE_KEY, '1');
+    const lockListener = vi.fn();
+    window.addEventListener(AUTH_LOCK_EVENT, lockListener);
+
+    try {
+      renderProfileAt(testDb, '/perfil');
+
+      const securitySection = await screen.findByRole('region', {
+        name: 'Seguridad y cuenta',
+      });
+      const signOutBtn = within(securitySection).getByRole('button', {
+        name: 'Cerrar sesión',
+      });
+      fireEvent.click(signOutBtn);
+
+      const dialog = await screen.findByRole('dialog', {
+        name: '¿Cerrar sesión?',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Sí, cerrar sesión' }),
+      );
+
+      await waitFor(() => {
+        expect(lockListener).toHaveBeenCalledTimes(1);
+        expect(
+          window.sessionStorage.getItem(LOCAL_BYPASS_STORAGE_KEY),
+        ).toBeNull();
+      });
+    } finally {
+      window.removeEventListener(AUTH_LOCK_EVENT, lockListener);
+      window.sessionStorage.clear();
+    }
   });
 });
