@@ -176,28 +176,39 @@ export function GroupFormSheet({
       <Sheet
         open={open}
         onClose={onClose}
+        size="lg"
         title={isEditing ? 'Editar grupo' : 'Nuevo grupo'}
         description="Separa tus gastos personales, del emprendimiento o de eventos especiales."
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-xs text-[#DC2626]"
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{formError}</span>
             </div>
           ) : null}
 
-          <TextField
-            label="Nombre del grupo"
-            placeholder="Ej: Gastos Cumpleaños"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={fieldErrors.name}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <TextField
+              label="Nombre del grupo"
+              placeholder="Ej: Gastos Cumpleaños"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name}
+              required
+            />
+
+            <TextField
+              label="Descripción breve (opcional)"
+              placeholder="Ej: Compras de temporada o eventos"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              error={fieldErrors.description}
+            />
+          </div>
 
           <SegmentedControl
             label="Tipo de grupo"
@@ -210,16 +221,8 @@ export function GroupFormSheet({
 
           <IconPicker value={icon} accentColor={color} onChange={setIcon} />
 
-          <TextField
-            label="Descripción breve (opcional)"
-            placeholder="Ej: Compras de temporada o eventos"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            error={fieldErrors.description}
-          />
-
           {groupKind === 'event' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-2.5">
               <TextField
                 label="Fecha inicial (opcional)"
                 type="date"
@@ -237,57 +240,50 @@ export function GroupFormSheet({
             </div>
           ) : null}
 
-          <div className="pt-2 space-y-2">
-            <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
-              {busy ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear grupo'}
-            </Button>
-
-            {isEditing && group && !group.isDefault && !group.isArchived ? (
-              <Button
-                variant="secondary"
-                size="md"
-                fullWidth
-                disabled={busy}
-                onClick={handleSetDefault}
-              >
-                <Star className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-                <span>Usar como predeterminado</span>
-              </Button>
-            ) : null}
-          </div>
-
-          {isEditing && group && !group.isArchived ? (
-            <div className="mt-4 pt-4 border-t border-red-200 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#DC2626]">
-                Zona de riesgo
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2">
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isEditing && group && !group.isDefault && !group.isArchived ? (
                 <Button
                   variant="secondary"
                   size="md"
-                  fullWidth
                   disabled={busy}
-                  onClick={() => setConfirmAction('archive')}
-                  className="border-amber-300 text-[#D97706] hover:bg-amber-50"
+                  onClick={handleSetDefault}
                 >
-                  <Archive className="h-4 w-4" aria-hidden="true" />
-                  <span>Archivar grupo</span>
+                  <Star className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                  <span>Usar como predeterminado</span>
                 </Button>
-                {canDelete ? (
+              ) : null}
+              {isEditing && group && !group.isArchived ? (
+                <>
                   <Button
-                    variant="danger"
+                    variant="secondary"
                     size="md"
-                    fullWidth
                     disabled={busy}
-                    onClick={() => setConfirmAction('delete')}
+                    onClick={() => setConfirmAction('archive')}
+                    className="border-amber-300 text-[#D97706] hover:bg-amber-50"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    <span>Eliminar grupo</span>
+                    <Archive className="h-4 w-4" aria-hidden="true" />
+                    <span>Archivar grupo</span>
                   </Button>
-                ) : null}
-              </div>
+                  {canDelete ? (
+                    <Button
+                      variant="danger"
+                      size="md"
+                      disabled={busy}
+                      onClick={() => setConfirmAction('delete')}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Eliminar grupo</span>
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
             </div>
-          ) : null}
+
+            <Button type="submit" variant="primary" size="md" disabled={busy}>
+              {busy ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear grupo'}
+            </Button>
+          </div>
         </form>
       </Sheet>
 

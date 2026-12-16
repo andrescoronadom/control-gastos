@@ -24,7 +24,7 @@ export function IconPicker({
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className="grid grid-cols-6 sm:grid-cols-9 gap-2"
+        className="grid grid-cols-6 sm:grid-cols-9 gap-1.5"
       >
         {ICON_OPTIONS.map((item) => {
           const Icon = item.icon;
@@ -39,7 +39,7 @@ export function IconPicker({
               onClick={() => onChange(item.id)}
               style={selected ? { borderColor: accentColor } : undefined}
               className={[
-                'min-h-11 md:min-h-9 rounded-xl flex items-center justify-center border cursor-pointer transition-executive',
+                'min-h-9 md:min-h-8 rounded-xl flex items-center justify-center border cursor-pointer transition-executive',
                 selected
                   ? 'bg-white text-[#0F172A] border-2 shadow-xs'
                   : 'bg-[#F8FAFC] border-slate-200 text-[#64748B] hover:text-[#0F172A]',

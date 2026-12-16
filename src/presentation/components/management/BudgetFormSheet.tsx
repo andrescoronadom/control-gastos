@@ -185,72 +185,77 @@ export function BudgetFormSheet({
         onClose={() => {
           if (!busy) onClose();
         }}
+        size="lg"
         title={isEditing ? 'Editar presupuesto' : 'Nuevo presupuesto'}
         description="Define un tope de gasto por grupo o categoría con semáforo de alerta."
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-[#DC2626]"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-sm text-[#DC2626]"
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{formError}</span>
             </div>
           ) : null}
 
-          <TextField
-            label="Nombre del presupuesto"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Topes Emprendimiento o Restaurantes"
-            error={fieldErrors.name}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <TextField
+              label="Nombre del presupuesto"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Topes Emprendimiento o Restaurantes"
+              error={fieldErrors.name}
+              required
+            />
 
-          <SegmentedControl
-            label="Controlar por"
-            value={targetType}
-            options={[
-              { value: 'group', label: 'Grupo' },
-              { value: 'category', label: 'Categoría' },
-            ]}
-            onChange={handleTargetTypeChange}
-          />
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="budget-target-select"
-              className="block text-xs font-medium text-[#475569]"
-            >
-              {targetType === 'group' ? 'Grupo objetivo' : 'Categoría objetivo'}
-            </label>
-            <select
-              id="budget-target-select"
-              value={targetId}
-              onChange={(e) => setTargetId(e.target.value)}
-              className="w-full min-h-11 rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0E6F55]/30 focus:border-[#0E6F55]"
-            >
-              {targetOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.targetId ? (
-              <p className="text-xs text-[#DC2626]">{fieldErrors.targetId}</p>
-            ) : null}
+            <SegmentedControl
+              label="Controlar por"
+              value={targetType}
+              options={[
+                { value: 'group', label: 'Grupo' },
+                { value: 'category', label: 'Categoría' },
+              ]}
+              onChange={handleTargetTypeChange}
+            />
           </div>
 
-          <SegmentedControl
-            label="Periodo"
-            value={periodType}
-            options={[
-              { value: 'monthly', label: 'Mensual' },
-              { value: 'custom_range', label: 'Rango personalizado' },
-            ]}
-            onChange={setPeriodType}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="budget-target-select"
+                className="block text-xs font-medium text-[#475569]"
+              >
+                {targetType === 'group' ? 'Grupo objetivo' : 'Categoría objetivo'}
+              </label>
+              <select
+                id="budget-target-select"
+                value={targetId}
+                onChange={(e) => setTargetId(e.target.value)}
+                className="w-full min-h-11 md:min-h-10 rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0E6F55]/30 focus:border-[#0E6F55]"
+              >
+                {targetOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.targetId ? (
+                <p className="text-xs text-[#DC2626]">{fieldErrors.targetId}</p>
+              ) : null}
+            </div>
+
+            <SegmentedControl
+              label="Periodo"
+              value={periodType}
+              options={[
+                { value: 'monthly', label: 'Mensual' },
+                { value: 'custom_range', label: 'Rango personalizado' },
+              ]}
+              onChange={setPeriodType}
+            />
+          </div>
 
           {periodType === 'custom_range' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -302,7 +307,7 @@ export function BudgetFormSheet({
             />
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] cursor-pointer">
+          <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#0F172A] cursor-pointer">
             <input
               type="checkbox"
               checked={isActive}
@@ -312,42 +317,41 @@ export function BudgetFormSheet({
             <span>Presupuesto activo (visible en Inicio y Tableros)</span>
           </label>
 
-          <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={onClose}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy
-                ? 'Guardando...'
-                : isEditing
-                  ? 'Guardar cambios'
-                  : 'Crear presupuesto'}
-            </Button>
-          </div>
-
-          {isEditing ? (
-            <div className="mt-4 pt-4 border-t border-red-100 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#DC2626]">
-                Zona de riesgo
-              </p>
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            {isEditing ? (
               <Button
                 type="button"
                 variant="danger"
                 size="md"
-                className="w-full"
                 disabled={busy}
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
                 Eliminar presupuesto
               </Button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={busy}
+                onClick={onClose}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" size="md" disabled={busy}>
+                {busy
+                  ? 'Guardando...'
+                  : isEditing
+                    ? 'Guardar cambios'
+                    : 'Crear presupuesto'}
+              </Button>
             </div>
-          ) : null}
+          </div>
         </form>
       </Sheet>
 

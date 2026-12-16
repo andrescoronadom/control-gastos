@@ -148,60 +148,49 @@ export function CategoryFormSheet({
       <Sheet
         open={open}
         onClose={onClose}
+        size="lg"
         title={isEditing ? 'Editar categoría' : 'Nueva categoría'}
         description="Clasifica tus compras personales y los rubros de tu emprendimiento."
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-xs text-[#DC2626]"
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{formError}</span>
             </div>
           ) : null}
 
-          <TextField
-            label="Nombre de la categoría"
-            placeholder="Ej: Empaques navideños"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={fieldErrors.name}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <TextField
+              label="Nombre de la categoría"
+              placeholder="Ej: Empaques navideños"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name}
+              required
+            />
 
-          <SegmentedControl
-            label="Ámbito"
-            value={scope}
-            options={SCOPE_OPTIONS}
-            onChange={setScope}
-          />
+            <SegmentedControl
+              label="Ámbito"
+              value={scope}
+              options={SCOPE_OPTIONS}
+              onChange={setScope}
+            />
+          </div>
 
           <ColorSwatchPicker value={color} onChange={setColor} />
 
           <IconPicker value={icon} accentColor={color} onChange={setIcon} />
 
-          <div className="pt-2">
-            <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
-              {busy
-                ? 'Guardando...'
-                : isEditing
-                  ? 'Guardar cambios'
-                  : 'Crear categoría'}
-            </Button>
-          </div>
-
-          {isEditing && category && !category.isArchived ? (
-            <div className="mt-4 pt-4 border-t border-red-200 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#DC2626]">
-                Zona de riesgo
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2">
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            {isEditing && category && !category.isArchived ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="secondary"
                   size="md"
-                  fullWidth
                   disabled={busy}
                   onClick={() => setConfirmAction('archive')}
                   className="border-amber-300 text-[#D97706] hover:bg-amber-50"
@@ -213,7 +202,6 @@ export function CategoryFormSheet({
                   <Button
                     variant="danger"
                     size="md"
-                    fullWidth
                     disabled={busy}
                     onClick={() => setConfirmAction('delete')}
                   >
@@ -222,8 +210,18 @@ export function CategoryFormSheet({
                   </Button>
                 ) : null}
               </div>
-            </div>
-          ) : null}
+            ) : (
+              <span />
+            )}
+
+            <Button type="submit" variant="primary" size="md" disabled={busy}>
+              {busy
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Crear categoría'}
+            </Button>
+          </div>
         </form>
       </Sheet>
 

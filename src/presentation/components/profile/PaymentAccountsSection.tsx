@@ -291,41 +291,44 @@ export function PaymentAccountsSection({
       <Sheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
+        size="lg"
         title={editing ? 'Editar medio de pago' : 'Nuevo medio de pago'}
         description="Elige el nombre de tu cuenta (ej. Nequi, Bancolombia, Nu Crédito)."
       >
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <TextField
-            label="Nombre del medio de pago"
-            placeholder="Ej. Nequi o Nu Crédito"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <TextField
+              label="Nombre del medio de pago"
+              placeholder="Ej. Nequi o Nu Crédito"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
 
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#475569]">
-              Tipo base compatible
-            </span>
-            <select
-              value={baseMethod}
-              onChange={(e) => {
-                const next = e.target.value as PaymentMethod;
-                setBaseMethod(next);
-                setSupportsInstallments(next === 'credit_card');
-              }}
-              className="w-full min-h-11 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
-            >
-              {BASE_METHODS.map((method) => (
-                <option key={method} value={method}>
-                  {PAYMENT_METHOD_LABELS[method]}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[#475569] block">
+                Tipo base compatible
+              </span>
+              <select
+                value={baseMethod}
+                onChange={(e) => {
+                  const next = e.target.value as PaymentMethod;
+                  setBaseMethod(next);
+                  setSupportsInstallments(next === 'credit_card');
+                }}
+                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
+              >
+                {BASE_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {PAYMENT_METHOD_LABELS[method]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
           {baseMethod === 'credit_card' ? (
-            <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] cursor-pointer">
+            <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs text-[#0F172A] cursor-pointer">
               <input
                 type="checkbox"
                 checked={supportsInstallments}

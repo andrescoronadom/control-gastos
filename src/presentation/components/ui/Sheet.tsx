@@ -6,8 +6,15 @@ export interface SheetProps {
   onClose: () => void;
   title: string;
   description?: string;
+  size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }
+
+const SHEET_SIZE_CLASSES: Record<NonNullable<SheetProps['size']>, string> = {
+  md: 'md:max-w-lg',
+  lg: 'md:max-w-2xl',
+  xl: 'md:max-w-3xl',
+};
 
 /**
  * Contenedor modal accesible:
@@ -20,6 +27,7 @@ export function Sheet({
   onClose,
   title,
   description,
+  size = 'md',
   children,
 }: SheetProps) {
   const titleId = useId();
@@ -70,15 +78,18 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full md:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-white border border-slate-200 p-5 shadow-2xl transition-executive text-[#0F172A] focus:outline-none"
+        className={[
+          'w-full max-h-[96dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-white border border-slate-200 p-4 shadow-2xl transition-executive text-[#0F172A] focus:outline-none',
+          SHEET_SIZE_CLASSES[size],
+        ].join(' ')}
       >
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-200">
           <div>
             <h3 id={titleId} className="text-base font-semibold text-[#0F172A]">
               {title}
             </h3>
             {description ? (
-              <p id={descId} className="mt-1 text-xs text-[#475569]">
+              <p id={descId} className="mt-0.5 text-xs text-[#475569]">
                 {description}
               </p>
             ) : null}
@@ -88,13 +99,13 @@ export function Sheet({
             data-sheet-close="true"
             onClick={onClose}
             aria-label="Cerrar"
-            className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-2xl bg-slate-100 text-[#475569] hover:text-[#0F172A] hover:bg-slate-200 cursor-pointer"
+            className="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded-2xl bg-slate-100 text-[#475569] hover:text-[#0F172A] hover:bg-slate-200 cursor-pointer"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="pt-4">{children}</div>
+        <div className="pt-3">{children}</div>
       </div>
     </div>
   );

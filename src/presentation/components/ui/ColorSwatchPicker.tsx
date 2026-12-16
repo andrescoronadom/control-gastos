@@ -41,7 +41,7 @@ export function ColorSwatchPicker({
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-1.5"
       >
         {COLOR_PALETTE.map((option) => {
           const selected = value.toUpperCase() === option.hex.toUpperCase();
@@ -55,7 +55,7 @@ export function ColorSwatchPicker({
               onClick={() => onChange(option.hex)}
               style={{ backgroundColor: option.hex }}
               className={[
-                'h-11 w-11 md:h-9 md:w-9 rounded-xl flex items-center justify-center cursor-pointer transition-executive',
+                'h-9 w-9 md:h-8 md:w-8 rounded-xl flex items-center justify-center cursor-pointer transition-executive',
                 selected
                   ? 'ring-2 ring-[#0F172A] ring-offset-2 ring-offset-white'
                   : 'opacity-85 hover:opacity-100',

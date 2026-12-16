@@ -171,10 +171,11 @@ export function PinnedCategoriesRow({
       <Sheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
+        size="lg"
         title="Categorías fijadas"
         description="Elige hasta 3 categorías para seguir su gasto mensual desde Inicio."
       >
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-[#64748B]">
             <span>{draftIds.length} / 3 seleccionadas</span>
             {draftIds.length > 0 ? (
@@ -188,7 +189,7 @@ export function PinnedCategoriesRow({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {activeCategories.map((cat) => {
               const selected = draftIds.includes(cat.id);
               const disabled = !selected && draftIds.length >= MAX_PINNED;
