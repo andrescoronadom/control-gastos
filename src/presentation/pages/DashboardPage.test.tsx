@@ -9,7 +9,10 @@ import {
   createDatabase,
   type AppDatabase,
 } from '../../infrastructure/persistence/dexie-db';
-import { seedDatabase } from '../../infrastructure/persistence/seeds';
+import {
+  DEFAULT_POCKET_IDS,
+  seedDatabase,
+} from '../../infrastructure/persistence/seeds';
 import { useFilterStore } from '../state/filter-store';
 import { DashboardPage } from './DashboardPage';
 
@@ -106,6 +109,7 @@ async function setupSeededDashboard() {
       baseAmountMinor: 50000,
       currency: 'COP',
       paymentMethod: 'transfer',
+      incomePocketId: DEFAULT_POCKET_IDS.business,
       source: 'manual',
       tags: [],
       allocations: [allocations[0]],
@@ -120,6 +124,7 @@ async function setupSeededDashboard() {
       baseAmountMinor: 200000,
       currency: 'COP',
       paymentMethod: 'debit_card',
+      incomePocketId: DEFAULT_POCKET_IDS.personal,
       source: 'manual',
       tags: [],
       allocations: [allocations[1]],
@@ -129,6 +134,40 @@ async function setupSeededDashboard() {
   ]);
 
   await database.allocations.bulkPut(allocations);
+
+  await database.incomes.bulkPut([
+    {
+      id: 'inc-bus-1',
+      amountMinor: 150000,
+      currency: 'COP',
+      baseAmountMinor: 150000,
+      savedAmountMinor: 0,
+      occurredOn: today,
+      title: 'Pago pedido QG-TEST-01',
+      sourceTag: 'pedido',
+      incomePocketId: DEFAULT_POCKET_IDS.business,
+      paymentMethod: 'transfer',
+      includeInPnl: true,
+      orderId: 'ord-test-1',
+      orderPaymentId: 'pay-test-1',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'inc-pers-1',
+      amountMinor: 500000,
+      currency: 'COP',
+      baseAmountMinor: 500000,
+      savedAmountMinor: 0,
+      occurredOn: today,
+      title: 'Sueldo quincena',
+      sourceTag: 'sueldo',
+      incomePocketId: DEFAULT_POCKET_IDS.personal,
+      paymentMethod: 'transfer',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ]);
 
   await database.budgets.put({
     id: 'budget-bus-1',
@@ -179,6 +218,25 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/Pérdida operativa/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Desglose de pérdida en caja/i),
+    ).toBeInTheDocument();
+
+    // Cambio a Tab de Bolsas de Ingreso: muestra análisis estadístico por bolsa y permite filtrar
+    fireEvent.click(
+      screen.getByRole('tab', { name: 'Bolsas de Ingreso' }),
+    );
+    expect(
+      await screen.findByText('Saldo disponible en bolsas'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Comparativa por bolsa (Ingresos vs. Gastos)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Comportamiento y salud por bolsa')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Bolsa Emprendimiento' }),
+    );
+    expect(
+      await screen.findByText('Saldo disponible · Bolsa Emprendimiento'),
     ).toBeInTheDocument();
   });
 });

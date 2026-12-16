@@ -14,12 +14,17 @@ import {
   computePnlReport,
   type PnlReport,
 } from '../../domain/services/pnl-calculator';
+import {
+  computePocketAnalytics,
+  type PocketAnalyticsReport,
+} from '../../domain/services/pocket-analytics';
 import { DEFAULT_SETTINGS } from '../../infrastructure/persistence/seeds';
 
 export interface DashboardDataOptions {
   analyticsStart: string;
   analyticsEnd: string;
   analyticsGroupId: string;
+  pocketId?: string;
   pnlStart: string;
   pnlEnd: string;
   pnlIncludedGroupIds?: ReadonlyArray<string>;
@@ -34,6 +39,8 @@ export function useDashboardData(options: DashboardDataOptions) {
     const [
       expenses,
       allocations,
+      incomes,
+      incomePockets,
       orders,
       payments,
       groups,
@@ -43,6 +50,8 @@ export function useDashboardData(options: DashboardDataOptions) {
     ] = await Promise.all([
       db.expenses.toArray(),
       db.allocations.toArray(),
+      db.incomes.toArray(),
+      db.incomePockets.toArray(),
       db.orders.toArray(),
       db.orderPayments.toArray(),
       db.groups.toArray(),
@@ -53,11 +62,17 @@ export function useDashboardData(options: DashboardDataOptions) {
 
     groups.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     categories.sort((a, b) => a.sortOrder - b.sortOrder);
+    incomePockets.sort((a, b) => {
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.name.localeCompare(b.name, 'es');
+    });
     budgets.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
     return {
       expenses,
       allocations,
+      incomes,
+      incomePockets,
       orders,
       payments,
       groups,
@@ -134,13 +149,33 @@ export function useDashboardData(options: DashboardDataOptions) {
       );
   }, [raw]);
 
+  const pocketAnalytics = useMemo<PocketAnalyticsReport | null>(() => {
+    if (!raw) return null;
+    return computePocketAnalytics({
+      pockets: raw.incomePockets,
+      incomes: raw.incomes,
+      expenses: raw.expenses,
+      categories: raw.categories,
+      start: options.analyticsStart,
+      end: options.analyticsEnd,
+      pocketId: options.pocketId ?? 'all',
+    });
+  }, [
+    raw,
+    options.analyticsStart,
+    options.analyticsEnd,
+    options.pocketId,
+  ]);
+
   return {
     isLoading: raw === undefined,
     groups: raw?.groups ?? [],
     categories: raw?.categories ?? [],
+    pockets: raw?.incomePockets ?? [],
     settings: raw?.settings ?? DEFAULT_SETTINGS,
     analytics,
     pnl,
+    pocketAnalytics,
     budgetEvaluations,
   };
 }
