@@ -170,19 +170,19 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
             className={[
               'rounded-full px-3 py-1',
               step === 1
-                ? 'bg-[#0E6F55] text-white'
-                : 'bg-emerald-100 text-[#0E6F55]',
+                ? 'bg-[#141517] text-[#C4F82A]'
+                : 'bg-[#ECFDF3] text-[#15803D]',
             ].join(' ')}
           >
             1. Seleccionar PDF
           </span>
-          <span className="text-[#64748B]">→</span>
+          <span className="text-[#868C98]">→</span>
           <span
             className={[
               'rounded-full px-3 py-1',
               step === 2
-                ? 'bg-[#0E6F55] text-white'
-                : 'bg-slate-200 text-[#64748B]',
+                ? 'bg-[#141517] text-[#C4F82A]'
+                : 'bg-[#F4F5F7] border border-[#E6E8EC] text-[#868C98]',
             ].join(' ')}
           >
             2. Revisar e importar
@@ -199,15 +199,15 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
         ) : null}
 
         {importedSummary ? (
-          <Card className="space-y-3 border-emerald-200 bg-emerald-50/60">
-            <div className="flex items-center gap-2 text-[#059669]">
+          <Card className="space-y-3 border-emerald-200 bg-[#ECFDF3]">
+            <div className="flex items-center gap-2 text-[#16A34A]">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <p className="text-sm font-bold">
+              <p className="text-sm font-bold text-[#111315]">
                 Importación completada ({importedSummary.importedExpenses}{' '}
                 gastos, {importedSummary.importedIncomes} ingresos)
               </p>
             </div>
-            <p className="text-xs text-[#0F172A] font-mono-tabular">
+            <p className="text-xs text-[#111315] font-mono-tabular">
               Total importado:{' '}
               {formatMoney(
                 importedSummary.totalAmountMinor,
@@ -217,7 +217,7 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
             <div className="flex flex-wrap gap-2">
               <Link
                 to={`/movimientos${query}`}
-                className="inline-flex items-center justify-center min-h-10 px-4 rounded-2xl bg-[#0E6F55] text-white text-xs font-semibold"
+                className="inline-flex items-center justify-center min-h-10 px-4 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime hover:bg-[#B4EC15] text-xs font-semibold transition-executive"
               >
                 Ir a Movimientos
               </Link>
@@ -243,10 +243,10 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                 <FileText className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">
+                <h3 className="text-sm font-bold text-[#111315]">
                   Sube tu extracto o factura digital
                 </h3>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="text-xs text-[#868C98] mt-0.5">
                   Procesamos el PDF directamente en tu navegador sin enviarlo a
                   ningún servidor externo.
                 </p>
@@ -254,7 +254,7 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
             </div>
 
             <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#525866]">
                 Archivo PDF (.pdf)
               </span>
               <input
@@ -262,12 +262,12 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                 accept="application/pdf,.pdf"
                 disabled={analyzing}
                 onChange={(e) => void handleFileChange(e)}
-                className="block w-full text-xs text-[#475569] file:mr-3 file:min-h-11 file:px-4 file:rounded-2xl file:border-0 file:bg-[#0E6F55] file:text-white file:text-xs file:font-semibold hover:file:bg-[#0B5A45] cursor-pointer"
+                className="block w-full text-xs text-[#525866] file:mr-3 file:min-h-11 file:px-5 file:rounded-full file:border-0 file:bg-[#C4F82A] file:text-[#111315] file:text-xs file:font-semibold hover:file:bg-[#B4EC15] cursor-pointer"
               />
             </label>
 
             {analyzing ? (
-              <p className="text-xs font-medium text-[#0E6F55]">
+              <p className="text-xs font-medium text-[#111315]">
                 Leyendo páginas de {fileName}…
               </p>
             ) : null}
@@ -282,16 +282,16 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <p className="text-sm font-bold text-[#0F172A]">
+                <p className="text-sm font-bold text-[#111315]">
                   PDF sin texto seleccionable
                 </p>
-                <p className="text-xs text-[#64748B]">{warningMsg}</p>
+                <p className="text-xs text-[#525866]">{warningMsg}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
                 to={`/escanear${query}`}
-                className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-2xl bg-[#0E6F55] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime hover:bg-[#B4EC15] text-xs font-semibold transition-executive"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 <span>Escanear como imagen</span>
@@ -315,28 +315,28 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
             <Card className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-[#0F172A]">
+                  <p className="text-sm font-bold text-[#111315]">
                     {rows.length}{' '}
                     {rows.length === 1
                       ? 'movimiento detectado'
                       : 'movimientos detectados'}
                   </p>
-                  <p className="text-xs text-[#64748B] truncate">{fileName}</p>
+                  <p className="text-xs text-[#868C98] truncate">{fileName}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => toggleAll(true)}
-                    className="text-xs font-semibold text-[#0E6F55] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#111315] hover:underline cursor-pointer"
                   >
                     Marcar todos
                   </button>
-                  <span className="text-slate-300">|</span>
+                  <span className="text-[#E6E8EC]">|</span>
                   <button
                     type="button"
                     onClick={() => toggleAll(false)}
-                    className="text-xs font-semibold text-[#64748B] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#868C98] hover:underline cursor-pointer"
                   >
                     Ninguno
                   </button>
@@ -344,13 +344,13 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
               </div>
 
               <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[#475569]">
+                <span className="text-xs font-semibold text-[#525866]">
                   Grupo destino en lote
                 </span>
                 <select
                   value={batchGroupId}
                   onChange={(e) => applyBatchGroup(e.target.value)}
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-[#0F172A]"
+                  className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-xs font-medium text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   {activeGroups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -368,8 +368,8 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                   className={[
                     'rounded-2xl border p-3 bg-white space-y-2 transition-executive',
                     row.selected
-                      ? 'border-slate-200'
-                      : 'border-slate-200/60 opacity-65',
+                      ? 'border-[#E6E8EC]'
+                      : 'border-[#E6E8EC]/60 opacity-65',
                   ].join(' ')}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -379,13 +379,13 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                         checked={row.selected}
                         onChange={() => toggleRow(row.tempId)}
                         aria-label={`Seleccionar ${row.description}`}
-                        className="mt-1 h-4 w-4 accent-[#0E6F55] cursor-pointer"
+                        className="mt-1 h-4 w-4 accent-[#141517] cursor-pointer"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#0F172A] truncate">
+                        <p className="text-sm font-semibold text-[#111315] truncate">
                           {row.description}
                         </p>
-                        <p className="text-xs text-[#64748B]">
+                        <p className="text-xs text-[#868C98]">
                           {row.occurredOn} ·{' '}
                           {row.kind === 'income' ? 'Ingreso' : 'Gasto'}
                         </p>
@@ -396,8 +396,8 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                       className={[
                         'text-sm font-bold font-mono-tabular shrink-0',
                         row.kind === 'income'
-                          ? 'text-[#059669]'
-                          : 'text-[#0F172A]',
+                          ? 'text-[#16A34A]'
+                          : 'text-[#111315]',
                       ].join(' ')}
                     >
                       {row.kind === 'income' ? '+' : ''}
@@ -422,7 +422,7 @@ export function ImportPdfPage({ extractor }: ImportPdfPageProps) {
                         onChange={(e) =>
                           updateRowCategory(row.tempId, e.target.value)
                         }
-                        className="min-h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-[#0F172A]"
+                        className="min-h-9 rounded-xl border border-[#E6E8EC] bg-[#F4F5F7] px-2.5 text-xs text-[#111315] focus:outline-2 focus:outline-[#141517]"
                       >
                         {activeCategories.map((c) => (
                           <option key={c.id} value={c.id}>

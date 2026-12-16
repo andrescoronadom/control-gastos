@@ -72,7 +72,7 @@ export function OrderDetailPage() {
   if (isLoading) {
     return (
       <AppShell title="Detalle de pedido" backTo="/pedidos" backLabel="Pedidos">
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando pedido…
         </Card>
       </AppShell>
@@ -83,7 +83,7 @@ export function OrderDetailPage() {
     return (
       <AppShell title="Detalle de pedido" backTo="/pedidos" backLabel="Pedidos">
         <Card className="py-8 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#0F172A]">
+          <p className="text-sm font-semibold text-[#111315]">
             No encontramos este pedido
           </p>
           <Link to={`/pedidos${query}`}>
@@ -177,7 +177,7 @@ export function OrderDetailPage() {
         {feedback ? (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-[#059669]"
+            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-[#ECFDF3] px-3.5 py-2.5 text-xs font-medium text-[#15803D]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{feedback}</span>
@@ -214,10 +214,10 @@ export function OrderDetailPage() {
                     className={[
                       'rounded-2xl px-2 py-2 text-center text-xs font-medium border transition-executive',
                       current
-                        ? 'bg-[#0E6F55] border-[#0E6F55] text-white font-semibold'
+                        ? 'bg-[#141517] border-[#141517] text-[#C4F82A] font-semibold'
                         : done
-                          ? 'bg-emerald-50 border-emerald-200 text-[#0E6F55]'
-                          : 'bg-[#F8FAFC] border-slate-200 text-[#64748B]',
+                          ? 'bg-[#ECFDF3] border-emerald-200 text-[#15803D]'
+                          : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#868C98]',
                     ].join(' ')}
                   >
                     {item.label}
@@ -243,17 +243,17 @@ export function OrderDetailPage() {
 
         {/* Tarjeta Resumen Nivel 3 (PaperCard) */}
         <PaperCard className="space-y-4">
-          <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="flex items-start justify-between gap-2 border-b border-[#E6E8EC] pb-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                 Orden de pedido ·{' '}
                 {order.origin === 'web_sheet' ? 'Sitio Web' : 'Manual'}
               </p>
-              <h3 className="mt-1 text-xl font-bold text-[#0F172A]">
+              <h3 className="mt-1 text-xl font-bold text-[#111315]">
                 {order.customerName}
               </h3>
               {order.customerPhone ? (
-                <p className="text-xs text-slate-600 font-mono-tabular">
+                <p className="text-xs text-[#525866] font-mono-tabular">
                   {order.customerPhone}
                 </p>
               ) : null}
@@ -272,14 +272,14 @@ export function OrderDetailPage() {
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <dt className="text-slate-500">Fecha pedido</dt>
-              <dd className="font-semibold font-mono-tabular">
+              <dt className="text-[#868C98]">Fecha pedido</dt>
+              <dd className="font-semibold font-mono-tabular text-[#111315]">
                 {formatShortDate(order.orderedOn)}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Entrega</dt>
-              <dd className="font-semibold">
+              <dt className="text-[#868C98]">Entrega</dt>
+              <dd className="font-semibold text-[#111315]">
                 {order.deliveryOn
                   ? `${formatShortDate(order.deliveryOn)}${order.deliverySlot ? ` · ${order.deliverySlot}` : ''}`
                   : 'Por definir'}
@@ -287,8 +287,8 @@ export function OrderDetailPage() {
             </div>
             {order.deliveryMethod ? (
               <div className="col-span-2">
-                <dt className="text-slate-500">Modalidad</dt>
-                <dd className="font-medium">
+                <dt className="text-[#868C98]">Modalidad</dt>
+                <dd className="font-medium text-[#111315]">
                   {order.deliveryMethod}
                   {order.deliveryAddress ? ` — ${order.deliveryAddress}` : ''}
                 </dd>
@@ -297,20 +297,20 @@ export function OrderDetailPage() {
           </dl>
 
           {/* Ítems */}
-          <div className="pt-3 border-t border-slate-200 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div className="pt-3 border-t border-[#E6E8EC] space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
               Detalle ({order.items.length})
             </p>
-            <ul className="divide-y divide-slate-200 text-xs">
+            <ul className="divide-y divide-[#E6E8EC] text-xs">
               {order.items.map((item, idx) => (
                 <li
                   key={`${item.description}-${idx}`}
                   className="py-1.5 flex items-center justify-between gap-2"
                 >
-                  <span className="text-[#0F172A]">
+                  <span className="text-[#111315]">
                     {item.quantity}× {item.description}
                   </span>
-                  <span className="font-mono-tabular font-semibold">
+                  <span className="font-mono-tabular font-semibold text-[#111315]">
                     {formatMoney(item.totalPriceMinor, order.currency)}
                   </span>
                 </li>
@@ -319,27 +319,27 @@ export function OrderDetailPage() {
           </div>
 
           {/* Totales y Margen directo */}
-          <div className="pt-3 border-t border-slate-200 space-y-1.5 text-sm">
+          <div className="pt-3 border-t border-[#E6E8EC] space-y-1.5 text-sm">
             {order.deliveryFeeMinor > 0 || order.discountMinor > 0 ? (
               <>
                 <div className="flex justify-between text-xs">
-                  <span className="text-slate-500">Subtotal productos</span>
-                  <span className="font-semibold font-mono-tabular text-slate-700">
+                  <span className="text-[#868C98]">Subtotal productos</span>
+                  <span className="font-semibold font-mono-tabular text-[#525866]">
                     {formatMoney(order.subtotalMinor, order.currency)}
                   </span>
                 </div>
                 {order.deliveryFeeMinor > 0 ? (
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-500">Domicilio</span>
-                    <span className="font-semibold font-mono-tabular text-slate-700">
+                    <span className="text-[#868C98]">Domicilio</span>
+                    <span className="font-semibold font-mono-tabular text-[#525866]">
                       {formatMoney(order.deliveryFeeMinor, order.currency)}
                     </span>
                   </div>
                 ) : null}
                 {order.discountMinor > 0 ? (
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-500">Descuento</span>
-                    <span className="font-semibold font-mono-tabular text-[#059669]">
+                    <span className="text-[#868C98]">Descuento</span>
+                    <span className="font-semibold font-mono-tabular text-[#16A34A]">
                       -{formatMoney(order.discountMinor, order.currency)}
                     </span>
                   </div>
@@ -347,27 +347,27 @@ export function OrderDetailPage() {
               </>
             ) : null}
             <div className="flex justify-between">
-              <span className="text-slate-600">Total pedido</span>
-              <span className="font-bold font-mono-tabular">
+              <span className="text-[#525866]">Total pedido</span>
+              <span className="font-bold font-mono-tabular text-[#111315]">
                 {formatMoney(order.totalAmountMinor, order.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Total cobrado</span>
-              <span className="font-bold font-mono-tabular text-[#059669]">
+              <span className="text-[#525866]">Total cobrado</span>
+              <span className="font-bold font-mono-tabular text-[#16A34A]">
                 {formatMoney(profitability.paidConfirmedMinor, order.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Saldo pendiente</span>
+              <span className="text-[#525866]">Saldo pendiente</span>
               <span className="font-bold font-mono-tabular text-[#D97706]">
                 {formatMoney(profitability.balanceDueMinor, order.currency)}
               </span>
             </div>
             {profitability.directExpensesMinor > 0 ? (
               <>
-                <div className="flex justify-between pt-1 border-t border-slate-200">
-                  <span className="text-slate-600">Gastos directos</span>
+                <div className="flex justify-between pt-1 border-t border-[#E6E8EC]">
+                  <span className="text-[#525866]">Gastos directos</span>
                   <span className="font-semibold font-mono-tabular text-[#DC2626]">
                     -
                     {formatMoney(
@@ -377,14 +377,14 @@ export function OrderDetailPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-semibold text-[#0F172A]">
+                  <span className="font-semibold text-[#111315]">
                     Margen directo (cobrado)
                   </span>
                   <span
                     className={[
                       'font-bold font-mono-tabular',
                       profitability.directMarginMinor >= 0
-                        ? 'text-[#059669]'
+                        ? 'text-[#16A34A]'
                         : 'text-[#DC2626]',
                     ].join(' ')}
                   >
@@ -399,9 +399,9 @@ export function OrderDetailPage() {
           </div>
 
           {order.notes ? (
-            <div className="pt-3 border-t border-slate-200 text-xs">
-              <p className="text-slate-500">Notas</p>
-              <p className="mt-0.5 text-[#0F172A]">{order.notes}</p>
+            <div className="pt-3 border-t border-[#E6E8EC] text-xs">
+              <p className="text-[#868C98]">Notas</p>
+              <p className="mt-0.5 text-[#111315]">{order.notes}</p>
             </div>
           ) : null}
         </PaperCard>
@@ -429,11 +429,11 @@ export function OrderDetailPage() {
 
         {/* Historial de Abonos */}
         <Card className="space-y-3">
-          <h3 className="text-sm font-semibold text-[#0F172A]">
+          <h3 className="text-sm font-semibold text-[#111315]">
             Abonos y pagos ({payments.length})
           </h3>
           {payments.length === 0 ? (
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#868C98]">
               Aún no hay abonos registrados para este pedido.
             </p>
           ) : (
@@ -441,7 +441,7 @@ export function OrderDetailPage() {
               {payments.map((payment) => (
                 <div
                   key={payment.id}
-                  className="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 flex items-center justify-between gap-2"
+                  className="rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -449,8 +449,8 @@ export function OrderDetailPage() {
                         className={[
                           'text-sm font-bold font-mono-tabular',
                           payment.status === 'refunded'
-                            ? 'line-through text-[#64748B]'
-                            : 'text-[#059669]',
+                            ? 'line-through text-[#868C98]'
+                            : 'text-[#16A34A]',
                         ].join(' ')}
                       >
                         {formatMoney(payment.amountMinor, payment.currency)}
@@ -459,13 +459,13 @@ export function OrderDetailPage() {
                         <StatusBadge tone="danger" label="Reembolsado" />
                       ) : null}
                     </div>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#868C98]">
                       {formatShortDate(payment.paidOn)} ·{' '}
                       {PAYMENT_METHOD_LABELS[payment.paymentMethod]}
                       {payment.reference ? ` · ${payment.reference}` : ''}
                     </p>
                     {payment.deliveryFeeMinor && payment.deliveryFeeMinor > 0 ? (
-                      <p className="text-[11px] font-mono-tabular text-[#0E6F55]">
+                      <p className="text-[11px] font-mono-tabular text-[#111315]">
                         Pedido{' '}
                         {formatMoney(
                           Math.max(
@@ -514,7 +514,7 @@ export function OrderDetailPage() {
         {/* Gastos Directos Vinculados */}
         <Card className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#0F172A]">
+            <h3 className="text-sm font-semibold text-[#111315]">
               Gastos directos vinculados ({directExpenses.length})
             </h3>
             <Link to={`/gastos/nuevo?orderId=${order.id}`}>
@@ -525,7 +525,7 @@ export function OrderDetailPage() {
             </Link>
           </div>
           {directExpenses.length === 0 ? (
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#868C98]">
               Opcional: vincula empaques, insumos o envíos propios de
               este pedido para ver su margen directo.
             </p>
@@ -535,13 +535,13 @@ export function OrderDetailPage() {
                 <Link
                   key={exp.id}
                   to={`/gastos/${exp.id}${query}`}
-                  className="flex items-center justify-between gap-2 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 hover:bg-slate-100"
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3 hover:bg-[#EDF0F3]"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#0F172A] truncate">
+                    <p className="text-sm font-medium text-[#111315] truncate">
                       {exp.merchant}
                     </p>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#868C98]">
                       {formatShortDate(exp.occurredOn)}
                     </p>
                   </div>
@@ -587,17 +587,17 @@ export function OrderDetailPage() {
 
       {/* Modal Cancelar Pedido */}
       {confirmCancel ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141517]/50 backdrop-blur-[2px]">
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Confirmar cancelación de pedido"
             className="w-full max-w-md rounded-3xl bg-white border border-red-200 p-5 shadow-2xl space-y-4"
           >
-            <h3 className="text-base font-semibold text-[#0F172A]">
+            <h3 className="text-base font-semibold text-[#111315]">
               ¿Cancelar pedido {order.orderNumber}?
             </h3>
-            <p className="text-sm text-[#475569]">
+            <p className="text-sm text-[#525866]">
               El pedido dejará de contar en Ventas Totales y Cartera por Cobrar.
               {order.externalId
                 ? ' Si la sincronización saliente está activa, se escribirá "Cancelado" en Google Sheets para liberar el cupo.'
@@ -667,10 +667,10 @@ export function OrderDetailPage() {
           <img
             src={paymentReceiptUrl}
             alt="Comprobante del pago"
-            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F8FAFC]"
+            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F4F5F7]"
           />
         ) : (
-          <p className="text-sm text-[#64748B]">Cargando comprobante…</p>
+          <p className="text-sm text-[#868C98]">Cargando comprobante…</p>
         )}
       </Sheet>
     </AppShell>

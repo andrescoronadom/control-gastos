@@ -421,7 +421,7 @@ export function ManualExpensePage() {
         backTo={id ? `/gastos/${id}` : '/movimientos'}
         backLabel="Volver"
       >
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando gasto…
         </Card>
       </AppShell>
@@ -436,7 +436,7 @@ export function ManualExpensePage() {
         backLabel="Movimientos"
       >
         <Card className="py-8 text-center space-y-3">
-          <p className="text-sm text-[#0F172A]">
+          <p className="text-sm text-[#111315]">
             No encontramos este gasto para editarlo.
           </p>
           <Link to={`/movimientos${query}`}>
@@ -458,7 +458,7 @@ export function ManualExpensePage() {
         backLabel="Inicio"
       >
         <Card className="py-8 px-5 text-center space-y-5">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-[#ECFDF3] text-[#16A34A] flex items-center justify-center">
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <div className="space-y-1">
@@ -584,8 +584,8 @@ export function ManualExpensePage() {
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-semibold text-[#0F172A]">Posible gasto duplicado</p>
-                <p className="text-xs text-[#475569]">
+                <p className="text-sm font-semibold text-[#111315]">Posible gasto duplicado</p>
+                <p className="text-xs text-[#525866]">
                   Ya existe un gasto similar en fechas cercanas. Compara antes
                   de confirmar:
                 </p>
@@ -593,25 +593,25 @@ export function ManualExpensePage() {
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-2xl bg-white p-2.5 border border-slate-200">
-                <p className="text-[#64748B] mb-1">Nuevo</p>
-                <p className="font-semibold text-[#0F172A] truncate">
+              <div className="rounded-2xl bg-white p-2.5 border border-[#E6E8EC]">
+                <p className="text-[#868C98] mb-1">Nuevo</p>
+                <p className="font-semibold text-[#111315] truncate">
                   {merchant}
                 </p>
-                <p className="text-[#64748B] font-mono-tabular">{occurredOn}</p>
+                <p className="text-[#868C98] font-mono-tabular">{occurredOn}</p>
                 <p className="mt-1 font-bold font-mono-tabular text-[#111315]">
                   {formatMoney(parsedAmountMinor, settings.baseCurrency)}
                 </p>
               </div>
               <div className="rounded-2xl bg-white p-2.5 border border-amber-300">
                 <p className="text-[#D97706] mb-1 font-medium">Existente</p>
-                <p className="font-semibold text-[#0F172A] truncate">
+                <p className="font-semibold text-[#111315] truncate">
                   {duplicateMatches[0].merchant}
                 </p>
-                <p className="text-[#64748B] font-mono-tabular">
+                <p className="text-[#868C98] font-mono-tabular">
                   {duplicateMatches[0].occurredOn}
                 </p>
-                <p className="mt-1 font-bold font-mono-tabular text-[#0F172A]">
+                <p className="mt-1 font-bold font-mono-tabular text-[#111315]">
                   {formatMoney(
                     duplicateMatches[0].totalAmountMinor,
                     duplicateMatches[0].currency,
@@ -762,13 +762,13 @@ export function ManualExpensePage() {
                       className={[
                         'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                         selected
-                          ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                          ? 'bg-[#F0F2F5] border-2 border-[#141517] text-[#111315] font-semibold'
                           : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866] hover:text-[#111315]',
                       ].join(' ')}
                     >
                       <Icon
                         className="h-4 w-4 shrink-0"
-                        style={{ color: selected ? '#111315' : group.color }}
+                        style={{ color: group.color }}
                         aria-hidden="true"
                       />
                       <span>{group.name}</span>
@@ -837,14 +837,14 @@ export function ManualExpensePage() {
                       className={[
                         'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                         selected
-                          ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                          ? 'bg-[#F0F2F5] border-2 border-[#141517] text-[#111315] font-semibold'
                           : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866] hover:text-[#111315]',
                       ].join(' ')}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Icon
                           className="h-4 w-4 shrink-0"
-                          style={{ color: selected ? '#111315' : cat.color }}
+                          style={{ color: cat.color }}
                           aria-hidden="true"
                         />
                         <span className="truncate">{cat.name}</span>
@@ -948,13 +948,13 @@ export function ManualExpensePage() {
                   className={[
                     'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                     selected
-                      ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                      ? 'bg-[#F0F2F5] border-2 border-[#141517] text-[#111315] font-semibold'
                       : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                   ].join(' ')}
                 >
                   <Icon
                     className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: selected ? '#111315' : pocket.color }}
+                    style={{ color: pocket.color }}
                     aria-hidden="true"
                   />
                   <span>{pocket.name}</span>
@@ -1015,7 +1015,7 @@ export function ManualExpensePage() {
         </Card>
 
         {/* Footer Sticky */}
-        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
+        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-[#E6E8EC] bg-white/95 backdrop-blur px-4 py-3">
           <div className="mx-auto max-w-4xl">
             <Button
               type="submit"

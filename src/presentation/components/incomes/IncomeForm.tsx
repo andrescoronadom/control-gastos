@@ -232,17 +232,17 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
   if (savedIncome) {
     return (
       <Card className="py-8 px-5 text-center space-y-5">
-        <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+        <div className="mx-auto h-14 w-14 rounded-2xl bg-[#ECFDF3] text-[#16A34A] flex items-center justify-center">
           <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-lg font-bold text-[#0F172A]">Ingreso guardado</h3>
-          <p className="text-2xl font-bold font-mono-tabular text-[#059669]">
+          <h3 className="text-lg font-bold text-[#111315]">Ingreso guardado</h3>
+          <p className="text-2xl font-bold font-mono-tabular text-[#16A34A]">
             +{formatMoney(savedIncome.amountMinor, savedIncome.currency)}
           </p>
-          <p className="text-sm text-[#475569]">{savedIncome.title}</p>
+          <p className="text-sm text-[#525866]">{savedIncome.title}</p>
           {savedIncome.savedAmountMinor > 0 ? (
-            <p className="text-xs font-medium text-[#0E6F55] font-mono-tabular">
+            <p className="text-xs font-medium text-[#111315] font-mono-tabular">
               Ahorro apartado: {formatMoney(savedIncome.savedAmountMinor, savedIncome.currency)}
               {savedIncome.savedPct ? ` (${savedIncome.savedPct}%)` : ''}
             </p>
@@ -292,7 +292,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="income-amount"
-            className="text-xs font-medium text-[#475569]"
+            className="text-xs font-medium text-[#525866]"
           >
             Monto del ingreso ({currency})
           </label>
@@ -300,7 +300,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
             aria-label="Divisa del ingreso"
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            className="min-h-8 rounded-xl bg-[#F8FAFC] border border-slate-200 px-2.5 text-xs font-semibold text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+            className="min-h-8 rounded-xl bg-[#F4F5F7] border border-[#E6E8EC] px-2.5 text-xs font-semibold text-[#111315] focus:outline-2 focus:outline-[#141517]"
           >
             {CURRENCY_OPTIONS.map((c) => (
               <option key={c} value={c}>
@@ -321,7 +321,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
         />
 
         <div className="flex items-center justify-end gap-2 text-xs">
-          <span className="font-mono-tabular font-semibold text-[#059669]">
+          <span className="font-mono-tabular font-semibold text-[#16A34A]">
             + {formatMoney(parsedAmountMinor, currency)}
           </span>
         </div>
@@ -453,13 +453,13 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
                 className={[
                   'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3.5 rounded-full text-xs font-medium border transition-executive cursor-pointer',
                   selected
-                    ? 'bg-[#C4F82A]/35 border-[#141517] text-[#111315] font-semibold'
+                    ? 'bg-[#F0F2F5] border-2 border-[#141517] text-[#111315] font-semibold'
                     : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC] hover:text-[#111315]',
                 ].join(' ')}
               >
                 <Icon
                   className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: selected ? '#111315' : pocket.color }}
+                  style={{ color: pocket.color }}
                   aria-hidden="true"
                 />
                 <span>{pocket.name}</span>
@@ -592,7 +592,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
         />
       </Card>
 
-      <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
+      <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-[#E6E8EC] bg-white/95 backdrop-blur px-4 py-3">
         <div className="mx-auto max-w-4xl">
           <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
             {busy

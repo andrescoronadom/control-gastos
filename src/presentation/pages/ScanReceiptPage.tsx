@@ -443,17 +443,17 @@ export function ScanReceiptPage() {
         backLabel="Inicio"
       >
         <Card className="py-8 px-5 text-center space-y-5">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-[#ECFDF3] text-[#16A34A] flex items-center justify-center">
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-[#0F172A]">
+            <h3 className="text-lg font-bold text-[#111315]">
               Gasto guardado con factura
             </h3>
-            <p className="text-2xl font-bold font-mono-tabular text-[#0E6F55]">
+            <p className="text-2xl font-bold font-mono-tabular text-[#111315]">
               {formatMoney(savedExpense.totalAmountMinor, savedExpense.currency)}
             </p>
-            <p className="text-sm text-[#475569]">{savedExpense.merchant}</p>
+            <p className="text-sm text-[#525866]">{savedExpense.merchant}</p>
           </div>
 
           <div className="space-y-2.5 pt-2">
@@ -502,10 +502,10 @@ export function ScanReceiptPage() {
                 className={[
                   'rounded-2xl px-2.5 py-2 text-center text-xs font-medium border transition-executive',
                   current
-                    ? 'bg-[#0E6F55] border-[#0E6F55] text-white font-semibold shadow-xs'
+                    ? 'bg-[#141517] border-[#141517] text-[#C4F82A] font-semibold shadow-xs'
                     : completed
-                      ? 'bg-emerald-50 border-emerald-200 text-[#0E6F55]'
-                      : 'bg-white border-slate-200 text-[#64748B]',
+                      ? 'bg-[#ECFDF3] border-emerald-200 text-[#15803D]'
+                      : 'bg-white border-[#E6E8EC] text-[#868C98]',
                 ].join(' ')}
               >
                 {label}
@@ -530,7 +530,7 @@ export function ScanReceiptPage() {
         {/* PASO 1: CAPTURAR FOTO */}
         {step === 1 ? (
           <Card className="space-y-4">
-            <p className="text-sm text-[#475569]">
+            <p className="text-sm text-[#525866]">
               Captura una foto de tu factura o selecciónala de la galería. Se
               comprimirá localmente (≤ 350 KB) antes de extraer comercio, fecha y
               total.
@@ -539,13 +539,13 @@ export function ScanReceiptPage() {
             {processingStatus ? (
               <div
                 role="status"
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-3"
+                className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-4 text-center space-y-3"
               >
                 <RefreshCw
-                  className="h-6 w-6 text-[#0E6F55] animate-spin mx-auto"
+                  className="h-6 w-6 text-[#111315] animate-spin mx-auto"
                   aria-hidden="true"
                 />
-                <p className="text-sm font-semibold text-[#0E6F55]">
+                <p className="text-sm font-semibold text-[#111315]">
                   {processingStatus}
                 </p>
                 {compressed ? (
@@ -561,7 +561,7 @@ export function ScanReceiptPage() {
             ) : (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-[#0E6F55] text-white hover:bg-[#0B5A45] font-semibold shadow-sm transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]">
+                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-full bg-[#C4F82A] text-[#111315] text-on-lime hover:bg-[#B4EC15] font-semibold shadow-sm transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#141517]">
                     <input
                       type="file"
                       accept="image/*"
@@ -577,7 +577,7 @@ export function ScanReceiptPage() {
                     <span className="pointer-events-none">Tomar Foto</span>
                   </div>
 
-                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E6F55]">
+                  <div className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 w-full px-5 text-base rounded-full bg-white text-[#111315] border border-[#E6E8EC] hover:bg-[#F4F5F7] font-medium shadow-2xs transition-executive select-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#141517]">
                     <input
                       type="file"
                       accept="image/*"
@@ -603,10 +603,10 @@ export function ScanReceiptPage() {
                   <span>Usar cámara integrada (alternativa)</span>
                 </Button>
 
-                <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-1.5">
+                <div className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-3 space-y-1.5">
                   <label
                     htmlFor="scan-native-fallback"
-                    className="block text-xs font-medium text-[#475569]"
+                    className="block text-xs font-medium text-[#525866]"
                   >
                     Selector directo (respaldo si tu celular no abre los botones de arriba)
                   </label>
@@ -616,7 +616,7 @@ export function ScanReceiptPage() {
                     accept="image/*"
                     aria-label="Selector directo de imagen de factura"
                     onChange={handleFileChange}
-                    className="block w-full text-xs text-[#475569] file:mr-3 file:min-h-11 file:rounded-2xl file:border file:border-slate-300 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0F172A] file:shadow-2xs file:cursor-pointer hover:file:bg-slate-50"
+                    className="block w-full text-xs text-[#525866] file:mr-3 file:min-h-11 file:rounded-full file:border file:border-[#E6E8EC] file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#111315] file:shadow-2xs file:cursor-pointer hover:file:bg-[#F4F5F7]"
                   />
                 </div>
               </div>
@@ -648,11 +648,11 @@ export function ScanReceiptPage() {
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                  <h3 className="text-sm font-semibold text-[#111315]">
                     Factura adjunta
                   </h3>
                   {compressed ? (
-                    <p className="text-xs text-[#64748B] font-mono-tabular">
+                    <p className="text-xs text-[#868C98] font-mono-tabular">
                       {Math.round(compressed.sizeBytes / 1024)} KB ·{' '}
                       {compressed.width}×{compressed.height}
                     </p>
@@ -676,7 +676,7 @@ export function ScanReceiptPage() {
                 <img
                   src={previewUrl}
                   alt="Vista previa de la factura"
-                  className="w-full max-h-48 object-contain rounded-2xl bg-[#F8FAFC] border border-slate-200"
+                  className="w-full max-h-48 object-contain rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC]"
                 />
               ) : null}
             </Card>
@@ -687,7 +687,7 @@ export function ScanReceiptPage() {
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="scan-amount"
-                    className="text-xs font-medium text-[#475569]"
+                    className="text-xs font-medium text-[#525866]"
                   >
                     Monto Total ({settings.baseCurrency})
                   </label>
@@ -702,7 +702,7 @@ export function ScanReceiptPage() {
                   error={fieldErrors.amountMinor}
                 />
                 <div className="flex items-center justify-end text-xs">
-                  <span className="font-mono-tabular font-semibold text-[#0E6F55]">
+                  <span className="font-mono-tabular font-semibold text-[#111315]">
                     = {formatMoney(parsedAmountMinor, settings.baseCurrency)}
                   </span>
                 </div>
@@ -710,7 +710,7 @@ export function ScanReceiptPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#475569]">
+                  <span className="text-xs font-medium text-[#525866]">
                     Comercio / Emisor
                   </span>
                   {confidenceBadge(extraction?.merchant?.confidence)}
@@ -726,7 +726,7 @@ export function ScanReceiptPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#475569]">
+                    <span className="text-xs font-medium text-[#525866]">
                       Fecha de compra
                     </span>
                     {confidenceBadge(extraction?.occurredOn?.confidence)}
@@ -752,19 +752,19 @@ export function ScanReceiptPage() {
 
             {items.length > 0 ? (
               <PaperCard className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                   Ítems detectados ({items.length})
                 </p>
-                <ul className="divide-y divide-slate-200 text-xs">
+                <ul className="divide-y divide-[#E6E8EC] text-xs">
                   {items.map((item, idx) => (
                     <li
                       key={`${item.description}-${idx}`}
                       className="py-1.5 flex items-center justify-between gap-2"
                     >
-                      <span className="text-[#0F172A] truncate">
+                      <span className="text-[#111315] truncate">
                         {item.description}
                       </span>
-                      <span className="font-mono-tabular font-semibold text-[#0F172A] shrink-0">
+                      <span className="font-mono-tabular font-semibold text-[#111315] shrink-0">
                         {formatMoney(
                           item.totalPriceMinor,
                           settings.baseCurrency,
@@ -801,14 +801,14 @@ export function ScanReceiptPage() {
           <div className="space-y-4">
             <Card className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#0F172A] truncate">
+                <p className="text-sm font-semibold text-[#111315] truncate">
                   {merchant}
                 </p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
+                <p className="text-xs text-[#868C98] font-mono-tabular">
                   {occurredOn}
                 </p>
               </div>
-              <p className="text-lg font-bold font-mono-tabular text-[#0E6F55] shrink-0">
+              <p className="text-lg font-bold font-mono-tabular text-[#111315] shrink-0">
                 {formatMoney(parsedAmountMinor, settings.baseCurrency)}
               </p>
             </Card>
@@ -821,10 +821,10 @@ export function ScanReceiptPage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="text-sm font-semibold text-[#111315]">
                       Posible gasto duplicado
                     </p>
-                    <p className="text-xs text-[#475569]">
+                    <p className="text-xs text-[#525866]">
                       Existe un registro similar ({duplicateMatches[0].merchant} ·{' '}
                       {duplicateMatches[0].occurredOn}).
                     </p>
@@ -856,10 +856,10 @@ export function ScanReceiptPage() {
             <Card className="p-3.5">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <span className="text-sm font-medium text-[#0F172A] block">
+                  <span className="text-sm font-medium text-[#111315] block">
                     Dividir factura entre varios grupos/categorías
                   </span>
-                  <span className="text-xs text-[#64748B]">
+                  <span className="text-xs text-[#868C98]">
                     Reparte un comprobante mixto conservando esta misma foto.
                   </span>
                 </div>
@@ -882,7 +882,7 @@ export function ScanReceiptPage() {
                       );
                     }
                   }}
-                  className="h-5 w-5 rounded accent-[#0E6F55] shrink-0"
+                  className="h-5 w-5 rounded accent-[#141517] shrink-0 cursor-pointer"
                 />
               </label>
             </Card>
@@ -900,7 +900,7 @@ export function ScanReceiptPage() {
             ) : (
               <>
                 <Card className="space-y-2">
-                  <span className="block text-xs font-medium text-[#475569]">
+                  <span className="block text-xs font-medium text-[#525866]">
                     Grupo
                   </span>
                   <div
@@ -929,12 +929,11 @@ export function ScanReceiptPage() {
                               setCategoryId('');
                             }
                           }}
-                          style={selected ? { borderColor: group.color } : undefined}
                           className={[
                             'inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                             selected
-                              ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
-                              : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                              ? 'bg-[#F0F2F5] text-[#111315] border-2 border-[#141517] font-semibold'
+                              : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866]',
                           ].join(' ')}
                         >
                           <Icon
@@ -945,7 +944,7 @@ export function ScanReceiptPage() {
                           <span>{group.name}</span>
                           {selected ? (
                             <Check
-                              className="h-3.5 w-3.5 text-[#0E6F55]"
+                              className="h-3.5 w-3.5 text-[#111315]"
                               aria-hidden="true"
                             />
                           ) : null}
@@ -961,7 +960,7 @@ export function ScanReceiptPage() {
                 </Card>
 
                 <Card className="space-y-2">
-                  <span className="block text-xs font-medium text-[#475569]">
+                  <span className="block text-xs font-medium text-[#525866]">
                     Categoría
                   </span>
                   <div
@@ -979,12 +978,11 @@ export function ScanReceiptPage() {
                           role="radio"
                           aria-checked={selected}
                           onClick={() => setCategoryId(cat.id)}
-                          style={selected ? { borderColor: cat.color } : undefined}
                           className={[
                             'flex items-center justify-between gap-2 min-h-11 px-3 rounded-2xl text-left text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                             selected
-                              ? 'bg-emerald-50/50 text-[#0F172A] border-2 font-semibold'
-                              : 'bg-[#F8FAFC] border-slate-200 text-[#475569]',
+                              ? 'bg-[#F0F2F5] text-[#111315] border-2 border-[#141517] font-semibold'
+                              : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#525866]',
                           ].join(' ')}
                         >
                           <span className="flex items-center gap-2 min-w-0">
@@ -997,7 +995,7 @@ export function ScanReceiptPage() {
                           </span>
                           {selected ? (
                             <Check
-                              className="h-3.5 w-3.5 shrink-0 text-[#0E6F55]"
+                              className="h-3.5 w-3.5 shrink-0 text-[#111315]"
                               aria-hidden="true"
                             />
                           ) : null}
@@ -1015,7 +1013,7 @@ export function ScanReceiptPage() {
             )}
 
             <Card className="space-y-3">
-              <span className="block text-xs font-medium text-[#475569]">
+              <span className="block text-xs font-medium text-[#525866]">
                 Método de pago
               </span>
               <div
@@ -1033,10 +1031,10 @@ export function ScanReceiptPage() {
                       aria-checked={selected}
                       onClick={() => setPaymentMethod(opt.value)}
                       className={[
-                        'min-h-11 md:min-h-9 px-3.5 rounded-2xl text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
+                        'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium border transition-executive cursor-pointer',
                         selected
-                          ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
-                          : 'bg-[#F8FAFC] text-[#475569] border-slate-200',
+                          ? 'bg-[#141517] text-white border-[#141517] font-semibold'
+                          : 'bg-[#F4F5F7] text-[#525866] border-[#E6E8EC]',
                       ].join(' ')}
                     >
                       {opt.label}
@@ -1055,7 +1053,7 @@ export function ScanReceiptPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="scan-income-pocket"
-                  className="block text-xs font-medium text-[#475569]"
+                  className="block text-xs font-medium text-[#525866]"
                 >
                   Bolsa de ingreso (opcional)
                 </label>
@@ -1063,7 +1061,7 @@ export function ScanReceiptPage() {
                   id="scan-income-pocket"
                   value={incomePocketId}
                   onChange={(e) => setIncomePocketId(e.target.value)}
-                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   <option value="">Sin bolsa asignada</option>
                   {activePockets.map((pocket) => {
@@ -1082,7 +1080,7 @@ export function ScanReceiptPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="scan-linked-order"
-                  className="block text-xs font-medium text-[#475569]"
+                  className="block text-xs font-medium text-[#525866]"
                 >
                   Vincular a pedido (gasto directo opcional)
                 </label>
@@ -1090,7 +1088,7 @@ export function ScanReceiptPage() {
                   id="scan-linked-order"
                   value={linkedOrderId}
                   onChange={(e) => setLinkedOrderId(e.target.value)}
-                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   <option value="">Sin vincular a un pedido</option>
                   {orders
@@ -1143,7 +1141,7 @@ export function ScanReceiptPage() {
           <img
             src={previewUrl}
             alt="Factura ampliada"
-            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F8FAFC]"
+            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F4F5F7]"
           />
         ) : null}
       </Sheet>

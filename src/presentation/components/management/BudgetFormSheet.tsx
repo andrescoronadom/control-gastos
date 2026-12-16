@@ -23,6 +23,12 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
+import {
+  ADMIN_CHECKBOX_CARD_CLASS,
+  ADMIN_ERROR_BANNER_CLASS,
+  ADMIN_SELECT_CLASS,
+  AdminFormFooter,
+} from './AdminFormFooter';
 
 export interface BudgetFormSheetProps {
   open: boolean;
@@ -191,10 +197,7 @@ export function BudgetFormSheet({
       >
         <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-sm text-[#DC2626]"
-            >
+            <div role="alert" className={ADMIN_ERROR_BANNER_CLASS}>
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{formError}</span>
             </div>
@@ -225,7 +228,7 @@ export function BudgetFormSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="budget-target-select"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-xs font-medium text-[#525866]"
               >
                 {targetType === 'group' ? 'Grupo objetivo' : 'Categoría objetivo'}
               </label>
@@ -233,7 +236,7 @@ export function BudgetFormSheet({
                 id="budget-target-select"
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0E6F55]/30 focus:border-[#0E6F55]"
+                className={ADMIN_SELECT_CLASS}
               >
                 {targetOptions.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -242,7 +245,7 @@ export function BudgetFormSheet({
                 ))}
               </select>
               {fieldErrors.targetId ? (
-                <p className="text-xs text-[#DC2626]">{fieldErrors.targetId}</p>
+                <p className="text-xs text-[#EF4444]">{fieldErrors.targetId}</p>
               ) : null}
             </div>
 
@@ -307,51 +310,41 @@ export function BudgetFormSheet({
             />
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+          <label className={ADMIN_CHECKBOX_CARD_CLASS}>
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 rounded accent-[#0E6F55]"
+              className="h-4 w-4 rounded accent-[#141517]"
             />
             <span>Presupuesto activo (visible en Inicio y Tableros)</span>
           </label>
 
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            {isEditing ? (
-              <Button
-                type="button"
-                variant="danger"
-                size="md"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                Eliminar presupuesto
-              </Button>
-            ) : (
-              <span />
-            )}
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                disabled={busy}
-                onClick={onClose}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" size="md" disabled={busy}>
-                {busy
-                  ? 'Guardando...'
-                  : isEditing
-                    ? 'Guardar cambios'
-                    : 'Crear presupuesto'}
-              </Button>
-            </div>
-          </div>
+          <AdminFormFooter
+            busy={busy}
+            submitLabel={
+              busy
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Crear presupuesto'
+            }
+            onCancel={onClose}
+            leftActions={
+              isEditing ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" aria-hidden="true" />
+                  <span>Eliminar presupuesto</span>
+                </Button>
+              ) : undefined
+            }
+          />
         </form>
       </Sheet>
 

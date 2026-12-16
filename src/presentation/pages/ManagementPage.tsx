@@ -748,7 +748,7 @@ export function ManagementPage() {
         {feedback ? (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-[#059669]"
+            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-[#ECFDF3] px-3.5 py-2.5 text-xs font-medium text-[#15803D]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{feedback}</span>
@@ -879,97 +879,97 @@ export function ManagementPage() {
 
             {/* Organización y Reglas */}
             <section aria-label="Organización y reglas" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
                 Organización y reglas
               </h3>
-              <Card className="p-0 overflow-hidden divide-y divide-slate-100">
+              <Card className="p-0 overflow-hidden divide-y divide-[#E6E8EC]">
                 <Link
                   to="/perfil/preferencias"
-                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-[#F4F5F7] transition-executive"
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <SlidersHorizontal
-                      className="h-4 w-4 text-[#0E6F55] shrink-0"
+                      className="h-4 w-4 text-[#111315] shrink-0"
                       aria-hidden="true"
                     />
                     <span>
-                      <span className="text-sm font-semibold text-[#0F172A] block">
+                      <span className="text-sm font-semibold text-[#111315] block">
                         Preferencias
                       </span>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#868C98]">
                         Inicio:{' '}
                         {HOME_DISPLAY_LABELS[settings.homeDisplayMode ?? 'both']} ·
                         Corte día {settings.monthStartDay ?? 1}
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
                 </Link>
 
                 <Link
                   to="/perfil/etiquetas"
-                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-[#F4F5F7] transition-executive"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Hash className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <Hash className="h-4 w-4 text-[#111315] shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="text-sm font-semibold text-[#0F172A] block">
+                      <span className="text-sm font-semibold text-[#111315] block">
                         Etiquetas #
                       </span>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#868C98]">
                         {tagsList.length} etiquetas registradas
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
                 </Link>
 
                 <Link
                   to="/perfil/bolsas"
-                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-[#F4F5F7] transition-executive"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Wallet className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <Wallet className="h-4 w-4 text-[#111315] shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="text-sm font-semibold text-[#0F172A] block">
+                      <span className="text-sm font-semibold text-[#111315] block">
                         Bolsas de ingreso
                       </span>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#868C98]">
                         {activePockets.length} bolsas activas
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
                 </Link>
 
                 <Link
                   to="/perfil/presupuestos"
-                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-[#F4F5F7] transition-executive"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Target className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <Target className="h-4 w-4 text-[#111315] shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="text-sm font-semibold text-[#0F172A] block">
+                      <span className="text-sm font-semibold text-[#111315] block">
                         Presupuestos
                       </span>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#868C98]">
                         {budgetEvaluations.length} activos
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
                 </Link>
               </Card>
             </section>
 
             {/* Personalización: Moneda y Apariencia */}
             <section aria-label="Personalización" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
                 Personalización
               </h3>
               <Card className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-[#0F172A]">
+                  <span className="text-sm font-semibold text-[#111315]">
                     Moneda
                   </span>
                   <select
@@ -978,7 +978,7 @@ export function ManagementPage() {
                     onChange={(e) =>
                       void handleChangeCurrency(e.target.value as CurrencyCode)
                     }
-                    className="min-h-10 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-sm font-semibold text-[#0F172A]"
+                    className="min-h-10 rounded-xl border border-[#E6E8EC] bg-[#F4F5F7] px-3 text-sm font-semibold text-[#111315] focus:outline-2 focus:outline-[#141517]"
                   >
                     {CURRENCIES.map((code) => (
                       <option key={code} value={code}>
@@ -989,7 +989,7 @@ export function ManagementPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-sm font-semibold text-[#0F172A] block">
+                  <span className="text-sm font-semibold text-[#111315] block">
                     Apariencia
                   </span>
                   <SegmentedControl
@@ -1004,26 +1004,26 @@ export function ManagementPage() {
 
             {/* Integraciones y Datos */}
             <section aria-label="Integraciones y datos" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
                 Integraciones y datos
               </h3>
               <Card className="p-0 overflow-hidden">
                 <Link
                   to="/perfil/datos"
-                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-[#F4F5F7] transition-executive"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Cloud className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <Cloud className="h-4 w-4 text-[#111315] shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="text-sm font-semibold text-[#0F172A] block">
+                      <span className="text-sm font-semibold text-[#111315] block">
                         Nube, Google Sheets, OCR y Respaldos
                       </span>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#868C98]">
                         Exportar CSV/JSON · Restaurar respaldo · Conectar cuentas
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#868C98]" aria-hidden="true" />
                 </Link>
               </Card>
             </section>
@@ -1165,15 +1165,15 @@ export function ManagementPage() {
             </Button>
 
             {loadingBudgets ? (
-              <Card className="py-6 text-center text-sm text-[#64748B]">
+              <Card className="py-6 text-center text-sm text-[#868C98]">
                 Cargando presupuestos…
               </Card>
             ) : budgetEvaluations.length === 0 ? (
               <Card className="py-8 text-center space-y-2">
-                <p className="text-sm font-medium text-[#0F172A]">
+                <p className="text-sm font-medium text-[#111315]">
                   Aún no has definido presupuestos
                 </p>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#868C98]">
                   Crea topes por grupo o por categoría para recibir alertas
                   visuales.
                 </p>
@@ -1221,11 +1221,11 @@ export function ManagementPage() {
         {activeSection === 'datos' ? (
           <div className="space-y-3">
             {/* Sincronización en la Nube (Supabase) */}
-            <Card className="space-y-4 border-emerald-200/80">
+            <Card className="space-y-4 border-[#E6E8EC]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Cloud className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                  <Cloud className="h-4 w-4 text-[#111315]" aria-hidden="true" />
+                  <h3 className="text-sm font-semibold text-[#111315]">
                     Sincronización en la Nube (Supabase)
                   </h3>
                 </div>
@@ -1271,7 +1271,7 @@ export function ManagementPage() {
               ) : null}
 
               {cloud.configSource !== 'env' ? (
-                <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">
+                <div className="space-y-3 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3">
                   <TextField
                     label="Supabase Project URL"
                     placeholder="https://xxxx.supabase.co"
@@ -1328,7 +1328,7 @@ export function ManagementPage() {
                   <button
                     type="button"
                     onClick={() => setShowEmailAuth((v) => !v)}
-                    className="inline-flex items-center gap-1.5 min-h-9 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-9 text-xs font-medium text-[#525866] hover:text-[#111315] cursor-pointer"
                   >
                     {showEmailAuth ? (
                       <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -1339,7 +1339,7 @@ export function ManagementPage() {
                   </button>
 
                   {showEmailAuth ? (
-                    <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3">
+                    <div className="space-y-3 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <TextField
                           label="Correo electrónico"
@@ -1358,7 +1358,7 @@ export function ManagementPage() {
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2">
                         <Button
-                          variant="primary"
+                          variant="dark"
                           size="md"
                           disabled={authBusy}
                           onClick={() => void handleCloudSignIn()}
@@ -1407,10 +1407,10 @@ export function ManagementPage() {
             {/* Motor OCR Dual */}
             <Card className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+                <h3 className="text-sm font-semibold text-[#111315]">
                   Motor OCR Dual de Facturas
                 </h3>
-                <span className="text-xs font-mono-tabular text-[#64748B]">
+                <span className="text-xs font-mono-tabular text-[#868C98]">
                   {receiptStats.count} facturas · {receiptStats.totalKb} KB
                 </span>
               </div>
@@ -1461,7 +1461,7 @@ export function ManagementPage() {
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
-                  variant="primary"
+                  variant="dark"
                   size="md"
                   onClick={() => void handleSaveOcrConfig()}
                 >
@@ -1484,7 +1484,7 @@ export function ManagementPage() {
             {/* Conexión Google Sheets */}
             <Card className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+                <h3 className="text-sm font-semibold text-[#111315]">
                   Conexión Google Sheets (Pedidos Web)
                 </h3>
                 {settings.lastOrdersSyncAt ? (
@@ -1527,12 +1527,12 @@ export function ManagementPage() {
                 </Button>
               </div>
 
-              <label className="flex items-start gap-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 text-xs text-[#475569] cursor-pointer">
+              <label className="flex items-start gap-2.5 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3 text-xs text-[#525866] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={sheetsWriteBackEnabled}
                   onChange={(e) => setSheetsWriteBackEnabled(e.target.checked)}
-                  className="mt-0.5"
+                  className="mt-0.5 accent-[#141517]"
                 />
                 <span>
                   <strong>Sincronizar estados y pagos hacia el Sheet</strong>
@@ -1541,7 +1541,7 @@ export function ManagementPage() {
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
-                  variant="primary"
+                  variant="dark"
                   size="md"
                   onClick={() => void handleSaveSheetsConfig()}
                 >
@@ -1560,7 +1560,7 @@ export function ManagementPage() {
 
             {/* Exportación CSV */}
             <Card className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+              <h3 className="text-sm font-semibold text-[#111315]">
                 Exportar a CSV (Excel)
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1606,18 +1606,18 @@ export function ManagementPage() {
             {/* Respaldo y Restauración JSON */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+                <h3 className="text-sm font-semibold text-[#111315]">
                   Respaldo y Restauración JSON
                 </h3>
                 <StatusBadge tone="success" label="Portabilidad local" />
               </div>
 
-              <label className="flex items-center gap-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 text-xs text-[#334155] cursor-pointer">
+              <label className="flex items-center gap-2.5 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 py-2.5 text-xs text-[#111315] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeReceiptsInBackup}
                   onChange={(e) => setIncludeReceiptsInBackup(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#0E6F55]"
+                  className="h-4 w-4 rounded accent-[#141517]"
                 />
                 <span>
                   Incluir fotos de facturas comprimidas ({receiptStats.totalKb}{' '}
@@ -1627,7 +1627,7 @@ export function ManagementPage() {
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
-                  variant="primary"
+                  variant="dark"
                   size="md"
                   disabled={exportBusy}
                   onClick={() => void handleExportJsonBackup()}
@@ -1635,7 +1635,7 @@ export function ManagementPage() {
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Exportar respaldo JSON</span>
                 </Button>
-                <label className="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-2xl bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer">
+                <label className="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-full bg-white border border-[#E6E8EC] text-xs font-medium text-[#111315] hover:bg-[#F4F5F7] cursor-pointer">
                   <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Importar respaldo JSON</span>
                   <input

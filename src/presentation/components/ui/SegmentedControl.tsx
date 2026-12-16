@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({
   value,
   options,
   onChange,
-  tone = 'lime',
+  tone = 'obsidian',
 }: SegmentedControlProps<T>) {
   const labelId = useId();
 

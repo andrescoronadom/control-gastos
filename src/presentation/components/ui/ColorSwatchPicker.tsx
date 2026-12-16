@@ -35,7 +35,7 @@ export function ColorSwatchPicker({
 
   return (
     <div className="space-y-1.5">
-      <span id={labelId} className="block text-xs font-medium text-[#475569]">
+      <span id={labelId} className="block text-xs font-medium text-[#525866]">
         {label}
       </span>
       <div
@@ -57,7 +57,7 @@ export function ColorSwatchPicker({
               className={[
                 'h-9 w-9 md:h-8 md:w-8 rounded-xl flex items-center justify-center cursor-pointer transition-executive',
                 selected
-                  ? 'ring-2 ring-[#0F172A] ring-offset-2 ring-offset-white'
+                  ? 'ring-2 ring-[#141517] ring-offset-2 ring-offset-white'
                   : 'opacity-85 hover:opacity-100',
               ].join(' ')}
             >

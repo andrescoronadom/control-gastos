@@ -227,16 +227,16 @@ export function RegisterPaymentSheet({
         description={`${order.customerName} · ${order.orderNumber}`}
       >
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-xs font-medium text-[#475569]">
+              <span className="text-xs font-medium text-[#525866]">
                 Saldo pendiente:{' '}
                 <strong className="font-mono-tabular text-sm text-[#D97706]">
                   {formatMoney(balanceDueMinor, order.currency)}
                 </strong>
               </span>
               {order.deliveryFeeMinor > 0 ? (
-                <span className="block text-[11px] text-[#64748B] font-mono-tabular">
+                <span className="block text-[11px] text-[#868C98] font-mono-tabular">
                   Productos {formatMoney(remainingProductsMinor, order.currency)} · Domicilio{' '}
                   {formatMoney(remainingDeliveryFeeMinor, order.currency)}
                 </span>
@@ -379,7 +379,7 @@ export function RegisterPaymentSheet({
                   onValueChange={setDeliveryAmountText}
                   error={fieldErrors.deliveryFeeMinor}
                 />
-                <p className="text-[11px] text-[#64748B] font-mono-tabular">
+                <p className="text-[11px] text-[#868C98] font-mono-tabular">
                   Domicilio: {formatMoney(parsedDeliveryMinor, order.currency)}
                   {remainingDeliveryFeeMinor > 0
                     ? ` · Precargado (${formatMoney(remainingDeliveryFeeMinor, order.currency)})`
@@ -390,7 +390,7 @@ export function RegisterPaymentSheet({
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-xs font-medium text-[#475569]">
+            <span className="block text-xs font-medium text-[#525866]">
               Método de pago
             </span>
             <div
@@ -425,7 +425,7 @@ export function RegisterPaymentSheet({
             <div>
               <label
                 htmlFor="payment-pocket"
-                className="block text-xs font-medium text-[#475569] mb-1.5"
+                className="block text-xs font-medium text-[#525866] mb-1.5"
               >
                 Análisis de ingresos
               </label>
@@ -457,17 +457,17 @@ export function RegisterPaymentSheet({
             />
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-2.5 space-y-2">
+          <div className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="payment-receipt-input"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866]"
               >
                 <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Comprobante de pago (opcional)</span>
               </label>
               {attachingReceipt ? (
-                <span className="text-[11px] font-medium text-[#0E6F55]">
+                <span className="text-[11px] font-medium text-[#111315]">
                   Procesando comprobante…
                 </span>
               ) : null}
@@ -481,7 +481,7 @@ export function RegisterPaymentSheet({
                 accept="image/*"
                 aria-label="Adjuntar comprobante"
                 onChange={handleAttachReceipt}
-                className="flex-1 block w-full text-xs text-[#475569] file:mr-2.5 file:min-h-9 file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#0F172A] file:shadow-2xs file:cursor-pointer hover:file:bg-slate-50"
+                className="flex-1 block w-full text-xs text-[#525866] file:mr-2.5 file:min-h-9 file:rounded-full file:border file:border-[#E6E8EC] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#111315] file:shadow-2xs file:cursor-pointer hover:file:bg-[#F4F5F7]"
               />
 
               <Button
@@ -496,7 +496,7 @@ export function RegisterPaymentSheet({
             </div>
 
             {compressedReceipt ? (
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs text-[#059669] font-medium">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#ECFDF3] border border-emerald-200 px-3 py-1.5 text-xs text-[#15803D] font-medium">
                 <span className="inline-flex items-center gap-1.5 min-w-0">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">
@@ -508,7 +508,7 @@ export function RegisterPaymentSheet({
                   type="button"
                   onClick={handleClearReceipt}
                   aria-label="Quitar comprobante"
-                  className="inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[#475569] hover:text-[#DC2626] hover:bg-white cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[#525866] hover:text-[#DC2626] hover:bg-white cursor-pointer shrink-0"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Quitar</span>

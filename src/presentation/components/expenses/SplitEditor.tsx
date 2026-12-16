@@ -156,13 +156,13 @@ export function SplitEditor({
   };
 
   return (
-    <Card className="space-y-3 border-emerald-200/80">
+    <Card className="space-y-3 border-[#E6E8EC]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[#0F172A]">
+          <h3 className="text-sm font-semibold text-[#111315]">
             División de factura ({rows.length} líneas)
           </h3>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#868C98]">
             Reparte el total exacto entre grupos o categorías sin duplicar el
             gasto.
           </p>
@@ -187,10 +187,10 @@ export function SplitEditor({
         {rows.map((row, index) => (
           <div
             key={row.id}
-            className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5"
+            className="rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] p-3 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
                 Línea #{index + 1}
               </span>
               {rows.length > 2 ? (
@@ -209,7 +209,7 @@ export function SplitEditor({
               <div className="space-y-1">
                 <label
                   htmlFor={`split-group-${row.id}`}
-                  className="block text-xs font-medium text-[#475569]"
+                  className="block text-xs font-medium text-[#525866]"
                 >
                   Grupo
                 </label>
@@ -219,7 +219,7 @@ export function SplitEditor({
                   onChange={(e) =>
                     updateRow(row.id, { groupId: e.target.value })
                   }
-                  className="w-full min-h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 rounded-2xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -232,7 +232,7 @@ export function SplitEditor({
               <div className="space-y-1">
                 <label
                   htmlFor={`split-category-${row.id}`}
-                  className="block text-xs font-medium text-[#475569]"
+                  className="block text-xs font-medium text-[#525866]"
                 >
                   Categoría
                 </label>
@@ -242,7 +242,7 @@ export function SplitEditor({
                   onChange={(e) =>
                     updateRow(row.id, { categoryId: e.target.value })
                   }
-                  className="w-full min-h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                  className="w-full min-h-11 rounded-2xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -273,10 +273,10 @@ export function SplitEditor({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EDF1F7] px-3.5 py-2.5 text-xs">
-        <span className="text-[#475569]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F4F5F7] px-3.5 py-2.5 text-xs">
+        <span className="text-[#525866]">
           Asignado:{' '}
-          <strong className="font-mono-tabular text-[#0F172A]">
+          <strong className="font-mono-tabular text-[#111315]">
             {formatMoney(validation.sumMinor, currency)}
           </strong>{' '}
           / {formatMoney(totalAmountMinor, currency)}
@@ -286,7 +286,7 @@ export function SplitEditor({
           <button
             type="button"
             onClick={fillMissingOnLastRow}
-            className="font-semibold text-[#0E6F55] hover:underline cursor-pointer"
+            className="font-semibold text-[#111315] underline hover:opacity-80 cursor-pointer"
           >
             Completar faltante en última línea
           </button>

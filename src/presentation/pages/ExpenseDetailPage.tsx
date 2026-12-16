@@ -45,7 +45,7 @@ export function ExpenseDetailPage() {
         backTo="/movimientos"
         backLabel="Movimientos"
       >
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando detalle…
         </Card>
       </AppShell>
@@ -60,7 +60,7 @@ export function ExpenseDetailPage() {
         backLabel="Movimientos"
       >
         <Card className="py-8 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#0F172A]">
+          <p className="text-sm font-semibold text-[#111315]">
             No encontramos este gasto
           </p>
           <Link to={`/movimientos${query}`}>
@@ -113,18 +113,18 @@ export function ExpenseDetailPage() {
       <div className="space-y-4">
         {/* Excepción de legibilidad Nivel 3: papel digital claro */}
         <PaperCard className="space-y-4">
-          <div className="border-b border-slate-200 pb-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div className="border-b border-[#E6E8EC] pb-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
               Comprobante de gasto
             </p>
-            <h3 className="mt-1 text-xl font-bold text-[#0F172A]">
+            <h3 className="mt-1 text-xl font-bold text-[#111315]">
               {expense.merchant}
             </h3>
-            <p className="mt-2 text-3xl font-bold font-mono-tabular text-[#0F172A]">
+            <p className="mt-2 text-3xl font-bold font-mono-tabular text-[#111315]">
               {formatMoney(expense.totalAmountMinor, expense.currency)}
             </p>
             {expense.taxAmountMinor && expense.taxAmountMinor > 0 ? (
-              <p className="mt-1 text-xs font-mono-tabular text-slate-600">
+              <p className="mt-1 text-xs font-mono-tabular text-[#525866]">
                 Incluye IVA / impuesto:{' '}
                 {formatMoney(expense.taxAmountMinor, expense.currency)}
               </p>
@@ -133,21 +133,21 @@ export function ExpenseDetailPage() {
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-xs text-slate-500">Fecha de compra</dt>
-              <dd className="font-medium capitalize">
+              <dt className="text-xs text-[#868C98]">Fecha de compra</dt>
+              <dd className="font-medium capitalize text-[#111315]">
                 {formatDayHeader(expense.occurredOn)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Método de pago</dt>
-              <dd className="font-medium">
+              <dt className="text-xs text-[#868C98]">Método de pago</dt>
+              <dd className="font-medium text-[#111315]">
                 {PAYMENT_METHOD_LABELS[expense.paymentMethod]}
               </dd>
             </div>
             {pocket ? (
               <div>
-                <dt className="text-xs text-slate-500">Bolsa de ingreso</dt>
-                <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5">
+                <dt className="text-xs text-[#868C98]">Bolsa de ingreso</dt>
+                <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5 text-[#111315]">
                   <PocketIcon
                     className="h-4 w-4"
                     style={{ color: pocket.color }}
@@ -158,54 +158,54 @@ export function ExpenseDetailPage() {
               </div>
             ) : null}
             <div>
-              <dt className="text-xs text-slate-500">Grupo</dt>
-              <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5">
+              <dt className="text-xs text-[#868C98]">Grupo</dt>
+              <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5 text-[#111315]">
                 <GroupIcon
                   className="h-4 w-4"
-                  style={{ color: group?.color ?? '#0E6F55' }}
+                  style={{ color: group?.color ?? '#141517' }}
                   aria-hidden="true"
                 />
                 <span>{group?.name ?? 'Sin grupo'}</span>
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Categoría</dt>
-              <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5">
+              <dt className="text-xs text-[#868C98]">Categoría</dt>
+              <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5 text-[#111315]">
                 <CategoryIcon
                   className="h-4 w-4"
-                  style={{ color: category?.color ?? '#64748B' }}
+                  style={{ color: category?.color ?? '#868C98' }}
                   aria-hidden="true"
                 />
                 <span>{category?.name ?? 'Sin categoría'}</span>
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Origen</dt>
-              <dd className="font-medium">
+              <dt className="text-xs text-[#868C98]">Origen</dt>
+              <dd className="font-medium text-[#111315]">
                 {EXPENSE_SOURCE_LABELS[expense.source]}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Registrado el</dt>
-              <dd className="font-medium font-mono-tabular text-xs">
+              <dt className="text-xs text-[#868C98]">Registrado el</dt>
+              <dd className="font-medium font-mono-tabular text-xs text-[#111315]">
                 {formattedCreatedAt}
               </dd>
             </div>
           </dl>
 
           {expense.items && expense.items.length > 0 ? (
-            <div className="pt-3 border-t border-slate-200 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="pt-3 border-t border-[#E6E8EC] space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                 Ítems registrados ({expense.items.length})
               </p>
-              <ul className="divide-y divide-slate-200 text-xs">
+              <ul className="divide-y divide-[#E6E8EC] text-xs">
                 {expense.items.map((item, idx) => (
                   <li
                     key={`${item.description}-${idx}`}
                     className="py-1.5 flex items-center justify-between gap-2"
                   >
-                    <span className="text-[#0F172A]">{item.description}</span>
-                    <span className="font-mono-tabular font-semibold">
+                    <span className="text-[#111315]">{item.description}</span>
+                    <span className="font-mono-tabular font-semibold text-[#111315]">
                       {formatMoney(item.totalPriceMinor, expense.currency)}
                     </span>
                   </li>
@@ -215,9 +215,9 @@ export function ExpenseDetailPage() {
           ) : null}
 
           {expense.note ? (
-            <div className="pt-3 border-t border-slate-200">
-              <p className="text-xs text-slate-500">Nota</p>
-              <p className="mt-1 text-sm text-[#0F172A]">{expense.note}</p>
+            <div className="pt-3 border-t border-[#E6E8EC]">
+              <p className="text-xs text-[#868C98]">Nota</p>
+              <p className="mt-1 text-sm text-[#111315]">{expense.note}</p>
             </div>
           ) : null}
         </PaperCard>
@@ -227,10 +227,10 @@ export function ExpenseDetailPage() {
           <Card className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+                <h3 className="text-sm font-semibold text-[#111315]">
                   Foto de la factura
                 </h3>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
+                <p className="text-xs text-[#868C98] font-mono-tabular">
                   {Math.round(receipt.sizeBytes / 1024)} KB · {receipt.width}×
                   {receipt.height}
                 </p>
@@ -247,7 +247,7 @@ export function ExpenseDetailPage() {
             <img
               src={imageUrl}
               alt="Comprobante de compra"
-              className="w-full max-h-56 object-contain rounded-2xl bg-[#F8FAFC] border border-slate-200"
+              className="w-full max-h-56 object-contain rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC]"
             />
           </Card>
         ) : null}
@@ -295,7 +295,7 @@ export function ExpenseDetailPage() {
           <img
             src={imageUrl}
             alt="Factura ampliada"
-            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F8FAFC]"
+            className="w-full max-h-[70dvh] object-contain rounded-2xl bg-[#F4F5F7]"
           />
         ) : null}
       </Sheet>

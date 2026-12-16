@@ -30,7 +30,7 @@ export function IncomeDetailPage() {
   if (isLoading) {
     return (
       <AppShell title="Detalle de ingreso" backTo="/movimientos" backLabel="Movimientos">
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando ingreso…
         </Card>
       </AppShell>
@@ -41,7 +41,7 @@ export function IncomeDetailPage() {
     return (
       <AppShell title="Detalle de ingreso" backTo="/movimientos" backLabel="Movimientos">
         <Card className="py-8 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#0F172A]">
+          <p className="text-sm font-semibold text-[#111315]">
             No encontramos este ingreso
           </p>
           <Link to={`/movimientos${query}`}>
@@ -73,47 +73,47 @@ export function IncomeDetailPage() {
     >
       <div className="space-y-4 pb-8">
         <PaperCard className="space-y-4">
-          <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="flex items-start justify-between gap-2 border-b border-[#E6E8EC] pb-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                 {isOrderPaymentIncome
                   ? 'Pago de pedido'
                   : `Ingreso${income.sourceTag ? ` · ${income.sourceTag}` : ''}`}
               </p>
-              <h3 className="mt-1 text-xl font-bold text-[#0F172A]">
+              <h3 className="mt-1 text-xl font-bold text-[#111315]">
                 {income.title}
               </h3>
             </div>
-            <p className="text-2xl font-bold font-mono-tabular text-[#059669]">
+            <p className="text-2xl font-bold font-mono-tabular text-[#16A34A]">
               +{formatMoney(income.amountMinor, income.currency)}
             </p>
           </div>
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <dt className="text-slate-500">Fecha</dt>
-              <dd className="font-semibold font-mono-tabular">
+              <dt className="text-[#868C98]">Fecha</dt>
+              <dd className="font-semibold font-mono-tabular text-[#111315]">
                 {formatShortDate(income.occurredOn)}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Medio de cobro</dt>
-              <dd className="font-semibold">
+              <dt className="text-[#868C98]">Medio de cobro</dt>
+              <dd className="font-semibold text-[#111315]">
                 {PAYMENT_METHOD_LABELS[income.paymentMethod]}
               </dd>
             </div>
             {income.incomePocketId ? (
               <div>
-                <dt className="text-slate-500">Bolsa de ingreso</dt>
-                <dd className="font-semibold">
+                <dt className="text-[#868C98]">Bolsa de ingreso</dt>
+                <dd className="font-semibold text-[#111315]">
                   {pocketsById.get(income.incomePocketId)?.name ?? 'Bolsa asignada'}
                 </dd>
               </div>
             ) : null}
             {income.savedAmountMinor > 0 ? (
               <div className="col-span-2">
-                <dt className="text-slate-500">Ahorro apartado</dt>
-                <dd className="font-semibold font-mono-tabular text-[#0E6F55]">
+                <dt className="text-[#868C98]">Ahorro apartado</dt>
+                <dd className="font-semibold font-mono-tabular text-[#16A34A]">
                   {formatMoney(income.savedAmountMinor, income.currency)}
                   {income.savedPct ? ` (${income.savedPct}%)` : ''}
                 </dd>
@@ -122,16 +122,16 @@ export function IncomeDetailPage() {
           </dl>
 
           {income.note ? (
-            <div className="pt-3 border-t border-slate-200 text-xs">
-              <p className="text-slate-500">Nota</p>
-              <p className="mt-0.5 text-[#0F172A]">{income.note}</p>
+            <div className="pt-3 border-t border-[#E6E8EC] text-xs">
+              <p className="text-[#868C98]">Nota</p>
+              <p className="mt-0.5 text-[#111315]">{income.note}</p>
             </div>
           ) : null}
         </PaperCard>
 
         {isOrderPaymentIncome ? (
           <Card className="space-y-3">
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#525866]">
               Este ingreso se registró automáticamente desde el cobro de un pedido. Para ver su comprobante o marcar un reembolso, gestiónalo desde el detalle del pedido.
             </p>
             <Link to={`/pedidos/${income.orderId}${query}`} className="block">

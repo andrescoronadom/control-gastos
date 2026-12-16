@@ -749,18 +749,18 @@ export function DashboardPage() {
 
                         {row.topCategories.length > 0 ? (
                           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                            <span className="text-[#64748B]">En qué se gastó:</span>
+                            <span className="text-[#868C98]">En qué se gastó:</span>
                             {row.topCategories.map((cat) => (
                               <span
                                 key={cat.categoryId}
-                                className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2 py-0.5 font-medium text-[#0F172A]"
+                                className="inline-flex items-center gap-1 rounded-full bg-white border border-[#E6E8EC] px-2 py-0.5 font-medium text-[#111315]"
                               >
                                 <span
                                   className="h-2 w-2 rounded-full shrink-0"
                                   style={{ backgroundColor: cat.color }}
                                 />
                                 <span>{cat.name}</span>
-                                <span className="font-mono-tabular text-[#64748B]">
+                                <span className="font-mono-tabular text-[#868C98]">
                                   {cat.pct.toFixed(0)}%
                                 </span>
                               </span>
@@ -776,11 +776,11 @@ export function DashboardPage() {
 
             {pocketAnalytics.unassignedPeriodIncomesMinor > 0 ||
               pocketAnalytics.unassignedPeriodExpensesMinor > 0 ? (
-              <Card className="bg-[#F8FAFC] space-y-1.5">
-                <p className="text-xs font-semibold text-[#0F172A]">
+              <Card className="bg-[#F4F5F7] space-y-1.5">
+                <p className="text-xs font-semibold text-[#111315]">
                   Movimientos del periodo sin bolsa asignada
                 </p>
-                <p className="text-xs text-[#64748B] font-mono-tabular">
+                <p className="text-xs text-[#868C98] font-mono-tabular">
                   Ingresos sin bolsa: +{formatMoney(pocketAnalytics.unassignedPeriodIncomesMinor, currency)} ·
                   Gastos sin bolsa: -{formatMoney(pocketAnalytics.unassignedPeriodExpensesMinor, currency)}
                 </p>
@@ -794,10 +794,10 @@ export function DashboardPage() {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal
-                    className="h-4 w-4 text-[#0E6F55]"
+                    className="h-4 w-4 text-[#111315]"
                     aria-hidden="true"
                   />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
                     Alcance del cruce P&amp;L
                   </span>
                 </div>
@@ -819,7 +819,7 @@ export function DashboardPage() {
                         'min-h-9 px-3 rounded-full text-xs font-medium transition-executive cursor-pointer',
                         selected
                           ? 'bg-amber-50 text-amber-800 border border-amber-300 font-semibold'
-                          : 'bg-[#F8FAFC] text-[#475569] border border-slate-200 hover:text-[#0F172A]',
+                          : 'bg-[#F4F5F7] text-[#525866] border border-[#E6E8EC] hover:text-[#111315]',
                       ].join(' ')}
                     >
                       {selected ? '✓ ' : '+ '}
@@ -828,12 +828,12 @@ export function DashboardPage() {
                   );
                 })}
 
-                <label className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] cursor-pointer">
+                <label className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-[#F4F5F7] px-3 py-1.5 text-xs font-medium text-[#111315] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includePersonal}
                     onChange={(e) => setIncludePersonal(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#0E6F55]"
+                    className="h-4 w-4 rounded accent-[#141517]"
                   />
                   <span>Incluir gastos personales</span>
                 </label>
@@ -1014,7 +1014,7 @@ export function DashboardPage() {
               </div>
 
               {effectivePnl.orderProfitabilities.length === 0 ? (
-                <p className="text-sm text-[#64748B]">
+                <p className="text-sm text-[#868C98]">
                   No hay pedidos activos registrados en este rango de fechas.
                 </p>
               ) : (
@@ -1026,12 +1026,12 @@ export function DashboardPage() {
                       <Link
                         key={row.orderId}
                         to={`/pedidos/${row.orderId}`}
-                        className="block rounded-2xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-50 p-3.5 transition-executive"
+                        className="block rounded-2xl border border-[#E6E8EC] bg-[#F4F5F7] hover:bg-[#EDF0F3] p-3.5 transition-executive"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold text-[#0F172A] truncate">
+                              <span className="text-sm font-semibold text-[#111315] truncate">
                                 {row.orderNumber} · {row.customerName}
                               </span>
                               <StatusBadge
@@ -1039,21 +1039,21 @@ export function DashboardPage() {
                                 label={statusLabel}
                               />
                             </div>
-                            <p className="text-xs text-[#64748B] mt-0.5">
+                            <p className="text-xs text-[#868C98] mt-0.5">
                               Pedido: {row.orderedOn}
                               {row.deliveryOn ? ` · Entrega: ${row.deliveryOn}` : ''}
                             </p>
                           </div>
 
                           <div className="text-right">
-                            <p className="text-[11px] uppercase tracking-wider text-[#64748B]">
+                            <p className="text-[11px] uppercase tracking-wider text-[#868C98]">
                               Margen directo
                             </p>
                             <p
                               className={[
                                 'text-sm font-bold font-mono-tabular',
                                 row.directMarginMinor >= 0
-                                  ? 'text-[#0E6F55]'
+                                  ? 'text-[#16A34A]'
                                   : 'text-[#DC2626]',
                               ].join(' ')}
                             >
@@ -1062,21 +1062,21 @@ export function DashboardPage() {
                           </div>
                         </div>
 
-                        <div className="mt-2 pt-2 border-t border-slate-200/70 grid grid-cols-3 gap-2 text-xs">
+                        <div className="mt-2 pt-2 border-t border-[#E6E8EC] grid grid-cols-3 gap-2 text-xs">
                           <div>
-                            <span className="text-[#64748B] block">Venta</span>
-                            <span className="font-mono-tabular font-medium text-[#0F172A]">
+                            <span className="text-[#868C98] block">Venta</span>
+                            <span className="font-mono-tabular font-medium text-[#111315]">
                               {formatMoney(row.totalAmountMinor, currency)}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[#64748B] block">Cobrado</span>
-                            <span className="font-mono-tabular font-medium text-[#0E6F55]">
+                            <span className="text-[#868C98] block">Cobrado</span>
+                            <span className="font-mono-tabular font-medium text-[#16A34A]">
                               {formatMoney(row.paidConfirmedMinor, currency)}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[#64748B] block">
+                            <span className="text-[#868C98] block">
                               Costo directo
                             </span>
                             <span className="font-mono-tabular font-medium text-[#EA580C]">

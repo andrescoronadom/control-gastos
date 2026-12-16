@@ -17,7 +17,7 @@ export function IncomeFormPage() {
   if (isEditing && isLoading) {
     return (
       <AppShell title="Editar ingreso" backTo={id ? `/ingresos/${id}` : '/movimientos'} backLabel="Volver">
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando ingreso…
         </Card>
       </AppShell>
@@ -33,7 +33,7 @@ export function IncomeFormPage() {
         backLabel="Volver"
       >
         <Card className="space-y-4">
-          <p className="text-sm text-[#475569]">
+          <p className="text-sm text-[#525866]">
             Este ingreso se generó automáticamente al registrar el pago de un pedido y se administra desde el detalle del pedido.
           </p>
           <Link to={`/pedidos/${income.orderId}${query}`} className="block">

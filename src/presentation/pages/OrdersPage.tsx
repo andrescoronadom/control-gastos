@@ -247,7 +247,7 @@ export function OrdersPage() {
             </Link>
           )}
 
-          <span className="text-xs text-[#475569] font-mono-tabular">
+          <span className="text-xs text-[#525866] font-mono-tabular">
             {kpis.pendingCount}{' '}
             {kpis.pendingCount === 1 ? 'pendiente' : 'pendientes'}
           </span>
@@ -256,7 +256,7 @@ export function OrdersPage() {
         {feedback ? (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-[#059669]"
+            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-[#ECFDF3] px-3.5 py-2.5 text-xs font-medium text-[#15803D]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{feedback}</span>
@@ -337,17 +337,17 @@ export function OrdersPage() {
 
         {/* Lista */}
         {isLoading ? (
-          <Card className="py-8 text-center text-sm text-[#64748B]">
+          <Card className="py-8 text-center text-sm text-[#868C98]">
             Cargando pedidos…
           </Card>
         ) : filteredOrders.length === 0 ? (
           <Card className="py-8 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#0F172A]">
+            <p className="text-sm font-semibold text-[#111315]">
               {orders.length === 0
                 ? 'Sin pedidos importados o registrados'
                 : 'No hay pedidos que coincidan con este filtro'}
             </p>
-            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
+            <p className="text-xs text-[#868C98] max-w-sm mx-auto">
               {orders.length === 0
                 ? 'Crea un pedido manual o sincroniza tus pedidos web desde Google Sheets.'
                 : 'Prueba cambiando la pestaña o limpiando el buscador.'}
@@ -382,14 +382,14 @@ export function OrdersPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-bold text-[#0F172A] truncate">
+                          <h3 className="text-sm font-bold text-[#111315] truncate">
                             {order.customerName}
                           </h3>
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F4F5F7] text-[#525866] border border-[#E6E8EC]">
                             {order.origin === 'web_sheet' ? 'Web' : 'Manual'}
                           </span>
                         </div>
-                        <p className="text-xs text-[#64748B] font-mono-tabular mt-0.5">
+                        <p className="text-xs text-[#868C98] font-mono-tabular mt-0.5">
                           {order.orderNumber}
                         </p>
                       </div>
@@ -410,12 +410,12 @@ export function OrdersPage() {
                       </div>
                     </div>
 
-                    <p className="text-xs text-[#475569] line-clamp-1">
+                    <p className="text-xs text-[#525866] line-clamp-1">
                       {summaryItems}
                     </p>
 
                     {order.deliveryOn ? (
-                      <p className="text-xs text-[#64748B]">
+                      <p className="text-xs text-[#868C98]">
                         Entrega: {formatShortDate(order.deliveryOn)}
                         {order.deliverySlot ? ` · ${order.deliverySlot}` : ''}
                         {order.deliveryMethod
@@ -427,9 +427,9 @@ export function OrdersPage() {
                     {/* Barra de progreso Cobrado / Total */}
                     <div className="space-y-1 pt-1">
                       <div className="flex items-center justify-between text-xs font-mono-tabular">
-                        <span className="text-[#475569]">
+                        <span className="text-[#525866]">
                           Cobrado:{' '}
-                          <strong className="text-[#059669]">
+                          <strong className="text-[#16A34A]">
                             {formatMoney(
                               balance.paidConfirmedMinor,
                               order.currency,

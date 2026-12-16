@@ -11,14 +11,14 @@ export interface IconPickerProps {
 export function IconPicker({
   label = 'Ícono',
   value,
-  accentColor = '#0E6F55',
+  accentColor = '#141517',
   onChange,
 }: IconPickerProps) {
   const labelId = useId();
 
   return (
     <div className="space-y-1.5">
-      <span id={labelId} className="block text-xs font-medium text-[#475569]">
+      <span id={labelId} className="block text-xs font-medium text-[#525866]">
         {label}
       </span>
       <div
@@ -41,8 +41,8 @@ export function IconPicker({
               className={[
                 'min-h-9 md:min-h-8 rounded-xl flex items-center justify-center border cursor-pointer transition-executive',
                 selected
-                  ? 'bg-white text-[#0F172A] border-2 shadow-xs'
-                  : 'bg-[#F8FAFC] border-slate-200 text-[#64748B] hover:text-[#0F172A]',
+                  ? 'bg-white text-[#111315] border-2 shadow-xs'
+                  : 'bg-[#F4F5F7] border-[#E6E8EC] text-[#868C98] hover:text-[#111315]',
               ].join(' ')}
             >
               <Icon

@@ -93,7 +93,7 @@ export function PreferencesSection({
       </Card>
 
       <Card className="space-y-3">
-        <h3 className="text-sm font-semibold text-[#0F172A]">
+        <h3 className="text-sm font-semibold text-[#111315]">
           Qué mostrar en Últimos movimientos de Inicio
         </h3>
         <SegmentedControl
@@ -106,14 +106,14 @@ export function PreferencesSection({
 
       <Card className="space-y-3">
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#475569]">
+          <span className="text-xs font-semibold text-[#525866]">
             Día de inicio del mes (1–28)
           </span>
           <select
             aria-label="Día de inicio del mes"
             value={settings.monthStartDay ?? 1}
             onChange={(e) => void handleChangeMonthStartDay(e.target.value)}
-            className="w-full min-h-11 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
+            className="w-full min-h-11 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
           >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
               <option key={day} value={day}>
@@ -124,14 +124,14 @@ export function PreferencesSection({
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#475569]">
+          <span className="text-xs font-semibold text-[#525866]">
             Grupo predeterminado para registrar
           </span>
           <select
             aria-label="Grupo predeterminado para registrar"
             value={settings.defaultGroupId}
             onChange={(e) => void handleChangeDefaultGroup(e.target.value)}
-            className="w-full min-h-11 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
+            className="w-full min-h-11 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
           >
             {activeGroups.map((group) => (
               <option key={group.id} value={group.id}>

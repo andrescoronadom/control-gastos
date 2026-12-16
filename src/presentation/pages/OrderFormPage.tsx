@@ -194,7 +194,7 @@ export function OrderFormPage() {
         backTo={id ? `/pedidos/${id}` : '/pedidos'}
         backLabel="Volver"
       >
-        <Card className="py-8 text-center text-sm text-[#64748B]">
+        <Card className="py-8 text-center text-sm text-[#868C98]">
           Cargando pedido…
         </Card>
       </AppShell>
@@ -288,10 +288,10 @@ export function OrderFormPage() {
         {/* Productos / Ítems */}
         <Card className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#0F172A]">
+            <h3 className="text-sm font-semibold text-[#111315]">
               Productos del pedido
             </h3>
-            <Button variant="secondary" size="md" onClick={addItemRow}>
+            <Button variant="secondary" size="sm" onClick={addItemRow}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Agregar producto</span>
             </Button>
@@ -301,10 +301,10 @@ export function OrderFormPage() {
             {items.map((row, index) => (
               <div
                 key={index}
-                className="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 space-y-2"
+                className="rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] p-3 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#64748B]">
+                  <span className="text-xs font-medium text-[#868C98]">
                     Producto #{index + 1}
                   </span>
                   {items.length > 1 ? (
@@ -374,11 +374,11 @@ export function OrderFormPage() {
             />
           </div>
 
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#0E6F55]">
+          <div className="rounded-2xl bg-[#141517] border border-[#141517] px-4 py-3.5 flex items-center justify-between">
+            <span className="text-xs font-semibold text-white/75">
               Total del pedido
             </span>
-            <span className="text-xl font-bold font-mono-tabular text-[#0E6F55]">
+            <span className="text-xl font-bold font-mono-tabular text-[#C4F82A]">
               {formatMoney(totalMinor, settings.baseCurrency)}
             </span>
           </div>
@@ -393,7 +393,7 @@ export function OrderFormPage() {
           />
         </Card>
 
-        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
+        <div className="fixed bottom-16 md:bottom-0 inset-x-0 md:pl-64 z-20 border-t border-[#E6E8EC] bg-white/95 backdrop-blur px-4 py-3">
           <div className="mx-auto max-w-4xl">
             <Button
               type="submit"

@@ -296,7 +296,7 @@ export function QuickAssistantPage() {
           aria-label="Ver ejemplos de frases"
           aria-expanded={showHelp}
           onClick={() => setShowHelp((prev) => !prev)}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-full bg-white border border-slate-200 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+          className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-full bg-white border border-[#E6E8EC] text-[#525866] hover:text-[#111315] cursor-pointer"
         >
           <HelpCircle className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -304,11 +304,11 @@ export function QuickAssistantPage() {
     >
       <div className="space-y-4 pb-24">
         {showHelp ? (
-          <Card className="space-y-2 border-emerald-200 bg-emerald-50/60">
-            <p className="text-xs font-semibold text-[#0E6F55]">
+          <Card className="space-y-2 border-[#E6E8EC] bg-[#F4F5F7]">
+            <p className="text-xs font-semibold text-[#111315]">
               Ejemplos que puedes escribir o dictar:
             </p>
-            <ul className="text-xs text-[#0F172A] space-y-1 list-disc pl-4">
+            <ul className="text-xs text-[#525866] space-y-1 list-disc pl-4">
               <li>"café 3500"</li>
               <li>"almuerzo 42.000 nequi ayer"</li>
               <li>"insumos 85.000 emprendimiento efectivo"</li>
@@ -321,7 +321,7 @@ export function QuickAssistantPage() {
         {savedNotice ? (
           <div
             role="status"
-            className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-[#059669]"
+            className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-[#ECFDF3] px-3.5 py-2.5 text-xs font-medium text-[#15803D]"
           >
             <span className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -348,11 +348,11 @@ export function QuickAssistantPage() {
 
         {/* Tarjeta de confirmación editable tras analizar frase */}
         {draft ? (
-          <PaperCard className="space-y-3 border-emerald-200">
+          <PaperCard className="space-y-3 border-[#E6E8EC]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
-                <h3 className="text-sm font-bold text-[#0F172A]">
+                <Sparkles className="h-4 w-4 text-[#111315]" aria-hidden="true" />
+                <h3 className="text-sm font-bold text-[#111315]">
                   Confirmar movimiento detectado
                 </h3>
               </div>
@@ -360,7 +360,7 @@ export function QuickAssistantPage() {
                 className={[
                   'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                   draft.confidence === 'high'
-                    ? 'bg-emerald-100 text-[#059669]'
+                    ? 'bg-[#ECFDF3] text-[#15803D]'
                     : 'bg-amber-100 text-[#D97706]',
                 ].join(' ')}
               >
@@ -374,7 +374,7 @@ export function QuickAssistantPage() {
               </p>
             ) : null}
 
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#EDF1F7] p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F4F5F7] p-1">
               {(['expense', 'income'] as const).map((kindOption) => {
                 const active = draft.kind === kindOption;
                 return (
@@ -387,10 +387,10 @@ export function QuickAssistantPage() {
                       )
                     }
                     className={[
-                      'min-h-9 rounded-xl text-xs font-semibold transition-executive cursor-pointer',
+                      'min-h-9 rounded-full text-xs font-semibold transition-executive cursor-pointer',
                       active
-                        ? 'bg-[#0E6F55] text-white shadow-xs'
-                        : 'text-[#475569] hover:text-[#0F172A]',
+                        ? 'bg-[#141517] text-white shadow-xs'
+                        : 'text-[#525866] hover:text-[#111315]',
                     ].join(' ')}
                   >
                     {kindOption === 'expense' ? 'Gasto' : 'Ingreso'}
@@ -412,7 +412,7 @@ export function QuickAssistantPage() {
               />
 
               <label className="space-y-1 block">
-                <span className="font-semibold text-[#475569]">
+                <span className="font-semibold text-[#525866]">
                   {draft.kind === 'income' ? 'Concepto' : 'Comercio / Descripción'}
                 </span>
                 <input
@@ -423,12 +423,12 @@ export function QuickAssistantPage() {
                       prev ? { ...prev, merchantOrTitle: e.target.value } : null,
                     )
                   }
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                  className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 />
               </label>
 
               <label className="space-y-1 block">
-                <span className="font-semibold text-[#475569]">Fecha</span>
+                <span className="font-semibold text-[#525866]">Fecha</span>
                 <input
                   type="date"
                   value={draft.occurredOn}
@@ -437,14 +437,14 @@ export function QuickAssistantPage() {
                       prev ? { ...prev, occurredOn: e.target.value } : null,
                     )
                   }
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                  className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 />
               </label>
 
               {draft.kind === 'expense' ? (
                 <>
                   <label className="space-y-1 block">
-                    <span className="font-semibold text-[#475569]">Grupo</span>
+                    <span className="font-semibold text-[#525866]">Grupo</span>
                     <select
                       value={draft.groupId}
                       onChange={(e) =>
@@ -452,7 +452,7 @@ export function QuickAssistantPage() {
                           prev ? { ...prev, groupId: e.target.value } : null,
                         )
                       }
-                      className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                      className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                     >
                       {activeGroups.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -463,7 +463,7 @@ export function QuickAssistantPage() {
                   </label>
 
                   <label className="space-y-1 block">
-                    <span className="font-semibold text-[#475569]">Categoría</span>
+                    <span className="font-semibold text-[#525866]">Categoría</span>
                     <select
                       value={draft.categoryId}
                       onChange={(e) =>
@@ -471,7 +471,7 @@ export function QuickAssistantPage() {
                           prev ? { ...prev, categoryId: e.target.value } : null,
                         )
                       }
-                      className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                      className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                     >
                       {activeCategories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -484,7 +484,7 @@ export function QuickAssistantPage() {
               ) : null}
 
               <label className="space-y-1 block">
-                <span className="font-semibold text-[#475569]">
+                <span className="font-semibold text-[#525866]">
                   Medio de pago
                 </span>
                 <select
@@ -499,7 +499,7 @@ export function QuickAssistantPage() {
                         : null,
                     )
                   }
-                  className="w-full min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                  className="w-full min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                 >
                   {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map(
                     (method) => (
@@ -540,7 +540,7 @@ export function QuickAssistantPage() {
 
         {/* Consultas rápidas locales */}
         <section aria-label="Consultas rápidas" className="space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
             Pregúntale a tu app
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -554,8 +554,8 @@ export function QuickAssistantPage() {
                   className={[
                     'min-h-10 px-3.5 rounded-full text-xs font-semibold transition-executive cursor-pointer',
                     selected
-                      ? 'bg-[#0E6F55] text-white shadow-xs'
-                      : 'bg-white border border-slate-200 text-[#0F172A] hover:bg-slate-50',
+                      ? 'bg-[#141517] text-white shadow-xs'
+                      : 'bg-white border border-[#E6E8EC] text-[#111315] hover:bg-[#F4F5F7]',
                   ].join(' ')}
                 >
                   {chip.label}
@@ -568,33 +568,33 @@ export function QuickAssistantPage() {
             <Card className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0E6F55]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
                     {activeInsight.title}
                   </p>
-                  <p className="text-xl font-bold font-mono-tabular text-[#0F172A]">
+                  <p className="text-xl font-bold font-mono-tabular text-[#111315]">
                     {activeInsight.headline}
                   </p>
                 </div>
               </div>
-              <p className="text-xs text-[#64748B]">{activeInsight.summary}</p>
+              <p className="text-xs text-[#525866]">{activeInsight.summary}</p>
               {activeInsight.lines.length > 0 ? (
-                <div className="divide-y divide-slate-100 pt-1">
+                <div className="divide-y divide-[#E6E8EC] pt-1">
                   {activeInsight.lines.map((line) => (
                     <div
                       key={`${line.label}-${line.hint ?? ''}`}
                       className="flex items-center justify-between gap-2 py-1.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-medium text-[#0F172A] truncate block">
+                        <span className="font-medium text-[#111315] truncate block">
                           {line.label}
                         </span>
                         {line.hint ? (
-                          <span className="text-[11px] text-[#64748B]">
+                          <span className="text-[11px] text-[#868C98]">
                             {line.hint}
                           </span>
                         ) : null}
                       </div>
-                      <span className="font-bold font-mono-tabular text-[#0F172A] shrink-0">
+                      <span className="font-bold font-mono-tabular text-[#111315] shrink-0">
                         {line.value}
                       </span>
                     </div>
@@ -607,7 +607,7 @@ export function QuickAssistantPage() {
 
         {/* Lo que más anotas */}
         <section aria-label="Lo que más anotas" className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98]">
             Lo que más anotas
           </h3>
           <div className="space-y-2">
@@ -619,12 +619,12 @@ export function QuickAssistantPage() {
                   setInputText(item.phrase);
                   analyzePhrase(item.phrase, 'text_nl');
                 }}
-                className="w-full flex items-center justify-between gap-2 min-h-11 rounded-2xl bg-white border border-slate-200/90 hover:bg-slate-50 px-3.5 py-2 text-left transition-executive cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 min-h-11 rounded-2xl bg-white border border-[#E6E8EC] hover:bg-[#F4F5F7] px-3.5 py-2 text-left transition-executive cursor-pointer"
               >
-                <span className="text-sm font-medium text-[#0F172A] truncate">
+                <span className="text-sm font-medium text-[#111315] truncate">
                   {item.label}
                 </span>
-                <span className="text-xs text-[#0E6F55] font-semibold shrink-0">
+                <span className="text-xs text-[#111315] underline font-semibold shrink-0">
                   Repetir ↗
                 </span>
               </button>
@@ -637,33 +637,33 @@ export function QuickAssistantPage() {
           onSubmit={handleSubmit}
           className="fixed bottom-16 md:bottom-4 inset-x-0 md:left-64 z-20 px-4 pointer-events-none"
         >
-          <div className="mx-auto max-w-4xl pointer-events-auto rounded-3xl bg-white border border-slate-200 shadow-lg p-2 flex items-center gap-1.5">
+          <div className="mx-auto max-w-4xl pointer-events-auto rounded-3xl bg-white border border-[#E6E8EC] shadow-lg p-2 flex items-center gap-1.5">
             <input
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Anota o pregunta…"
               aria-label="Anota o pregunta"
-              className="flex-1 min-w-0 min-h-11 px-3 text-sm text-[#0F172A] bg-transparent focus:outline-none"
+              className="flex-1 min-w-0 min-h-11 px-3 text-sm text-[#111315] bg-transparent focus:outline-none"
             />
             <Link
               to={`/importar-pdf${query}`}
               aria-label="Importar PDF"
-              className="inline-flex items-center justify-center min-h-11 min-w-10 rounded-2xl text-[#475569] hover:text-[#0F172A] hover:bg-slate-100"
+              className="inline-flex items-center justify-center min-h-11 min-w-10 rounded-2xl text-[#525866] hover:text-[#111315] hover:bg-[#F4F5F7]"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               to={`/escanear${query}`}
               aria-label="Escanear foto"
-              className="inline-flex items-center justify-center min-h-11 min-w-10 rounded-2xl text-[#475569] hover:text-[#0F172A] hover:bg-slate-100"
+              className="inline-flex items-center justify-center min-h-11 min-w-10 rounded-2xl text-[#525866] hover:text-[#111315] hover:bg-[#F4F5F7]"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
             </Link>
             <button
               type="submit"
               aria-label="Procesar texto"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-2xl bg-slate-100 text-[#0F172A] hover:bg-slate-200 cursor-pointer"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-2xl bg-[#F4F5F7] text-[#111315] hover:bg-[#E6E8EC] cursor-pointer"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -676,7 +676,9 @@ export function QuickAssistantPage() {
                 'inline-flex items-center justify-center min-h-11 min-w-11 rounded-full transition-executive cursor-pointer',
                 isListening
                   ? 'bg-[#DC2626] text-white animate-pulse'
-                  : 'bg-[#0E6F55] text-white hover:bg-[#0B5A45]',
+                  : draft
+                    ? 'bg-[#141517] text-[#C4F82A] hover:bg-[#23262A]'
+                    : 'bg-[#C4F82A] text-[#111315] text-on-lime hover:bg-[#B4EC15]',
               ].join(' ')}
             >
               <Mic className="h-4 w-4" aria-hidden="true" />

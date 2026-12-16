@@ -73,7 +73,7 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
           className="flex items-end gap-2"
         >
           <label className="flex-1 space-y-1">
-            <span className="text-xs font-semibold text-[#475569]">
+            <span className="text-xs font-semibold text-[#525866]">
               Nueva etiqueta (#)
             </span>
             <input
@@ -81,7 +81,7 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
               placeholder="Ej. deducible o reembolsable"
               value={newTagInput}
               onChange={(e) => setNewTagInput(e.target.value)}
-              className="w-full min-h-11 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
+              className="w-full min-h-11 rounded-2xl bg-[#F4F5F7] border border-[#E6E8EC] px-3.5 text-sm text-[#111315] focus:bg-white focus:outline-2 focus:outline-[#141517]"
             />
           </label>
           <Button type="submit" variant="primary" size="md">
@@ -93,11 +93,11 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
 
       {tags.length === 0 ? (
         <Card className="py-8 text-center space-y-2">
-          <Hash className="h-6 w-6 mx-auto text-[#64748B]" aria-hidden="true" />
-          <p className="text-sm font-medium text-[#0F172A]">
+          <Hash className="h-6 w-6 mx-auto text-[#868C98]" aria-hidden="true" />
+          <p className="text-sm font-medium text-[#111315]">
             Sin etiquetas creadas
           </p>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#868C98]">
             Usa etiquetas transversales como #deducible o #reembolsable para
             cruzar gastos entre grupos.
           </p>
@@ -113,7 +113,7 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
                     value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     aria-label={`Nuevo nombre para #${item.tag}`}
-                    className="flex-1 min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#0F172A]"
+                    className="flex-1 min-h-10 rounded-xl border border-[#E6E8EC] bg-white px-3 text-sm text-[#111315] focus:outline-2 focus:outline-[#141517]"
                   />
                   <Button
                     variant="primary"
@@ -133,10 +133,10 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="text-sm font-semibold text-[#111315]">
                       #{item.tag}
                     </p>
-                    <p className="text-xs text-[#64748B] font-mono-tabular">
+                    <p className="text-xs text-[#868C98] font-mono-tabular">
                       {item.usageCount}{' '}
                       {item.usageCount === 1 ? 'gasto' : 'gastos'}
                     </p>
@@ -145,7 +145,7 @@ export function TagsSection({ onFeedback, onError }: TagsSectionProps) {
                   <div className="flex items-center gap-1.5">
                     <Link
                       to={`/movimientos?tag=${encodeURIComponent(item.tag)}`}
-                      className="inline-flex items-center gap-1 min-h-9 px-3 rounded-xl bg-emerald-50 text-xs font-semibold text-[#0E6F55] hover:bg-emerald-100/70"
+                      className="inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-[#F4F5F7] border border-[#E6E8EC] text-xs font-semibold text-[#111315] hover:bg-[#EDF0F3]"
                     >
                       <span>Ver</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -257,6 +257,7 @@ export function MovementsPage() {
 
         <SegmentedControl
           label="Vista de movimientos"
+          tone="lime"
           value={activeTab}
           options={[
             { value: 'list', label: 'Lista' },
@@ -280,13 +281,13 @@ export function MovementsPage() {
             <div>
               <label
                 htmlFor="movements-search"
-                className="block text-xs font-medium text-[#475569] mb-1.5"
+                className="block text-xs font-medium text-[#525866] mb-1.5"
               >
                 Buscar comercio, nota o monto
               </label>
               <div className="relative">
                 <Search
-                  className="h-4 w-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  className="h-4 w-4 text-[#868C98] absolute left-3.5 top-1/2 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input
@@ -375,25 +376,25 @@ export function MovementsPage() {
             </div>
 
             {/* Resumen superior */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#525866] px-1">
               <span>
                 {totalMovementsCount}{' '}
                 {totalMovementsCount === 1 ? 'movimiento' : 'movimientos'}
               </span>
               <div className="flex items-center gap-3 font-mono-tabular font-semibold">
                 {totalIncomeMinor > 0 ? (
-                  <span className="text-[#059669]">
+                  <span className="text-[#16A34A]">
                     +{formatMoney(totalIncomeMinor, settings.baseCurrency)}
                   </span>
                 ) : null}
-                <span className="text-[#0F172A]">
+                <span className="text-[#111315]">
                   Gastos {formatMoney(totalExpenseMinor, settings.baseCurrency)}
                 </span>
               </div>
             </div>
 
             {isLoading ? (
-              <Card className="py-8 text-center text-sm text-[#64748B]">
+              <Card className="py-8 text-center text-sm text-[#868C98]">
                 Cargando movimientos…
               </Card>
             ) : activeTab === 'calendar' ? (
@@ -406,18 +407,18 @@ export function MovementsPage() {
 
                 <section aria-label="Movimientos del día" className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
-                    <h3 className="text-xs font-semibold capitalize text-[#475569]">
+                    <h3 className="text-xs font-semibold capitalize text-[#525866]">
                       {formatDayHeader(selectedDay)}
                     </h3>
                     {selectedDayGroup ? (
                       <div className="flex items-center gap-2 text-xs font-mono-tabular">
                         {selectedDayGroup.incomeMinor > 0 ? (
-                          <span className="font-semibold text-[#059669]">
+                          <span className="font-semibold text-[#16A34A]">
                             +{formatMoney(selectedDayGroup.incomeMinor, settings.baseCurrency)}
                           </span>
                         ) : null}
                         {selectedDayGroup.expenseMinor > 0 ? (
-                          <span className="font-medium text-[#475569]">
+                          <span className="font-medium text-[#525866]">
                             -{formatMoney(selectedDayGroup.expenseMinor, settings.baseCurrency)}
                           </span>
                         ) : null}
@@ -426,7 +427,7 @@ export function MovementsPage() {
                   </div>
 
                   {!selectedDayGroup ? (
-                    <Card className="py-6 text-center text-xs text-[#64748B]">
+                    <Card className="py-6 text-center text-xs text-[#868C98]">
                       Sin movimientos registrados en esta fecha.
                     </Card>
                   ) : (
@@ -457,7 +458,7 @@ export function MovementsPage() {
               </div>
             ) : !hasAnyMonthRecords && !hasActiveFilters ? (
               <Card className="py-8 text-center space-y-3">
-                <p className="text-sm font-semibold text-[#0F172A]">
+                <p className="text-sm font-semibold text-[#111315]">
                   No hay movimientos en este mes todavía
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2 justify-center">
@@ -475,7 +476,7 @@ export function MovementsPage() {
               </Card>
             ) : unifiedTimeline.length === 0 ? (
               <Card className="py-8 text-center space-y-3">
-                <p className="text-sm font-semibold text-[#0F172A]">
+                <p className="text-sm font-semibold text-[#111315]">
                   No hay gastos con estos filtros
                 </p>
                 <Button
@@ -491,17 +492,17 @@ export function MovementsPage() {
                 {unifiedTimeline.map((dayGroup) => (
                   <section key={dayGroup.day} className="space-y-2">
                     <div className="flex items-center justify-between px-1">
-                      <h3 className="text-xs font-semibold capitalize text-[#475569]">
+                      <h3 className="text-xs font-semibold capitalize text-[#525866]">
                         {formatDayHeader(dayGroup.day)}
                       </h3>
                       <div className="flex items-center gap-2 text-xs font-mono-tabular">
                         {dayGroup.incomeMinor > 0 ? (
-                          <span className="font-semibold text-[#059669]">
+                          <span className="font-semibold text-[#16A34A]">
                             +{formatMoney(dayGroup.incomeMinor, settings.baseCurrency)}
                           </span>
                         ) : null}
                         {dayGroup.expenseMinor > 0 ? (
-                          <span className="font-medium text-[#475569]">
+                          <span className="font-medium text-[#525866]">
                             {formatMoney(dayGroup.expenseMinor, settings.baseCurrency)}
                           </span>
                         ) : null}
