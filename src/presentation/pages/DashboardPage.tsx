@@ -149,7 +149,7 @@ export function DashboardPage() {
   return (
     <AppShell
       title="Tableros"
-      subtitle="Análisis de gastos, presupuestos y ganancias reales"
+      subtitle="Análisis de ingresos, gastos, presupuestos y rentabilidad"
       rightSlot={
         <StatusBadge
           tone="info"

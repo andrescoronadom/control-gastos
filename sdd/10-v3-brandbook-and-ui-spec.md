@@ -1,7 +1,7 @@
-# Brandbook y Sistema de Diseño UI v3 — Control de Gastos
+# Brandbook y Sistema de Diseño UI v3 — Control de Finanzas
 
-> **Estado:** `En revisión para implementación por fases` · **Versión:** `3.0 ("Carbon & Lime Neo-Fintech + Pastel Tiles")`  
-> **Ámbito:** Aplicación general de **Control de Gastos** (finanzas personales, bolsas de ingreso, emprendimiento, pedidos y P&L)  
+> **Estado:** `Aplicado (v3.0)` · **Versión:** `3.0 ("Carbon & Lime Neo-Fintech + Pastel Tiles")`  
+> **Ámbito:** Aplicación **Control de Finanzas** (finanzas personales, bolsas de ingreso, gastos, pedidos y rentabilidad P&L)  
 > **Referencia base UX/Accesibilidad:** [design.md](../design.md) · [07-v2-ux-design-spec.md](./07-v2-ux-design-spec.md)
 
 ---
@@ -10,7 +10,7 @@
 
 ### 1.1 Posicionamiento y Esencia Visual
 
-**Control de Gastos** evoluciona hacia una identidad **Neo-Fintech contemporánea de alto contraste**: sobria en sus contenedores estructurales, energética en sus puntos focales y cálida en la organización cotidiana de categorías y bolsas de ingreso.
+**Control de Finanzas** evoluciona hacia una identidad **Neo-Fintech contemporánea de alto contraste**: sobria en sus contenedores estructurales, energética en sus puntos focales y cálida en la organización cotidiana de categorías y bolsas de ingreso.
 
 El sistema v3 sintetiza los **tres referentes visuales** definidos para el producto:
 

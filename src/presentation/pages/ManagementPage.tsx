@@ -543,7 +543,7 @@ export function ManagementPage() {
       });
       const today = todayYmd();
       downloadTextFile(
-        `respaldo-control-gastos-${today}.json`,
+        `respaldo-control-finanzas-${today}.json`,
         JSON.stringify(payload, null, 2),
         'application/json;charset=utf-8;',
       );
@@ -1032,7 +1032,7 @@ export function ManagementPage() {
               </Card>
 
               <p className="text-center text-[11px] text-[#64748B]">
-                Control de Gastos · v2.0
+                Control de Finanzas · v3.0
               </p>
             </section>
           </div>

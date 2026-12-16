@@ -232,7 +232,7 @@ export function HomePage() {
   return (
     <AppShell
       title={headerTitle}
-      subtitle="Balance mensual · Personal & Emprendimiento"
+      subtitle="Tus finanzas del mes · Personal & Emprendimiento"
       rightSlot={
         <div className="flex items-center gap-1.5">
           <button

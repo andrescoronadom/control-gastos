@@ -81,14 +81,14 @@ export function AppShell({
       >
         <div className="mb-6 px-2 flex items-center gap-2.5">
           <span className="h-9 w-9 rounded-2xl bg-[#141517] text-[#C4F82A] flex items-center justify-center font-display font-extrabold text-sm shrink-0">
-            CG
+            CF
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#868C98]">
-              Finanzas
+              Personal &amp; Negocio
             </p>
             <h1 className="text-base font-display font-bold text-[#111315] truncate">
-              Control de Gastos
+              Control de Finanzas
             </h1>
           </div>
         </div>

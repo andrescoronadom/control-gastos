@@ -11,12 +11,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/favicon.svg', 'icons/icon-192.svg', 'icons/icon-512.svg'],
       manifest: {
-        name: 'Control de Gastos',
-        short_name: 'Control Gastos',
+        name: 'Control de Finanzas',
+        short_name: 'Finanzas',
         description:
-          'Control mobile-first de gastos, ingresos, bolsas, pedidos y finanzas personales o de emprendimiento',
-        theme_color: '#0B1120',
-        background_color: '#0B1120',
+          'Control de finanzas mobile-first: ingresos, bolsas, gastos, pedidos y rentabilidad personal o de emprendimiento',
+        theme_color: '#141517',
+        background_color: '#F7F8FA',
         display: 'standalone',
         lang: 'es',
         start_url: '/',

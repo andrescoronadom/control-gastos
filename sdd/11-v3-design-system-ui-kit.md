@@ -1,6 +1,6 @@
-# Sistema de Diseño y UI Kit v3 — Control de Gastos
+# Sistema de Diseño y UI Kit v3 — Control de Finanzas
 
-> **Estado:** `Listo para revisión` · **Sistema:** *Carbon & Lime Neo-Fintech + Pastel Tiles* (`v3.0`)  
+> **Estado:** `Aplicado (v3.0)` · **Sistema:** *Carbon & Lime Neo-Fintech + Pastel Tiles* (`v3.0`)  
 > **Documento padre:** [10-v3-brandbook-and-ui-spec.md](./10-v3-brandbook-and-ui-spec.md) · **Referencia UX base:** [design.md](../design.md)  
 > **Metodología:** *Atomic Design* (Tokens → Átomos → Moléculas → Organismos) mapeado `1:1` con `src/presentation/components/ui/`
 
