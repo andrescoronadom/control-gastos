@@ -2,9 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createExpense } from '../../application/expenses/expense-service';
+import { createIncome } from '../../application/incomes/income-service';
 import { DatabaseProvider } from '../../app/database-context';
 import { createId } from '../../domain/services/id';
-import { todayYmd } from '../../domain/services/period';
+import {
+  addDaysYmd,
+  currentYearMonth,
+  todayYmd,
+} from '../../domain/services/period';
 import {
   createDatabase,
   type AppDatabase,
@@ -12,6 +17,7 @@ import {
 import { DexieCategoryRepository } from '../../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieIncomeRepository } from '../../infrastructure/persistence/repositories/dexie-income-repository';
 import { DexieSettingsRepository } from '../../infrastructure/persistence/repositories/dexie-settings-repository';
 import {
   DEFAULT_GROUP_IDS,
@@ -30,6 +36,7 @@ async function setupWithTwoExpenses() {
 
   const repos = {
     expenses: new DexieExpenseRepository(database),
+    incomes: new DexieIncomeRepository(database),
     groups: new DexieGroupRepository(database),
     categories: new DexieCategoryRepository(database),
     settings: new DexieSettingsRepository(database),
@@ -63,11 +70,30 @@ async function setupWithTwoExpenses() {
     { today },
   );
 
+  await createIncome(
+    repos,
+    {
+      amountMinor: 1500000,
+      occurredOn: today,
+      title: 'Sueldo Quincena',
+      sourceTag: 'sueldo',
+      groupId: DEFAULT_GROUP_IDS.personal,
+      paymentMethod: 'transfer',
+      savedAmountMinor: 150000,
+      savedPct: 10,
+    },
+    { today },
+  );
+
   return database;
 }
 
 beforeEach(() => {
-  useFilterStore.setState({ groupId: 'all', period: 'month' });
+  useFilterStore.setState({
+    groupId: 'all',
+    period: 'month',
+    selectedYm: currentYearMonth(),
+  });
 });
 
 afterEach(async () => {
@@ -106,8 +132,54 @@ describe('MovementsPage', () => {
     expect(
       screen.getByText('No hay gastos con estos filtros'),
     ).toBeInTheDocument();
-    expect(
+    fireEvent.click(
       screen.getByRole('button', { name: 'Limpiar filtros' }),
+    );
+  });
+
+  it('unifica ingresos y gastos en Lista, filtra por día en Calendario y muestra el panel Ingresos', async () => {
+    const testDb = await setupWithTwoExpenses();
+    const today = todayYmd();
+    const otherDayInMonth = today.endsWith('-01')
+      ? addDaysYmd(today, 1)
+      : `${today.slice(0, 7)}-01`;
+
+    render(
+      <MemoryRouter initialEntries={['/movimientos']}>
+        <DatabaseProvider database={testDb}>
+          <MovementsPage />
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    // 1. Lista unificada muestra gastos e ingreso con "+"
+    expect(await screen.findByText('Sueldo Quincena')).toBeInTheDocument();
+    expect(screen.getAllByText('+$ 1.500.000').length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(screen.getByText('Panadería El Trigo')).toBeInTheDocument();
+
+    // 2. Cambiar a Calendario y seleccionar otro día vacío vs. hoy
+    fireEvent.click(screen.getByRole('radio', { name: 'Calendario' }));
+    expect(
+      await screen.findByRole('grid', {
+        name: 'Calendario de movimientos del mes',
+      }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Sueldo Quincena')).toBeInTheDocument();
+
+    const emptyDayBtn = screen.getByRole('button', {
+      name: new RegExp(`^${otherDayInMonth}: sin movimientos`),
+    });
+    fireEvent.click(emptyDayBtn);
+    expect(
+      await screen.findByText('Sin movimientos registrados en esta fecha.'),
+    ).toBeInTheDocument();
+
+    // 3. Cambiar a Ingresos
+    fireEvent.click(screen.getByRole('radio', { name: 'Ingresos' }));
+    expect(await screen.findByText('Ingresos del mes')).toBeInTheDocument();
+    expect(screen.getByText('Entradas del mes')).toBeInTheDocument();
+    expect(screen.getByText('Sueldo Quincena')).toBeInTheDocument();
   });
 });

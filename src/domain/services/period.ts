@@ -48,6 +48,69 @@ export function addDaysYmd(ymd: string, days: number): string {
   return formatUtcDate(new Date(utc));
 }
 
+const MONTH_NAMES_ES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+/**
+ * Devuelve el mes actual en formato YYYY-MM.
+ */
+export function currentYearMonth(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+}
+
+/**
+ * Desplaza un mes YYYY-MM una cantidad positiva o negativa de meses.
+ */
+export function shiftYearMonth(ym: string, deltaMonths: number): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
+  const year = match ? Number(match[1]) : new Date().getFullYear();
+  const monthIndex = (match ? Number(match[2]) : new Date().getMonth() + 1) - 1;
+  const totalMonths = year * 12 + monthIndex + deltaMonths;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonthIndex = ((totalMonths % 12) + 12) % 12;
+  return `${targetYear}-${pad2(targetMonthIndex + 1)}`;
+}
+
+/**
+ * Resuelve el rango inclusivo [start, end] completo de un mes YYYY-MM.
+ */
+export function resolveMonthRange(ym: string): { start: string; end: string } {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
+  if (!match) {
+    return resolvePeriodRange('month');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const lastDay = lastDayOfMonth(year, month);
+  return {
+    start: `${year}-${pad2(month)}-01`,
+    end: `${year}-${pad2(month)}-${pad2(lastDay)}`,
+  };
+}
+
+/**
+ * Formatea YYYY-MM como título legible (ej. "Diciembre 2026").
+ */
+export function formatMonthTitle(ym: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
+  if (!match) return ym;
+  const year = match[1];
+  const monthIdx = Number(match[2]) - 1;
+  return `${MONTH_NAMES_ES[monthIdx] ?? match[2]} ${year}`;
+}
+
 /**
  * Resuelve el rango inclusivo [start, end] para un preset de periodo.
  */
