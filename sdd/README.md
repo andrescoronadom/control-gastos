@@ -1,6 +1,6 @@
 # Especificación SDD — Control de Gastos (Personal & Emprendimiento)
 
-> **Estado general:** `Listo para revisión`  
+> **Estado general:** `v1 Implementada (Fases 0–6)` · `v2 SDD Aprobado (IA v2 definida · Fases 7–12)`  
 > **Enfoque:** *Spec-Driven Development* (SDD) · *Mobile-First* · *Local-First PWA* · *Zero Heavy Backend*  
 > **Referencia de diseño base:** [design.md](../design.md)
 
@@ -28,7 +28,11 @@ La aplicación prioriza:
 | **02** | [02-ux-design-spec.md](./02-ux-design-spec.md) | Tokens visuales, tipografía, arquitectura de información (`P1–P4`), heurísticas UX/UI/interacción/movimiento, mapa de navegación con `Pedidos` (sync Sheets) y `P&L`, flujo OCR guiado y estados. | `Listo para revisión` |
 | **03** | [03-architecture.md](./03-architecture.md) | Stack ligero sin backend robusto, *ADRs* (incluida integración híbrida Google Apps Script), arquitectura limpia en capas (`orders`, `sync`, `pnl-calculator.ts`), diagramas y pruebas. | `Listo para revisión` |
 | **04** | [04-data-model.md](./04-data-model.md) | Modelo entidad-relación, mapeo exacto con las hojas `Pedidos` y `Detalle_Pedidos` de Google Sheets, tipos TypeScript, reglas P&L, contrato OCR, índices Dexie y CSV/JSON. | `Listo para revisión` |
-| **05** | [05-implementation-plan.md](./05-implementation-plan.md) | Plan de construcción incremental (Fases 0 a 6), matriz de trazabilidad `RF → Módulo → Verificación` y notas del entorno local. | `Listo para revisión` |
+| **05** | [05-implementation-plan.md](./05-implementation-plan.md) | Plan de construcción incremental (Fases 0 a 6), matriz de trazabilidad `RF → Módulo → Verificación` y notas del entorno local. | `Implementado` |
+| **06** | [06-v2-gap-analysis-and-product-spec.md](./06-v2-gap-analysis-and-product-spec.md) | Análisis comparativo frente a las **15 pantallas** de referencia y especificación v2 aprobada (`RF-22`–`RF-34`, `RNF-08`–`RNF-11`). | `Aprobado` |
+| **07** | [07-v2-ux-design-spec.md](./07-v2-ux-design-spec.md) | Árbol de IA v2 definitivo (`Inicio \| Movimientos \| + Agregar \| Pedidos \| Tableros` + `Perfil`), diseño UX/UI Light/Dark y flujos multimodales. | `Aprobado` |
+| **08** | [08-v2-architecture-and-data-model.md](./08-v2-architecture-and-data-model.md) | ADRs v2 (`ADR-08`–`ADR-12`), separación `Income` vs. `OrderPayment`, `PaymentAccount`, parser NL offline, PDF cliente y Dexie v3 + Supabase. | `Aprobado` |
+| **09** | [09-v2-implementation-plan.md](./09-v2-implementation-plan.md) | Plan incremental por fases (Fases 7 a 12) y matriz de trazabilidad `RF-22..RF-34`. | `Aprobado` |
 
 ---
 
@@ -51,7 +55,7 @@ flowchart LR
 
 ## 4. Convenciones Transversales
 
-- **Identificadores de Requisitos:** `RF-01` a `RF-21` (funcionales) y `RNF-01` a `RNF-07` (no funcionales).
+- **Identificadores de Requisitos:** `RF-01` a `RF-34` (funcionales) y `RNF-01` a `RNF-11` (no funcionales).
 - **Manejo Monetario:** Todos los montos se almacenan internamente como enteros en unidad menor (`amountMinor`) junto a su código ISO (`currency`) para evitar errores de redondeo de punto flotante.
 - **Idioma de la Interfaz:** Español natural, etiquetas explícitas sobre todos los campos numéricos y unidades visibles (`COP`, `USD`, `%`).
 - **Principio de Seguridad de Datos:** Aunque no exista backend en la Fase 1, la app incluye exportación CSV y respaldo/restauración completo en JSON para que el usuario nunca pierda su historial financiero.
