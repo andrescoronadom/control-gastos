@@ -24,6 +24,7 @@ export const appRoutes = [
   { path: '/tableros', element: <DashboardPage /> },
   { path: '/gestion', element: <ManagementPage /> },
   { path: '/perfil', element: <ManagementPage /> },
+  { path: '/perfil/:section', element: <ManagementPage /> },
   { path: '/asistente', element: <QuickAssistantPage /> },
   { path: '/importar-pdf', element: <ImportPdfPage /> },
   { path: '/escanear', element: <ScanReceiptPage /> },

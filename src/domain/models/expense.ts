@@ -28,6 +28,7 @@ export interface Expense {
   merchant: string;
   note?: string;
   paymentMethod: PaymentMethod;
+  paymentAccountId?: string;
   source: ExpenseSource;
   receiptId?: string;
   items?: ExpenseItemLine[];

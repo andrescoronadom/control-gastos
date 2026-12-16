@@ -1,34 +1,43 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
+  Bell,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Cloud,
+  CreditCard,
   Download,
   Eye,
   EyeOff,
+  FolderKanban,
+  Hash,
   LogOut,
   Plus,
   RefreshCw,
   Repeat,
   RotateCcw,
+  SlidersHorizontal,
+  Tag,
+  Target,
   Trash2,
   Upload,
+  User,
 } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import { DomainValidationError } from '../../application/errors';
 import { restoreCategory } from '../../application/management/category-service';
-import {
-  restoreGroup,
-  setDefaultGroup,
-} from '../../application/management/group-service';
+import { restoreGroup } from '../../application/management/group-service';
 import { confirmRecurringExpense } from '../../application/management/recurring-service';
+import { listTagsWithCounts } from '../../application/management/tag-service';
 import { syncOrdersFromSheet } from '../../application/orders/sync-orders';
 import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
 import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
-import type { CategoryScope, GroupKind } from '../../domain/models/common';
+import type { CurrencyCode, GroupKind } from '../../domain/models/common';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { OrderPayment } from '../../domain/models/order';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
@@ -59,54 +68,78 @@ import { BudgetFormSheet } from '../components/management/BudgetFormSheet';
 import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { GroupFormSheet } from '../components/management/GroupFormSheet';
 import { RecurringFormSheet } from '../components/management/RecurringFormSheet';
+import { CategoryGridSection } from '../components/profile/CategoryGridSection';
+import { PaymentAccountsSection } from '../components/profile/PaymentAccountsSection';
+import { PreferencesSection } from '../components/profile/PreferencesSection';
+import { TagsSection } from '../components/profile/TagsSection';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { getIcon } from '../components/ui/icon-registry';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
+import { getIcon } from '../components/ui/icon-registry';
 import { useBudgets } from '../hooks/useBudgets';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
+import { usePaymentAccounts } from '../hooks/usePaymentAccounts';
 import { useReceiptsStorageStats } from '../hooks/useReceipt';
 import { useRecurringTemplates } from '../hooks/useRecurringTemplates';
 import { useSettings } from '../hooks/useSettings';
 
-type ManagementTab =
-  | 'groups'
-  | 'categories'
-  | 'budgets'
-  | 'recurring'
-  | 'config';
-type ScopeFilter = 'all' | CategoryScope;
+type ProfileSection =
+  | 'categorias'
+  | 'medios-pago'
+  | 'recurrentes'
+  | 'grupos'
+  | 'preferencias'
+  | 'etiquetas'
+  | 'presupuestos'
+  | 'datos';
 
-const TABS: { id: ManagementTab; label: string }[] = [
-  { id: 'groups', label: 'Grupos' },
-  { id: 'categories', label: 'Categorías' },
-  { id: 'budgets', label: 'Presupuestos' },
-  { id: 'recurring', label: 'Recurrentes' },
-  { id: 'config', label: 'Configuración' },
-];
+const SECTION_META: Record<
+  ProfileSection,
+  { title: string; subtitle: string }
+> = {
+  categorias: {
+    title: 'Categorías',
+    subtitle: 'Grilla visual con conteo real de usos',
+  },
+  'medios-pago': {
+    title: 'Medios de pago',
+    subtitle: 'Efectivo, débito, billeteras y crédito con cuotas',
+  },
+  recurrentes: {
+    title: 'Recurrentes',
+    subtitle: 'Gastos e ingresos fijos programados',
+  },
+  grupos: {
+    title: 'Grupos de gastos',
+    subtitle: 'Personal, Emprendimiento y Eventos',
+  },
+  preferencias: {
+    title: 'Preferencias',
+    subtitle: 'Inicio, ciclo mensual y grupo predeterminado',
+  },
+  etiquetas: {
+    title: 'Etiquetas #',
+    subtitle: 'Clasificación transversal entre grupos',
+  },
+  presupuestos: {
+    title: 'Presupuestos',
+    subtitle: 'Topes y alertas por grupo o categoría',
+  },
+  datos: {
+    title: 'Integraciones y Datos',
+    subtitle: 'Supabase, Google Sheets, OCR, CSV y Respaldo JSON',
+  },
+};
 
 const GROUP_KIND_META: Record<GroupKind, { label: string; tone: BadgeTone }> = {
   personal: { label: 'Personal', tone: 'info' },
   business: { label: 'Emprendimiento', tone: 'success' },
   event: { label: 'Evento', tone: 'warning' },
 };
-
-const SCOPE_META: Record<CategoryScope, { label: string; tone: BadgeTone }> = {
-  personal: { label: 'Personal', tone: 'info' },
-  business: { label: 'Emprendimiento', tone: 'success' },
-  both: { label: 'Ambos', tone: 'neutral' },
-};
-
-const SCOPE_FILTERS: Array<{ id: ScopeFilter; label: string }> = [
-  { id: 'all', label: 'Todas' },
-  { id: 'personal', label: 'Personal' },
-  { id: 'business', label: 'Emprendimiento' },
-  { id: 'both', label: 'Ambos' },
-];
 
 const OCR_OPTIONS: Array<{
   value: AppSettings['ocrProvider'];
@@ -117,7 +150,32 @@ const OCR_OPTIONS: Array<{
   { value: 'manual_only', label: 'Solo manual' },
 ];
 
+type ThemeMode = NonNullable<AppSettings['themeMode']>;
+const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
+  { value: 'dark', label: 'Oscuro' },
+  { value: 'light', label: 'Claro' },
+  { value: 'system', label: 'Sistema' },
+];
+
+const HOME_DISPLAY_LABELS: Record<
+  NonNullable<AppSettings['homeDisplayMode']>,
+  string
+> = {
+  both: 'Ambos',
+  expenses_only: 'Solo gastos',
+  incomes_only: 'Solo ingresos',
+};
+
+const CURRENCIES: CurrencyCode[] = ['COP', 'USD', 'MXN', 'EUR'];
+
+function isProfileSection(value: string | undefined): value is ProfileSection {
+  return Boolean(value && value in SECTION_META);
+}
+
 export function ManagementPage() {
+  const { section } = useParams<{ section?: string }>();
+  const activeSection = isProfileSection(section) ? section : null;
+
   const { db, repos, services } = useDatabase();
   const cloud = useCloudSync();
   const {
@@ -132,15 +190,17 @@ export function ManagementPage() {
     archivedCategories,
     isLoading: loadingCategories,
   } = useCategories();
+  const { activeAccounts } = usePaymentAccounts();
   const { settings } = useSettings();
   const { evaluations: budgetEvaluations, isLoading: loadingBudgets } =
     useBudgets();
-  const { templates: recurringTemplates, isLoading: loadingRecurring } =
-    useRecurringTemplates();
+  const {
+    templates: recurringTemplates,
+    activeTemplates,
+    isLoading: loadingRecurring,
+  } = useRecurringTemplates();
   const receiptStats = useReceiptsStorageStats();
-
-  const [activeTab, setActiveTab] = useState<ManagementTab>('groups');
-  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
+  const tagsList = useLiveQuery(() => listTagsWithCounts(db), [db]) ?? [];
 
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<ExpenseGroup | null>(null);
@@ -148,7 +208,6 @@ export function ManagementPage() {
 
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [showArchivedCategories, setShowArchivedCategories] = useState(false);
 
   const [budgetSheetOpen, setBudgetSheetOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
@@ -210,6 +269,11 @@ export function ManagementPage() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
+    setFeedback(null);
+    setActionError(null);
+  }, [activeSection]);
+
+  useEffect(() => {
     setOcrProvider(settings.ocrProvider);
     setGeminiApiKey(settings.geminiApiKey ?? '');
     setGeminiProxyUrl(settings.geminiProxyUrl ?? '');
@@ -232,6 +296,11 @@ export function ManagementPage() {
   function notifySuccess(message: string) {
     setActionError(null);
     setFeedback(message);
+  }
+
+  function notifyErrorMessage(message: string) {
+    setFeedback(null);
+    setActionError(message);
   }
 
   function handleActionError(error: unknown) {
@@ -261,10 +330,40 @@ export function ManagementPage() {
     }
   }
 
-  async function handleChangeDefaultGroup(id: string) {
+  async function handleChangeCurrency(baseCurrency: CurrencyCode) {
     try {
-      await setDefaultGroup(repos, id);
-      notifySuccess('Grupo predeterminado actualizado');
+      await repos.settings.update({ baseCurrency });
+      notifySuccess(`Moneda base cambiada a ${baseCurrency}`);
+    } catch (error) {
+      handleActionError(error);
+    }
+  }
+
+  async function handleChangeTheme(themeMode: ThemeMode) {
+    try {
+      await repos.settings.update({ themeMode });
+      notifySuccess(
+        `Apariencia cambiada a ${
+          themeMode === 'dark'
+            ? 'Oscuro'
+            : themeMode === 'light'
+              ? 'Claro'
+              : 'Sistema'
+        }`,
+      );
+    } catch (error) {
+      handleActionError(error);
+    }
+  }
+
+  async function handleToggleReminders(enabled: boolean) {
+    try {
+      await repos.settings.update({ remindersEnabled: enabled });
+      notifySuccess(
+        enabled
+          ? 'Recordatorios locales activados'
+          : 'Recordatorios locales desactivados',
+      );
     } catch (error) {
       handleActionError(error);
     }
@@ -532,7 +631,9 @@ export function ManagementPage() {
 
   async function handleCloudSignIn() {
     if (!authEmail.trim() || authPassword.length < 6) {
-      setActionError('Ingresa tu correo y una contraseña de al menos 6 caracteres.');
+      setActionError(
+        'Ingresa tu correo y una contraseña de al menos 6 caracteres.',
+      );
       return;
     }
     setAuthBusy(true);
@@ -555,7 +656,9 @@ export function ManagementPage() {
 
   async function handleCloudSignUp() {
     if (!authEmail.trim() || authPassword.length < 6) {
-      setActionError('Ingresa tu correo y una contraseña de al menos 6 caracteres.');
+      setActionError(
+        'Ingresa tu correo y una contraseña de al menos 6 caracteres.',
+      );
       return;
     }
     setAuthBusy(true);
@@ -594,48 +697,29 @@ export function ManagementPage() {
     }
   }
 
-  const filteredCategories =
-    scopeFilter === 'all'
-      ? activeCategories
-      : activeCategories.filter((c) => c.scope === scopeFilter);
+  const resolvedName =
+    settings.displayName?.trim() ||
+    (typeof cloud.user?.user_metadata?.full_name === 'string' &&
+      cloud.user.user_metadata.full_name.trim()) ||
+    cloud.user?.email?.split('@')[0] ||
+    'Mi Perfil';
+  const avatarInitial = resolvedName.charAt(0).toUpperCase();
+
+  const shellProps = activeSection
+    ? {
+        title: SECTION_META[activeSection].title,
+        subtitle: SECTION_META[activeSection].subtitle,
+        backTo: '/perfil',
+        backLabel: 'Perfil',
+      }
+    : {
+        title: 'Perfil & Gestión',
+        subtitle: 'Cuenta, organización y personalización',
+      };
 
   return (
-    <AppShell
-      title="Gestión"
-      subtitle="Administración separada de la operación diaria"
-    >
+    <AppShell {...shellProps}>
       <div className="space-y-4">
-        <div
-          role="tablist"
-          aria-label="Pestañas de gestión"
-          className="flex gap-2 overflow-x-auto pb-1"
-        >
-          {TABS.map((item) => {
-            const selected = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setFeedback(null);
-                  setActionError(null);
-                }}
-                className={[
-                  'min-h-11 md:min-h-9 px-4 rounded-2xl text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                  selected
-                    ? 'bg-[#0E6F55] text-white font-semibold shadow-xs'
-                    : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                ].join(' ')}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
         {feedback ? (
           <div
             role="status"
@@ -656,8 +740,311 @@ export function ManagementPage() {
           </div>
         ) : null}
 
-        {/* Pestaña Grupos */}
-        {activeTab === 'groups' && (
+        {/* HUB PRINCIPAL: /perfil o /gestion */}
+        {!activeSection ? (
+          <div className="space-y-5">
+            {/* Tarjeta de Perfil / Cuenta */}
+            <Card className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-12 w-12 rounded-full bg-[#0E6F55] text-white font-bold text-lg flex items-center justify-center shrink-0">
+                  {avatarInitial || <User className="h-5 w-5" aria-hidden="true" />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-[#0F172A] truncate">
+                    {resolvedName}
+                  </p>
+                  <p className="text-xs text-[#64748B] truncate">
+                    {cloud.user
+                      ? `Google / Supabase activo (${cloud.user.email})`
+                      : 'Modo Local-First · Mis datos en este dispositivo'}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/perfil/preferencias"
+                className="text-xs font-semibold text-[#0E6F55] hover:underline shrink-0"
+              >
+                Editar
+              </Link>
+            </Card>
+
+            {/* Grilla 2x2 de administración rápida con contadores en vivo */}
+            <section aria-label="Administración rápida" className="grid grid-cols-2 gap-2.5">
+              <Link
+                to="/perfil/categorias"
+                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+              >
+                <Tag className="h-5 w-5 text-[#0E6F55]" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#0F172A]">Categorías</p>
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  {activeCategories.length} activas
+                </p>
+              </Link>
+
+              <Link
+                to="/perfil/medios-pago"
+                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+              >
+                <CreditCard className="h-5 w-5 text-[#0284C7]" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#0F172A]">
+                  Medios de pago
+                </p>
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  {activeAccounts.length} medios
+                </p>
+              </Link>
+
+              <Link
+                to="/perfil/recurrentes"
+                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+              >
+                <Repeat className="h-5 w-5 text-[#D97706]" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#0F172A]">Recurrentes</p>
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  {activeTemplates.length}{' '}
+                  {activeTemplates.length === 1 ? 'fijo' : 'fijos'}
+                </p>
+              </Link>
+
+              <Link
+                to="/perfil/grupos"
+                className="rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_1px_6px_rgba(15,23,42,0.03)] transition-executive space-y-1.5"
+              >
+                <FolderKanban className="h-5 w-5 text-[#0E6F55]" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#0F172A]">
+                  Grupos de gastos
+                </p>
+                <p className="text-xs text-[#64748B] font-mono-tabular">
+                  {activeGroups.length} grupos
+                </p>
+              </Link>
+            </section>
+
+            {/* Organización y Reglas */}
+            <section aria-label="Organización y reglas" className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+                Organización y reglas
+              </h3>
+              <Card className="p-0 overflow-hidden divide-y divide-slate-100">
+                <Link
+                  to="/perfil/preferencias"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <SlidersHorizontal
+                      className="h-4 w-4 text-[#0E6F55] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <span className="text-sm font-semibold text-[#0F172A] block">
+                        Preferencias
+                      </span>
+                      <span className="text-xs text-[#64748B]">
+                        Inicio:{' '}
+                        {HOME_DISPLAY_LABELS[settings.homeDisplayMode ?? 'both']} ·
+                        Corte día {settings.monthStartDay ?? 1}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                </Link>
+
+                <Link
+                  to="/perfil/etiquetas"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Hash className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="text-sm font-semibold text-[#0F172A] block">
+                        Etiquetas #
+                      </span>
+                      <span className="text-xs text-[#64748B]">
+                        {tagsList.length} etiquetas registradas
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                </Link>
+
+                <Link
+                  to="/perfil/presupuestos"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Target className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="text-sm font-semibold text-[#0F172A] block">
+                        Presupuestos
+                      </span>
+                      <span className="text-xs text-[#64748B]">
+                        {budgetEvaluations.length} activos
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                </Link>
+              </Card>
+            </section>
+
+            {/* Personalización: Moneda y Apariencia */}
+            <section aria-label="Personalización" className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+                Personalización
+              </h3>
+              <Card className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-[#0F172A]">
+                    Moneda
+                  </span>
+                  <select
+                    aria-label="Moneda base"
+                    value={settings.baseCurrency}
+                    onChange={(e) =>
+                      void handleChangeCurrency(e.target.value as CurrencyCode)
+                    }
+                    className="min-h-10 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-sm font-semibold text-[#0F172A]"
+                  >
+                    {CURRENCIES.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-sm font-semibold text-[#0F172A] block">
+                    Apariencia
+                  </span>
+                  <SegmentedControl
+                    label="Apariencia de la interfaz"
+                    value={settings.themeMode ?? 'light'}
+                    options={THEME_OPTIONS}
+                    onChange={(val) => void handleChangeTheme(val)}
+                  />
+                </div>
+              </Card>
+            </section>
+
+            {/* Integraciones y Datos */}
+            <section aria-label="Integraciones y datos" className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+                Integraciones y datos
+              </h3>
+              <Card className="p-0 overflow-hidden">
+                <Link
+                  to="/perfil/datos"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Cloud className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="text-sm font-semibold text-[#0F172A] block">
+                        Nube, Google Sheets, OCR y Respaldos
+                      </span>
+                      <span className="text-xs text-[#64748B]">
+                        Exportar CSV/JSON · Restaurar respaldo · Conectar cuentas
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                </Link>
+              </Card>
+            </section>
+
+            {/* Seguridad y Cuenta */}
+            <section aria-label="Seguridad y cuenta" className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
+                Seguridad y cuenta
+              </h3>
+              <Card className="space-y-3">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="flex items-center gap-2.5">
+                    <Bell className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-[#0F172A]">
+                      Recordatorios locales
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.remindersEnabled)}
+                    onChange={(e) =>
+                      void handleToggleReminders(e.target.checked)
+                    }
+                    className="h-4 w-4 accent-[#0E6F55]"
+                  />
+                </label>
+
+                {cloud.user ? (
+                  <div className="pt-2 border-t border-slate-100">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      onClick={() => void cloud.signOut()}
+                      className="text-[#DC2626]"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>Cerrar sesión</span>
+                    </Button>
+                  </div>
+                ) : null}
+              </Card>
+
+              <p className="text-center text-[11px] text-[#64748B]">
+                Control de Gastos · Qué Gusto Repostería · v2.0
+              </p>
+            </section>
+          </div>
+        ) : null}
+
+        {/* SUB-VISTA: Categorías en grilla 3 cols */}
+        {activeSection === 'categorias' ? (
+          <CategoryGridSection
+            activeCategories={activeCategories}
+            archivedCategories={archivedCategories}
+            isLoading={loadingCategories}
+            onCreateCategory={() => {
+              setEditingCategory(null);
+              setCategorySheetOpen(true);
+            }}
+            onEditCategory={(cat) => {
+              setEditingCategory(cat);
+              setCategorySheetOpen(true);
+            }}
+            onRestoreCategory={(id) => void handleRestoreCategory(id)}
+          />
+        ) : null}
+
+        {/* SUB-VISTA: Medios de pago */}
+        {activeSection === 'medios-pago' ? (
+          <PaymentAccountsSection
+            onFeedback={notifySuccess}
+            onError={notifyErrorMessage}
+          />
+        ) : null}
+
+        {/* SUB-VISTA: Preferencias */}
+        {activeSection === 'preferencias' ? (
+          <PreferencesSection
+            settings={settings}
+            activeGroups={activeGroups}
+            onFeedback={notifySuccess}
+            onError={notifyErrorMessage}
+          />
+        ) : null}
+
+        {/* SUB-VISTA: Etiquetas */}
+        {activeSection === 'etiquetas' ? (
+          <TagsSection
+            onFeedback={notifySuccess}
+            onError={notifyErrorMessage}
+          />
+        ) : null}
+
+        {/* SUB-VISTA: Grupos */}
+        {activeSection === 'grupos' ? (
           <div className="space-y-4">
             <Button
               variant="primary"
@@ -762,7 +1149,7 @@ export function ManagementPage() {
                         <Button
                           variant="secondary"
                           size="md"
-                          onClick={() => handleRestoreGroup(group.id)}
+                          onClick={() => void handleRestoreGroup(group.id)}
                         >
                           <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           <span>Restaurar</span>
@@ -774,140 +1161,10 @@ export function ManagementPage() {
               </div>
             ) : null}
           </div>
-        )}
+        ) : null}
 
-        {/* Pestaña Categorías */}
-        {activeTab === 'categories' && (
-          <div className="space-y-4">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onClick={() => {
-                setEditingCategory(null);
-                setCategorySheetOpen(true);
-              }}
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span>Nueva categoría</span>
-            </Button>
-
-            <div
-              role="group"
-              aria-label="Filtrar categorías por ámbito"
-              className="flex gap-2 overflow-x-auto pb-1"
-            >
-              {SCOPE_FILTERS.map((filter) => {
-                const selected = scopeFilter === filter.id;
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    onClick={() => setScopeFilter(filter.id)}
-                    className={[
-                      'min-h-11 md:min-h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium shrink-0 transition-executive cursor-pointer',
-                      selected
-                        ? 'bg-emerald-50 text-[#0E6F55] border border-emerald-200 font-semibold'
-                        : 'bg-white text-[#475569] border border-slate-200 hover:text-[#0F172A]',
-                    ].join(' ')}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {loadingCategories ? (
-              <Card className="py-6 text-center text-sm text-[#64748B]">
-                Cargando categorías…
-              </Card>
-            ) : (
-              <div className="space-y-2">
-                {filteredCategories.map((category) => {
-                  const Icon = getIcon(category.icon);
-                  const scopeMeta = SCOPE_META[category.scope];
-
-                  return (
-                    <button
-                      key={category.id}
-                      type="button"
-                      onClick={() => {
-                        setEditingCategory(category);
-                        setCategorySheetOpen(true);
-                      }}
-                      className="w-full text-left rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 p-3.5 shadow-2xs transition-executive cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${category.color}20` }}
-                          >
-                            <Icon
-                              className="h-4 w-4"
-                              style={{ color: category.color }}
-                              aria-hidden="true"
-                            />
-                          </div>
-                          <span className="text-sm font-semibold text-[#0F172A] truncate">
-                            {category.name}
-                          </span>
-                        </div>
-                        <StatusBadge
-                          tone={scopeMeta.tone}
-                          label={scopeMeta.label}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {archivedCategories.length > 0 ? (
-              <div className="pt-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowArchivedCategories((v) => !v)}
-                  className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
-                >
-                  {showArchivedCategories ? (
-                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Archivadas ({archivedCategories.length})</span>
-                </button>
-
-                {showArchivedCategories ? (
-                  <div className="space-y-2">
-                    {archivedCategories.map((category) => (
-                      <Card
-                        key={category.id}
-                        className="flex items-center justify-between gap-3 py-3"
-                      >
-                        <span className="text-sm text-[#475569] truncate">
-                          {category.name}
-                        </span>
-                        <Button
-                          variant="secondary"
-                          size="md"
-                          onClick={() => handleRestoreCategory(category.id)}
-                        >
-                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                          <span>Restaurar</span>
-                        </Button>
-                      </Card>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {/* Pestaña Presupuestos */}
-        {activeTab === 'budgets' && (
+        {/* SUB-VISTA: Presupuestos */}
+        {activeSection === 'presupuestos' ? (
           <div className="space-y-4">
             <Button
               variant="primary"
@@ -922,14 +1179,6 @@ export function ManagementPage() {
               <span>Nuevo presupuesto</span>
             </Button>
 
-            <Card className="space-y-1.5 p-3.5">
-              <p className="text-xs text-[#64748B]">
-                Semáforos de consumo: verde (&lt; umbral), ámbar (umbral–99%) y
-                rojo (≥ 100%). Toca cualquier presupuesto para editarlo o
-                eliminarlo.
-              </p>
-            </Card>
-
             {loadingBudgets ? (
               <Card className="py-6 text-center text-sm text-[#64748B]">
                 Cargando presupuestos…
@@ -940,17 +1189,15 @@ export function ManagementPage() {
                   Aún no has definido presupuestos
                 </p>
                 <p className="text-xs text-[#64748B]">
-                  Crea topes por grupo (ej. Emprendimiento o Navidad) o por
-                  categoría (ej. Restaurantes) para recibir alertas visuales.
+                  Crea topes por grupo o por categoría para recibir alertas
+                  visuales.
                 </p>
               </Card>
             ) : (
               <Card className="p-3.5">
                 <GroupBudgetBars
                   evaluations={budgetEvaluations}
-                  groupsById={
-                    new Map(activeGroups.map((g) => [g.id, g]))
-                  }
+                  groupsById={new Map(activeGroups.map((g) => [g.id, g]))}
                   categoriesById={
                     new Map(activeCategories.map((c) => [c.id, c]))
                   }
@@ -963,10 +1210,10 @@ export function ManagementPage() {
               </Card>
             )}
           </div>
-        )}
+        ) : null}
 
-        {/* Pestaña Recurrentes */}
-        {activeTab === 'recurring' && (
+        {/* SUB-VISTA: Recurrentes */}
+        {activeSection === 'recurrentes' ? (
           <div className="space-y-4">
             <Button
               variant="primary"
@@ -992,11 +1239,11 @@ export function ManagementPage() {
                   aria-hidden="true"
                 />
                 <p className="text-sm font-medium text-[#0F172A]">
-                  Sin gastos fijos programados
+                  Sin movimientos fijos programados
                 </p>
                 <p className="text-xs text-[#64748B]">
-                  Crea plantillas para arriendo, internet o suscripciones y
-                  confírmalas en un toque.
+                  Crea plantillas para arriendo, internet, suscripciones o
+                  sueldo.
                 </p>
               </Card>
             ) : (
@@ -1065,19 +1312,16 @@ export function ManagementPage() {
               </div>
             )}
           </div>
-        )}
+        ) : null}
 
-        {/* Pestaña Configuración */}
-        {activeTab === 'config' && (
+        {/* SUB-VISTA: Integraciones y Datos */}
+        {activeSection === 'datos' ? (
           <div className="space-y-3">
-            {/* Sincronización en la Nube (Supabase) (RF-16) */}
+            {/* Sincronización en la Nube (Supabase) */}
             <Card className="space-y-4 border-emerald-200/80">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Cloud
-                    className="h-4 w-4 text-[#0E6F55]"
-                    aria-hidden="true"
-                  />
+                  <Cloud className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
                   <h3 className="text-sm font-semibold text-[#0F172A]">
                     Sincronización en la Nube (Supabase)
                   </h3>
@@ -1107,12 +1351,6 @@ export function ManagementPage() {
                   <StatusBadge tone="neutral" label="Sin configurar" />
                 )}
               </div>
-
-              <p className="text-xs text-[#64748B]">
-                Sincroniza automáticamente tus gastos, fotos de facturas,
-                grupos, pedidos y presupuestos entre celular y PC usando tu
-                propia cuenta privada.
-              </p>
 
               {cloud.configError ? (
                 <div
@@ -1174,47 +1412,15 @@ export function ManagementPage() {
 
               {cloud.isConfigured && !cloud.user ? (
                 <div className="space-y-3 pt-1">
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
                     disabled={authBusy}
                     onClick={() => void handleCloudGoogleSignIn()}
-                    className="inline-flex items-center justify-center gap-3 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-[#0F172A] shadow-2xs hover:bg-slate-50 transition-executive cursor-pointer disabled:opacity-50"
                   >
-                    <svg
-                      className="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fill="#4285F4"
-                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.23 1.16-3.25 0-6.01-2.19-6.99-5.14H1.01v3.14C3.03 21.16 7.19 24 12 24Z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.01 14.01c-.25-.73-.39-1.52-.39-2.33s.14-1.6.39-2.33V6.21H1.01C.37 7.49 0 8.95 0 11.68s.37 4.19 1.01 5.47l4-3.14Z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.03 2.84 1.01 6.21l4 3.14c.98-2.95 3.74-5.14 6.99-5.14Z"
-                      />
-                    </svg>
-                    <span>
-                      {authBusy ? 'Conectando con Google…' : 'Continuar con Google'}
-                    </span>
-                  </button>
-
-                  {cloud.lastError ? (
-                    <p
-                      role="alert"
-                      className="text-xs font-medium text-[#DC2626]"
-                    >
-                      {cloud.lastError}
-                    </p>
-                  ) : null}
+                    {authBusy ? 'Conectando con Google…' : 'Continuar con Google'}
+                  </Button>
 
                   <button
                     type="button"
@@ -1254,7 +1460,7 @@ export function ManagementPage() {
                           disabled={authBusy}
                           onClick={() => void handleCloudSignIn()}
                         >
-                          {authBusy ? 'Procesando…' : 'Iniciar sesión'}
+                          Iniciar sesión
                         </Button>
                         <Button
                           variant="secondary"
@@ -1271,101 +1477,31 @@ export function ManagementPage() {
               ) : null}
 
               {cloud.user ? (
-                <div className="space-y-3">
-                  <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 text-xs space-y-1">
-                    <p className="text-[#0F172A] font-medium">
-                      Sesión activa:{' '}
-                      <span className="font-semibold text-[#0E6F55]">
-                        {typeof cloud.user.user_metadata?.full_name === 'string' &&
-                        cloud.user.user_metadata.full_name
-                          ? `${cloud.user.user_metadata.full_name} (${cloud.user.email})`
-                          : cloud.user.email}
-                      </span>
-                    </p>
-                    {cloud.lastSyncedAt ? (
-                      <p className="text-[#64748B] font-mono-tabular">
-                        Última sincronización:{' '}
-                        {new Intl.DateTimeFormat('es-CO', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        }).format(new Date(cloud.lastSyncedAt))}
-                      </p>
-                    ) : null}
-                    {cloud.lastError ? (
-                      <p className="text-[#DC2626] font-medium">
-                        {cloud.lastError}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      variant="primary"
-                      size="md"
-                      disabled={cloud.status === 'syncing'}
-                      onClick={() => void handleManualCloudSync()}
-                    >
-                      <RefreshCw
-                        className={[
-                          'h-4 w-4',
-                          cloud.status === 'syncing' ? 'animate-spin' : '',
-                        ].join(' ')}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {cloud.status === 'syncing'
-                          ? 'Sincronizando…'
-                          : 'Sincronizar ahora'}
-                      </span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      disabled={cloud.status === 'syncing'}
-                      onClick={() => void cloud.signOut()}
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      <span>Cerrar sesión</span>
-                    </Button>
-                  </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={cloud.status === 'syncing'}
+                    onClick={() => void handleManualCloudSync()}
+                  >
+                    <RefreshCw
+                      className={[
+                        'h-4 w-4',
+                        cloud.status === 'syncing' ? 'animate-spin' : '',
+                      ].join(' ')}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {cloud.status === 'syncing'
+                        ? 'Sincronizando…'
+                        : 'Sincronizar ahora'}
+                    </span>
+                  </Button>
                 </div>
               ) : null}
             </Card>
 
-            <Card className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Moneda y preferencias locales
-                </h3>
-                <StatusBadge tone="info" label={settings.baseCurrency} />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="default-group-select"
-                  className="block text-xs font-medium text-[#475569]"
-                >
-                  Grupo predeterminado para registrar
-                </label>
-                <select
-                  id="default-group-select"
-                  value={settings.defaultGroupId}
-                  onChange={(e) => void handleChangeDefaultGroup(e.target.value)}
-                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
-                >
-                  {activeGroups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[#64748B]">
-                  Este grupo vendrá preseleccionado al abrir Registro Manual o
-                  Escanear Factura.
-                </p>
-              </div>
-            </Card>
-
+            {/* Motor OCR Dual */}
             <Card className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#0F172A]">
@@ -1385,38 +1521,35 @@ export function ManagementPage() {
 
               {ocrProvider === 'gemini' ? (
                 <div className="space-y-3 pt-1">
-                  <div className="space-y-1.5">
-                    <div className="flex items-end gap-2">
-                      <div className="flex-1">
-                        <TextField
-                          label="API Key de Gemini (guardada solo en tu dispositivo)"
-                          type={showApiKey ? 'text' : 'password'}
-                          placeholder="AIza..."
-                          value={geminiApiKey}
-                          onChange={(e) => setGeminiApiKey(e.target.value)}
-                        />
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="md"
-                        aria-label={
-                          showApiKey ? 'Ocultar API Key' : 'Mostrar API Key'
-                        }
-                        onClick={() => setShowApiKey((v) => !v)}
-                      >
-                        {showApiKey ? (
-                          <EyeOff className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </Button>
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <TextField
+                        label="API Key de Gemini"
+                        type={showApiKey ? 'text' : 'password'}
+                        placeholder="AIza..."
+                        value={geminiApiKey}
+                        onChange={(e) => setGeminiApiKey(e.target.value)}
+                      />
                     </div>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      aria-label={
+                        showApiKey ? 'Ocultar API Key' : 'Mostrar API Key'
+                      }
+                      onClick={() => setShowApiKey((v) => !v)}
+                    >
+                      {showApiKey ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
                   </div>
 
                   <TextField
                     label="URL de proxy serverless (opcional)"
                     placeholder="https://tu-proxy.workers.dev/ocr"
-                    helpText="Si no hay internet o falla Gemini, se usa automáticamente OCR Local offline."
                     value={geminiProxyUrl}
                     onChange={(e) => setGeminiProxyUrl(e.target.value)}
                   />
@@ -1436,7 +1569,7 @@ export function ManagementPage() {
                     variant="secondary"
                     size="md"
                     onClick={() => void handleClearApiKey()}
-                    className="text-[#DC2626] border-red-200 hover:bg-red-50"
+                    className="text-[#DC2626]"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     <span>Eliminar API Key</span>
@@ -1445,6 +1578,7 @@ export function ManagementPage() {
               </div>
             </Card>
 
+            {/* Conexión Google Sheets */}
             <Card className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#0F172A]">
@@ -1498,21 +1632,9 @@ export function ManagementPage() {
                   className="mt-0.5"
                 />
                 <span>
-                  <strong>Sincronizar estados y pagos hacia el Sheet:</strong>{' '}
-                  actualiza la columna Estado de Pedidos (ej. &quot;Cancelado&quot;
-                  para liberar cupos web) y registra abonos en Pagos_Pedidos.
+                  <strong>Sincronizar estados y pagos hacia el Sheet</strong>
                 </span>
               </label>
-
-              {settings.lastOrdersSyncAt ? (
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  Última sincronización:{' '}
-                  {new Intl.DateTimeFormat('es-CO', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(settings.lastOrdersSyncAt))}
-                </p>
-              ) : null}
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
@@ -1533,18 +1655,11 @@ export function ManagementPage() {
               </div>
             </Card>
 
-            {/* Exportación CSV (Excel) (RF-10) */}
+            {/* Exportación CSV */}
             <Card className="space-y-3">
-              <div>
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Exportar a CSV (Excel)
-                </h3>
-                <p className="text-xs text-[#64748B]">
-                  Archivos UTF-8 listos para abrir en Excel o Google Sheets sin
-                  dañar tildes ni decimales.
-                </p>
-              </div>
-
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                Exportar a CSV (Excel)
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Button
                   variant="secondary"
@@ -1585,7 +1700,7 @@ export function ManagementPage() {
               </div>
             </Card>
 
-            {/* Respaldo y Restauración JSON completo (RF-10) */}
+            {/* Respaldo y Restauración JSON */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#0F172A]">
@@ -1593,11 +1708,6 @@ export function ManagementPage() {
                 </h3>
                 <StatusBadge tone="success" label="Portabilidad local" />
               </div>
-              <p className="text-xs text-[#64748B]">
-                Guarda una copia completa de gastos, pedidos, abonos, grupos,
-                presupuestos y plantillas para cambiar de dispositivo sin
-                perder datos.
-              </p>
 
               <label className="flex items-center gap-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 text-xs text-[#334155] cursor-pointer">
                 <input
@@ -1612,16 +1722,6 @@ export function ManagementPage() {
                 </span>
               </label>
 
-              {settings.lastBackupAt ? (
-                <p className="text-xs text-[#64748B] font-mono-tabular">
-                  Último respaldo:{' '}
-                  {new Intl.DateTimeFormat('es-CO', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(settings.lastBackupAt))}
-                </p>
-              ) : null}
-
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   variant="primary"
@@ -1632,31 +1732,21 @@ export function ManagementPage() {
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Exportar respaldo JSON</span>
                 </Button>
-                <div
-                  className={[
-                    'relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 px-4 text-sm rounded-2xl bg-white text-[#0F172A] border border-slate-300 hover:bg-slate-50 font-medium shadow-2xs transition-executive select-none',
-                    restoreBusy ? 'opacity-50 pointer-events-none' : '',
-                  ].join(' ')}
-                >
+                <label className="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-2xl bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-50 cursor-pointer">
+                  <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Importar respaldo JSON</span>
                   <input
                     type="file"
                     accept="application/json,.json"
                     aria-label="Seleccionar archivo JSON de respaldo"
                     onChange={(e) => void handleSelectRestoreFile(e)}
-                    className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                    className="sr-only"
                   />
-                  <Upload
-                    className="h-4 w-4 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <span className="pointer-events-none">
-                    Importar respaldo JSON
-                  </span>
-                </div>
+                </label>
               </div>
             </Card>
           </div>
-        )}
+        ) : null}
       </div>
 
       <GroupFormSheet

@@ -61,10 +61,19 @@ export function MovementsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
-  const [tagFilter, setTagFilter] = useState<string>('all');
+  const [tagFilter, setTagFilter] = useState<string>(
+    () => searchParams.get('tag')?.trim() || 'all',
+  );
   const [selectedDay, setSelectedDay] = useState<string>(() =>
     selectedYm === currentYm ? today : `${selectedYm}-01`,
   );
+
+  useEffect(() => {
+    const tagFromUrl = searchParams.get('tag')?.trim();
+    if (tagFromUrl) {
+      setTagFilter(tagFromUrl);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     setSelectedDay((prev) => {
@@ -211,7 +220,7 @@ export function MovementsPage() {
       title="Movimientos"
       subtitle="Historial, calendario y entradas de dinero"
       rightSlot={
-        <Link to={`/gestion${query}`}>
+        <Link to={`/perfil/recurrentes${query}`}>
           <Button variant="secondary" size="md" aria-label="Gestionar recurrentes">
             <Repeat className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
             <span>Fijos</span>

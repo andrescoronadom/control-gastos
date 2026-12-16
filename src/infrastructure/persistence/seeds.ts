@@ -1,5 +1,6 @@
 import type { Category } from '../../domain/models/category';
 import type { ExpenseGroup } from '../../domain/models/group';
+import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { AppSettings } from '../../domain/models/settings';
 import type { AppDatabase } from './dexie-db';
 
@@ -172,6 +173,63 @@ export function buildSeedCategories(nowIso: string): Category[] {
   }));
 }
 
+export function buildSeedPaymentAccounts(nowIso: string): PaymentAccount[] {
+  return [
+    {
+      id: 'pa-cash',
+      name: 'Efectivo',
+      baseMethod: 'cash',
+      supportsInstallments: false,
+      icon: 'banknote',
+      color: '#059669',
+      sortOrder: 1,
+      isSystem: true,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pa-debit',
+      name: 'Débito',
+      baseMethod: 'debit_card',
+      supportsInstallments: false,
+      icon: 'credit-card',
+      color: '#0284C7',
+      sortOrder: 2,
+      isSystem: true,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pa-transfer',
+      name: 'Transferencia',
+      baseMethod: 'transfer',
+      supportsInstallments: false,
+      icon: 'landmark',
+      color: '#7C3AED',
+      sortOrder: 3,
+      isSystem: true,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'pa-credit',
+      name: 'Crédito',
+      baseMethod: 'credit_card',
+      supportsInstallments: true,
+      icon: 'credit-card',
+      color: '#D97706',
+      sortOrder: 4,
+      isSystem: true,
+      isArchived: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+}
+
 /**
  * Siembra idempotente del catálogo inicial en IndexedDB.
  */
@@ -184,6 +242,7 @@ export async function seedDatabase(database: AppDatabase): Promise<void> {
     'rw',
     database.groups,
     database.categories,
+    database.paymentAccounts,
     database.settings,
     async () => {
       const groupCount = await database.groups.count();
@@ -194,6 +253,11 @@ export async function seedDatabase(database: AppDatabase): Promise<void> {
       const categoryCount = await database.categories.count();
       if (categoryCount === 0) {
         await database.categories.bulkAdd(buildSeedCategories(seedIso));
+      }
+
+      const accountsCount = await database.paymentAccounts.count();
+      if (accountsCount === 0) {
+        await database.paymentAccounts.bulkAdd(buildSeedPaymentAccounts(seedIso));
       }
 
       const settings = await database.settings.get('singleton');

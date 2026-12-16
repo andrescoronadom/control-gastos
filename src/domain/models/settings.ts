@@ -37,4 +37,8 @@ export interface AppSettings {
   pinnedCategoryIds?: string[];
   privacyModeEnabled?: boolean;
   homeDisplayMode?: 'both' | 'expenses_only' | 'incomes_only';
+  themeMode?: 'light' | 'dark' | 'system';
+  monthStartDay?: number;
+  remindersEnabled?: boolean;
+  savedTags?: string[];
 }

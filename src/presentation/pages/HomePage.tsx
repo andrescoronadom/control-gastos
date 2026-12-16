@@ -151,14 +151,23 @@ export function HomePage() {
     [pinnedIds, categoriesById, monthExpenses, groupId, budgetEvaluations],
   );
 
+  const homeDisplayMode = settings.homeDisplayMode ?? 'both';
+
   const recentItems = useMemo(() => {
     const timeline = buildUnifiedTimeline({
       expenses: monthExpenses,
       incomes: monthIncomes,
       groupId,
     });
-    return timeline.flatMap((day) => day.items).slice(0, 5);
-  }, [monthExpenses, monthIncomes, groupId]);
+    const flat = timeline.flatMap((day) => day.items);
+    const filtered =
+      homeDisplayMode === 'expenses_only'
+        ? flat.filter((item) => item.kind === 'expense')
+        : homeDisplayMode === 'incomes_only'
+          ? flat.filter((item) => item.kind === 'income')
+          : flat;
+    return filtered.slice(0, 5);
+  }, [monthExpenses, monthIncomes, groupId, homeDisplayMode]);
 
   const privacyMode = Boolean(settings.privacyModeEnabled);
   const query = buildQueryString();

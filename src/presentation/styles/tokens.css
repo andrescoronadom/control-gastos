@@ -38,6 +38,26 @@
   --duration-base: 220ms;
 }
 
+:root[data-theme='dark'] {
+  --bg-main: #0b1120;
+  --bg-card: #111827;
+  --bg-elevated: #1e293b;
+  --bg-input: #0f172a;
+  --brand-primary: #10b981;
+  --brand-accent: #34d399;
+  --brand-ink: #f8fafc;
+  --hero-gradient: linear-gradient(135deg, #064e3b 0%, #0e6f55 58%, #047857 100%);
+  --semantic-success: #34d399;
+  --semantic-warning: #fbbf24;
+  --semantic-danger: #f87171;
+  --semantic-info: #38bdf8;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-subtle: #334155;
+  color-scheme: dark;
+}
+
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

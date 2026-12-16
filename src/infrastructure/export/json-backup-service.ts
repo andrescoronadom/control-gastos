@@ -6,6 +6,7 @@ import type { Expense, ExpenseAllocation } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { Income } from '../../domain/models/income';
 import type { Order, OrderPayment } from '../../domain/models/order';
+import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
 import type { SavingsGoal } from '../../domain/models/savings-goal';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
@@ -80,6 +81,7 @@ const expenseSchema = z.object({
   merchant: z.string(),
   note: z.string().optional(),
   paymentMethod: paymentMethodSchema,
+  paymentAccountId: z.string().optional(),
   source: z.enum([
     'manual',
     'ocr_gemini',
@@ -217,6 +219,22 @@ const savingsGoalSchema = z.object({
   updatedAt: z.string(),
 });
 
+const paymentAccountSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  baseMethod: paymentMethodSchema,
+  supportsInstallments: z.boolean(),
+  closingDay: z.number().int().optional(),
+  dueDay: z.number().int().optional(),
+  icon: z.string(),
+  color: z.string(),
+  sortOrder: z.number(),
+  isSystem: z.boolean(),
+  isArchived: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
 const serializedReceiptSchema = z.object({
   id: z.string(),
   mimeType: z.enum(['image/webp', 'image/jpeg']),
@@ -248,6 +266,10 @@ const settingsSchema = z.object({
   pinnedCategoryIds: z.array(z.string()).optional(),
   privacyModeEnabled: z.boolean().optional(),
   homeDisplayMode: z.enum(['both', 'expenses_only', 'incomes_only']).optional(),
+  themeMode: z.enum(['light', 'dark', 'system']).optional(),
+  monthStartDay: z.number().int().optional(),
+  remindersEnabled: z.boolean().optional(),
+  savedTags: z.array(z.string()).optional(),
 });
 
 export const backupPayloadSchema = z.object({
@@ -260,6 +282,7 @@ export const backupPayloadSchema = z.object({
   allocations: z.array(allocationSchema),
   incomes: z.array(incomeSchema).default([]),
   savingsGoals: z.array(savingsGoalSchema).default([]),
+  paymentAccounts: z.array(paymentAccountSchema).default([]),
   orders: z.array(orderSchema),
   orderPayments: z.array(orderPaymentSchema),
   budgets: z.array(budgetSchema),
@@ -276,6 +299,7 @@ export interface RestoreSummary {
   expenses: number;
   incomes: number;
   savingsGoals: number;
+  paymentAccounts: number;
   orders: number;
   orderPayments: number;
   budgets: number;
@@ -333,6 +357,7 @@ export async function exportJsonBackup(
     allocations,
     incomes,
     savingsGoals,
+    paymentAccounts,
     orders,
     orderPayments,
     budgets,
@@ -346,6 +371,7 @@ export async function exportJsonBackup(
     database.allocations.toArray(),
     database.incomes.toArray(),
     database.savingsGoals.toArray(),
+    database.paymentAccounts.toArray(),
     database.orders.toArray(),
     database.orderPayments.toArray(),
     database.budgets.toArray(),
@@ -384,6 +410,7 @@ export async function exportJsonBackup(
     allocations,
     incomes,
     savingsGoals,
+    paymentAccounts,
     orders,
     orderPayments,
     budgets,
@@ -437,6 +464,7 @@ export async function importJsonBackup(
     database.allocations,
     database.incomes,
     database.savingsGoals,
+    database.paymentAccounts,
     database.orders,
     database.orderPayments,
     database.budgets,
@@ -468,6 +496,11 @@ export async function importJsonBackup(
     if (payload.savingsGoals.length > 0) {
       await database.savingsGoals.bulkPut(payload.savingsGoals as SavingsGoal[]);
     }
+    if (payload.paymentAccounts.length > 0) {
+      await database.paymentAccounts.bulkPut(
+        payload.paymentAccounts as PaymentAccount[],
+      );
+    }
     if (payload.orders.length > 0) {
       await database.orders.bulkPut(payload.orders as Order[]);
     }
@@ -498,6 +531,7 @@ export async function importJsonBackup(
     expenses: payload.expenses.length,
     incomes: payload.incomes.length,
     savingsGoals: payload.savingsGoals.length,
+    paymentAccounts: payload.paymentAccounts.length,
     orders: payload.orders.length,
     orderPayments: payload.orderPayments.length,
     budgets: payload.budgets.length,
