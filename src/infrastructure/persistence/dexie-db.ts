@@ -4,6 +4,7 @@ import type { Category } from '../../domain/models/category';
 import type { Expense, ExpenseAllocation } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { Income } from '../../domain/models/income';
+import type { IncomePocket } from '../../domain/models/income-pocket';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
@@ -15,6 +16,7 @@ export type SyncEntityType =
   | 'category'
   | 'expense'
   | 'income'
+  | 'income_pocket'
   | 'savings_goal'
   | 'order'
   | 'order_payment'
@@ -36,6 +38,7 @@ export class AppDatabase extends Dexie {
   expenses!: Table<Expense, string>;
   allocations!: Table<ExpenseAllocation, string>;
   incomes!: Table<Income, string>;
+  incomePockets!: Table<IncomePocket, string>;
   savingsGoals!: Table<SavingsGoal, string>;
   paymentAccounts!: Table<PaymentAccount, string>;
   orders!: Table<Order, string>;
@@ -72,6 +75,10 @@ export class AppDatabase extends Dexie {
 
     this.version(4).stores({
       paymentAccounts: 'id, baseMethod, isArchived, sortOrder',
+    });
+
+    this.version(5).stores({
+      incomePockets: 'id, kind, isArchived, sortOrder',
     });
   }
 }

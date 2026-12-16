@@ -15,6 +15,7 @@ export function buildOrderPaymentIncomeId(paymentId: string): string {
 export function buildIncomeFromOrderPayment(
   order: Order,
   payment: OrderPayment,
+  incomePocketId?: string,
 ): Income {
   const titleParts = [order.orderNumber.trim(), order.customerName.trim()].filter(
     Boolean,
@@ -47,6 +48,7 @@ export function buildIncomeFromOrderPayment(
     title,
     sourceTag: 'pedido',
     groupId: undefined,
+    incomePocketId,
     paymentMethod: payment.paymentMethod,
     includeInPnl: true,
     orderId: order.id,

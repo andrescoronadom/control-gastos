@@ -1,5 +1,6 @@
 import type { Category } from '../../domain/models/category';
 import type { ExpenseGroup } from '../../domain/models/group';
+import type { IncomePocket } from '../../domain/models/income-pocket';
 import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { AppSettings } from '../../domain/models/settings';
 import type { AppDatabase } from './dexie-db';
@@ -8,6 +9,12 @@ export const DEFAULT_GROUP_IDS = {
   personal: 'grp-personal',
   business: 'grp-business',
   navidad: 'grp-navidad',
+} as const;
+
+export const DEFAULT_POCKET_IDS = {
+  personal: 'pkt-personal',
+  business: 'pkt-business',
+  savings: 'pkt-savings',
 } as const;
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -230,6 +237,50 @@ export function buildSeedPaymentAccounts(nowIso: string): PaymentAccount[] {
   ];
 }
 
+export function buildSeedIncomePockets(nowIso: string): IncomePocket[] {
+  return [
+    {
+      id: DEFAULT_POCKET_IDS.personal,
+      name: 'Bolsa Personal',
+      description: 'Sueldo, freelance e ingresos personales.',
+      kind: 'personal',
+      color: '#38BDF8',
+      icon: 'wallet',
+      isDefault: true,
+      isArchived: false,
+      sortOrder: 1,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: DEFAULT_POCKET_IDS.business,
+      name: 'Bolsa Emprendimiento',
+      description: 'Ventas y cobros de pedidos del emprendimiento.',
+      kind: 'business',
+      color: '#10B981',
+      icon: 'briefcase',
+      isDefault: false,
+      isArchived: false,
+      sortOrder: 2,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: DEFAULT_POCKET_IDS.savings,
+      name: 'Bolsa Ahorro',
+      description: 'Fondos reservados y metas de ahorro.',
+      kind: 'savings',
+      color: '#F59E0B',
+      icon: 'piggy-bank',
+      isDefault: false,
+      isArchived: false,
+      sortOrder: 3,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+}
+
 /**
  * Siembra idempotente del catálogo inicial en IndexedDB.
  */
@@ -240,10 +291,13 @@ export async function seedDatabase(database: AppDatabase): Promise<void> {
 
   await database.transaction(
     'rw',
-    database.groups,
-    database.categories,
-    database.paymentAccounts,
-    database.settings,
+    [
+      database.groups,
+      database.categories,
+      database.paymentAccounts,
+      database.incomePockets,
+      database.settings,
+    ],
     async () => {
       const groupCount = await database.groups.count();
       if (groupCount === 0) {
@@ -258,6 +312,11 @@ export async function seedDatabase(database: AppDatabase): Promise<void> {
       const accountsCount = await database.paymentAccounts.count();
       if (accountsCount === 0) {
         await database.paymentAccounts.bulkAdd(buildSeedPaymentAccounts(seedIso));
+      }
+
+      const pocketsCount = await database.incomePockets.count();
+      if (pocketsCount === 0) {
+        await database.incomePockets.bulkAdd(buildSeedIncomePockets(seedIso));
       }
 
       const settings = await database.settings.get('singleton');

@@ -8,20 +8,28 @@ import {
   type AppDatabase,
   type SyncTombstone,
 } from './dexie-db';
+import { DEFAULT_POCKET_IDS } from './seeds';
 
 /**
  * Materializa de forma idempotente los ingresos vinculados a pagos de pedidos
- * confirmados ya existentes y limpia los ingresos cuyo pago fue reembolsado.
+ * confirmados ya existentes, asigna la bolsa de negocio por defecto si falta,
+ * y limpia los ingresos cuyo pago fue reembolsado.
  */
 export async function backfillOrderPaymentIncomes(
   database: AppDatabase,
 ): Promise<number> {
-  const [orders, orderPayments, incomes, tombstones] = await Promise.all([
+  const [orders, orderPayments, incomes, tombstones, pockets] = await Promise.all([
     database.orders.toArray(),
     database.orderPayments.toArray(),
     database.incomes.toArray(),
     database.syncTombstones.toArray(),
+    database.incomePockets.toArray(),
   ]);
+
+  const activeBusinessPocket =
+    pockets.find((p) => !p.isArchived && p.kind === 'business') ??
+    pockets.find((p) => p.id === DEFAULT_POCKET_IDS.business && !p.isArchived);
+  const businessPocketId = activeBusinessPocket?.id;
 
   const ordersById = new Map(orders.map((o) => [o.id, o]));
   const paymentsById = new Map(orderPayments.map((p) => [p.id, p]));
@@ -38,6 +46,7 @@ export async function backfillOrderPaymentIncomes(
 
   const toPut: Income[] = [];
   const toDeleteIds: string[] = [];
+  let createdCount = 0;
 
   for (const payment of orderPayments) {
     if (payment.status !== 'confirmed') {
@@ -49,7 +58,16 @@ export async function backfillOrderPaymentIncomes(
     }
 
     const incomeId = buildOrderPaymentIncomeId(payment.id);
-    if (incomesById.has(incomeId) || incomesByPaymentId.has(payment.id)) {
+    const existing =
+      incomesById.get(incomeId) ?? incomesByPaymentId.get(payment.id);
+    if (existing) {
+      if (!existing.incomePocketId && businessPocketId) {
+        toPut.push({
+          ...existing,
+          incomePocketId: businessPocketId,
+          updatedAt: new Date().toISOString(),
+        });
+      }
       continue;
     }
 
@@ -59,7 +77,8 @@ export async function backfillOrderPaymentIncomes(
       continue;
     }
 
-    toPut.push(buildIncomeFromOrderPayment(order, payment));
+    toPut.push(buildIncomeFromOrderPayment(order, payment, businessPocketId));
+    createdCount += 1;
   }
 
   for (const inc of incomes) {
@@ -88,5 +107,5 @@ export async function backfillOrderPaymentIncomes(
     );
   }
 
-  return toPut.length;
+  return createdCount;
 }

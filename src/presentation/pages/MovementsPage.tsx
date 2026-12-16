@@ -33,6 +33,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { useCategories } from '../hooks/useCategories';
 import { useExpensesInRange } from '../hooks/useExpenses';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { useIncomes, useIncomesInRange } from '../hooks/useIncomes';
 import { useSettings } from '../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS, formatDayHeader } from '../labels';
@@ -51,6 +52,7 @@ export function MovementsPage() {
   const { settings } = useSettings();
   const { allGroups, activeGroups } = useGroups();
   const { allCategories, activeCategories } = useCategories();
+  const { pocketsById } = useIncomePockets();
 
   const today = useMemo(() => todayYmd(), []);
   const currentYm = useMemo(() => currentYearMonth(), []);
@@ -439,6 +441,7 @@ export function MovementsPage() {
                             key={item.id}
                             income={item.income}
                             groupsById={groupsById}
+                            pocketsById={pocketsById}
                             queryString={query}
                           />
                         ) : (
@@ -515,6 +518,7 @@ export function MovementsPage() {
                             key={item.id}
                             income={item.income}
                             groupsById={groupsById}
+                            pocketsById={pocketsById}
                             queryString={query}
                           />
                         ) : (

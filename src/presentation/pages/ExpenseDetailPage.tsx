@@ -13,6 +13,7 @@ import { Sheet } from '../components/ui/Sheet';
 import { useCategories } from '../hooks/useCategories';
 import { useExpense } from '../hooks/useExpenses';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { useReceipt } from '../hooks/useReceipt';
 import {
   EXPENSE_SOURCE_LABELS,
@@ -30,6 +31,7 @@ export function ExpenseDetailPage() {
   const { receipt, imageUrl } = useReceipt(expense?.receiptId);
   const { allGroups } = useGroups();
   const { allCategories } = useCategories();
+  const { pocketsById } = useIncomePockets();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -78,6 +80,10 @@ export function ExpenseDetailPage() {
   const category = firstAlloc
     ? allCategories.find((c) => c.id === firstAlloc.categoryId)
     : undefined;
+  const pocket = expense?.incomePocketId
+    ? pocketsById.get(expense.incomePocketId)
+    : undefined;
+  const PocketIcon = getIcon(pocket?.icon ?? 'wallet');
   const GroupIcon = getIcon(group?.icon ?? 'wallet');
   const CategoryIcon = getIcon(category?.icon ?? 'circle-ellipsis');
 
@@ -138,6 +144,19 @@ export function ExpenseDetailPage() {
                 {PAYMENT_METHOD_LABELS[expense.paymentMethod]}
               </dd>
             </div>
+            {pocket ? (
+              <div>
+                <dt className="text-xs text-slate-500">Bolsa de ingreso</dt>
+                <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5">
+                  <PocketIcon
+                    className="h-4 w-4"
+                    style={{ color: pocket.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{pocket.name}</span>
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-xs text-slate-500">Grupo</dt>
               <dd className="font-medium inline-flex items-center gap-1.5 mt-0.5">

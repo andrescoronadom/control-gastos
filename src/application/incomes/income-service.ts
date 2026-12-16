@@ -2,6 +2,7 @@ import type { Income } from '../../domain/models/income';
 import type { RecurringTemplate } from '../../domain/models/settings';
 import type {
   IGroupRepository,
+  IIncomePocketRepository,
   IIncomeRepository,
   IRecurringRepository,
   ISettingsRepository,
@@ -19,6 +20,7 @@ export interface IncomeServiceRepos {
   incomes: IIncomeRepository;
   groups: IGroupRepository;
   settings: ISettingsRepository;
+  incomePockets?: IIncomePocketRepository;
   recurring?: IRecurringRepository;
 }
 
@@ -47,14 +49,22 @@ export async function createIncome(
   const today = options.today ?? todayYmd();
   const data = parseIncomeInput(input, today);
 
-  const [group, settings] = await Promise.all([
+  const [group, pocket, settings] = await Promise.all([
     data.groupId ? repos.groups.getById(data.groupId) : Promise.resolve(undefined),
+    data.incomePocketId && repos.incomePockets
+      ? repos.incomePockets.getById(data.incomePocketId)
+      : Promise.resolve(undefined),
     repos.settings.get(),
   ]);
 
   if (data.groupId && (!group || group.isArchived)) {
     throw new DomainValidationError('Elige un grupo válido y activo.', {
       groupId: 'Elige un grupo válido y activo.',
+    });
+  }
+  if (data.incomePocketId && repos.incomePockets && (!pocket || pocket.isArchived)) {
+    throw new DomainValidationError('Elige una bolsa de ingreso válida y activa.', {
+      incomePocketId: 'Elige una bolsa de ingreso válida y activa.',
     });
   }
 
@@ -91,6 +101,7 @@ export async function createIncome(
     title: data.title,
     sourceTag: data.sourceTag,
     groupId: data.groupId,
+    incomePocketId: data.incomePocketId,
     paymentMethod: data.paymentMethod,
     paymentAccountId: data.paymentAccountId,
     includeInPnl: data.includeInPnl ?? group?.groupKind === 'business',
@@ -140,14 +151,22 @@ export async function updateIncome(
   const today = options.today ?? todayYmd();
   const data = parseIncomeInput(input, today);
 
-  const [group, settings] = await Promise.all([
+  const [group, pocket, settings] = await Promise.all([
     data.groupId ? repos.groups.getById(data.groupId) : Promise.resolve(undefined),
+    data.incomePocketId && repos.incomePockets
+      ? repos.incomePockets.getById(data.incomePocketId)
+      : Promise.resolve(undefined),
     repos.settings.get(),
   ]);
 
   if (data.groupId && (!group || group.isArchived)) {
     throw new DomainValidationError('Elige un grupo válido y activo.', {
       groupId: 'Elige un grupo válido y activo.',
+    });
+  }
+  if (data.incomePocketId && repos.incomePockets && (!pocket || pocket.isArchived)) {
+    throw new DomainValidationError('Elige una bolsa de ingreso válida y activa.', {
+      incomePocketId: 'Elige una bolsa de ingreso válida y activa.',
     });
   }
 
@@ -181,6 +200,7 @@ export async function updateIncome(
     title: data.title,
     sourceTag: data.sourceTag,
     groupId: data.groupId,
+    incomePocketId: data.incomePocketId,
     paymentMethod: data.paymentMethod,
     paymentAccountId: data.paymentAccountId,
     includeInPnl: data.includeInPnl ?? existing.includeInPnl,

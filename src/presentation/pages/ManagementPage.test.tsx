@@ -176,4 +176,22 @@ describe('ManagementPage (Perfil & Gestión v2)', () => {
       expect(saved?.homeDisplayMode).toBe('expenses_only');
     });
   });
+
+  it('lista y permite crear bolsas de ingreso en /perfil/bolsas', async () => {
+    const testDb = await createSeededTestDb();
+    renderProfileAt(testDb, '/perfil/bolsas');
+
+    expect(await screen.findByText('Bolsa Personal')).toBeInTheDocument();
+    expect(screen.getByText('Bolsa Emprendimiento')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva bolsa' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la bolsa'), {
+      target: { value: 'Bolsa Navidad' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear bolsa' }));
+
+    expect(await screen.findByText('Bolsa Navidad')).toBeInTheDocument();
+    expect(await testDb.incomePockets.count()).toBe(4);
+  });
 });

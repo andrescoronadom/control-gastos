@@ -33,6 +33,7 @@ import { useCategories } from '../hooks/useCategories';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useExpensesInRange } from '../hooks/useExpenses';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { useIncomesInRange } from '../hooks/useIncomes';
 import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
@@ -61,6 +62,7 @@ export function HomePage() {
   const { settings } = useSettings();
   const { allGroups, activeGroups } = useGroups();
   const { allCategories, activeCategories } = useCategories();
+  const { pocketsById } = useIncomePockets();
 
   const [showBreakdown, setShowBreakdown] = useState(false);
 
@@ -504,6 +506,7 @@ export function HomePage() {
                     key={item.id}
                     income={item.income}
                     groupsById={groupsById}
+                    pocketsById={pocketsById}
                     queryString={query}
                     showDate
                     hideAmount={privacyMode}

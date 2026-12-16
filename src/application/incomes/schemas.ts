@@ -33,6 +33,11 @@ export const incomeInputSchema = z
       .trim()
       .optional()
       .transform((v) => (v === '' ? undefined : v)),
+    incomePocketId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
     paymentMethod: z.enum(
       ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
       { message: 'Elige un método de cobro válido.' },

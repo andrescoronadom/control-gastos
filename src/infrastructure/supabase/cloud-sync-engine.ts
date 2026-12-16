@@ -4,6 +4,7 @@ import type { Category } from '../../domain/models/category';
 import type { Expense } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { Income } from '../../domain/models/income';
+import type { IncomePocket } from '../../domain/models/income-pocket';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
@@ -191,6 +192,7 @@ export async function runCloudSync(params: {
     categories,
     expenses,
     incomes,
+    incomePockets,
     savingsGoals,
     paymentAccounts,
     orders,
@@ -206,6 +208,7 @@ export async function runCloudSync(params: {
     db.categories.toArray(),
     db.expenses.toArray(),
     db.incomes.toArray(),
+    db.incomePockets.toArray(),
     db.savingsGoals.toArray(),
     db.paymentAccounts.toArray(),
     db.orders.toArray(),
@@ -238,6 +241,7 @@ export async function runCloudSync(params: {
   for (const c of categories) addLocal('category', c.id, c as unknown as Record<string, unknown>);
   for (const e of expenses) addLocal('expense', e.id, e as unknown as Record<string, unknown>);
   for (const inc of incomes) addLocal('income', inc.id, inc as unknown as Record<string, unknown>);
+  for (const pkt of incomePockets) addLocal('income_pocket', pkt.id, pkt as unknown as Record<string, unknown>);
   for (const sg of savingsGoals) addLocal('savings_goal', sg.id, sg as unknown as Record<string, unknown>);
   for (const pa of paymentAccounts) addLocal('payment_account', pa.id, pa as unknown as Record<string, unknown>);
   for (const o of orders) addLocal('order', o.id, o as unknown as Record<string, unknown>);
@@ -452,6 +456,7 @@ export async function runCloudSync(params: {
     db.expenses,
     db.allocations,
     db.incomes,
+    db.incomePockets,
     db.savingsGoals,
     db.paymentAccounts,
     db.orders,
@@ -471,6 +476,7 @@ export async function runCloudSync(params: {
       const pulledCategories: Category[] = [];
       const pulledExpenses: Expense[] = [];
       const pulledIncomes: Income[] = [];
+      const pulledIncomePockets: IncomePocket[] = [];
       const pulledSavingsGoals: SavingsGoal[] = [];
       const pulledPaymentAccounts: PaymentAccount[] = [];
       const pulledOrders: Order[] = [];
@@ -491,6 +497,9 @@ export async function runCloudSync(params: {
             break;
           case 'income':
             pulledIncomes.push(row.payload as unknown as Income);
+            break;
+          case 'income_pocket':
+            pulledIncomePockets.push(row.payload as unknown as IncomePocket);
             break;
           case 'savings_goal':
             pulledSavingsGoals.push(row.payload as unknown as SavingsGoal);
@@ -518,6 +527,7 @@ export async function runCloudSync(params: {
       if (pulledGroups.length > 0) await db.groups.bulkPut(pulledGroups);
       if (pulledCategories.length > 0) await db.categories.bulkPut(pulledCategories);
       if (pulledIncomes.length > 0) await db.incomes.bulkPut(pulledIncomes);
+      if (pulledIncomePockets.length > 0) await db.incomePockets.bulkPut(pulledIncomePockets);
       if (pulledSavingsGoals.length > 0) await db.savingsGoals.bulkPut(pulledSavingsGoals);
       if (pulledPaymentAccounts.length > 0) await db.paymentAccounts.bulkPut(pulledPaymentAccounts);
       if (pulledOrders.length > 0) await db.orders.bulkPut(pulledOrders);
@@ -550,6 +560,9 @@ export async function runCloudSync(params: {
             break;
           case 'income':
             await db.incomes.delete(del.id);
+            break;
+          case 'income_pocket':
+            await db.incomePockets.delete(del.id);
             break;
           case 'savings_goal':
             await db.savingsGoals.delete(del.id);

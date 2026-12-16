@@ -49,6 +49,11 @@ export const expenseInputSchema = z.object({
     ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
     { message: 'Elige un método de pago válido.' },
   ),
+  incomePocketId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val === '' ? undefined : val)),
   groupId: z.string().trim().min(1, 'Elige un grupo.'),
   categoryId: z.string().trim().min(1, 'Elige una categoría.'),
   orderId: z

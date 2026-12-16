@@ -9,6 +9,7 @@ import {
 } from '../../infrastructure/persistence/dexie-db';
 import {
   DEFAULT_GROUP_IDS,
+  DEFAULT_POCKET_IDS,
   seedDatabase,
 } from '../../infrastructure/persistence/seeds';
 import { useFilterStore } from '../state/filter-store';
@@ -65,10 +66,17 @@ describe('ManualExpensePage', () => {
     });
     fireEvent.click(restaurantChip);
 
+    const pocketRadio = await screen.findByRole('radio', {
+      name: /Bolsa Emprendimiento/i,
+    });
+    fireEvent.click(pocketRadio);
+
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Gasto' }));
 
     expect(await screen.findByText('Gasto guardado')).toBeInTheDocument();
     expect(await testDb.expenses.count()).toBe(1);
+    const savedExpense = (await testDb.expenses.toArray())[0];
+    expect(savedExpense.incomePocketId).toBe(DEFAULT_POCKET_IDS.business);
   });
 
   it('restaura un borrador previo desde localStorage', async () => {
@@ -164,5 +172,6 @@ describe('ManualExpensePage', () => {
     expect(saved.savedAmountMinor).toBe(200_000);
     expect(saved.savedPct).toBe(10);
     expect(saved.groupId).toBeUndefined();
+    expect(saved.incomePocketId).toBe(DEFAULT_POCKET_IDS.personal);
   });
 });

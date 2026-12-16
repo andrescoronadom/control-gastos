@@ -6,6 +6,7 @@ import type {
   ICategoryRepository,
   IExpenseRepository,
   IGroupRepository,
+  IIncomePocketRepository,
   IIncomeRepository,
   IOrderRepository,
   IPaymentAccountRepository,
@@ -21,6 +22,7 @@ import { DexieBudgetRepository } from '../infrastructure/persistence/repositorie
 import { DexieCategoryRepository } from '../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieIncomePocketRepository } from '../infrastructure/persistence/repositories/dexie-income-pocket-repository';
 import { DexieIncomeRepository } from '../infrastructure/persistence/repositories/dexie-income-repository';
 import { DexieOrderRepository } from '../infrastructure/persistence/repositories/dexie-order-repository';
 import { DexiePaymentAccountRepository } from '../infrastructure/persistence/repositories/dexie-payment-account-repository';
@@ -35,6 +37,7 @@ export interface DatabaseContextValue {
   repos: {
     expenses: IExpenseRepository;
     incomes: IIncomeRepository;
+    incomePockets: IIncomePocketRepository;
     savingsGoals: ISavingsGoalRepository;
     paymentAccounts: IPaymentAccountRepository;
     groups: IGroupRepository;
@@ -79,6 +82,7 @@ export function DatabaseProvider({
       repos: {
         expenses: new DexieExpenseRepository(database),
         incomes: new DexieIncomeRepository(database),
+        incomePockets: new DexieIncomePocketRepository(database),
         savingsGoals: new DexieSavingsGoalRepository(database),
         paymentAccounts: new DexiePaymentAccountRepository(database),
         groups: new DexieGroupRepository(database),

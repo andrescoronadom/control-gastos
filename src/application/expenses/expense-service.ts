@@ -10,6 +10,7 @@ import type {
   ICategoryRepository,
   IExpenseRepository,
   IGroupRepository,
+  IIncomePocketRepository,
   ISettingsRepository,
 } from '../../domain/ports/repositories';
 import { findPossibleDuplicates } from '../../domain/services/duplicate-detector';
@@ -26,6 +27,7 @@ export interface ExpenseServiceRepos {
   groups: IGroupRepository;
   categories: ICategoryRepository;
   settings: ISettingsRepository;
+  incomePockets?: IIncomePocketRepository;
 }
 
 export interface SaveExpenseOptions {
@@ -136,6 +138,16 @@ export async function createExpense(
   const expenseId = createId();
   const allocations = await buildAndValidateAllocations(repos, expenseId, data);
 
+  if (data.incomePocketId && repos.incomePockets) {
+    const pocket = await repos.incomePockets.getById(data.incomePocketId);
+    if (!pocket || pocket.isArchived) {
+      throw new DomainValidationError(
+        'Elige una bolsa de ingreso válida y activa.',
+        { incomePocketId: 'Elige una bolsa de ingreso válida y activa.' },
+      );
+    }
+  }
+
   if (!options.allowDuplicate) {
     const windowStart = addDaysYmd(data.occurredOn, -1);
     const windowEnd = addDaysYmd(data.occurredOn, 1);
@@ -180,6 +192,7 @@ export async function createExpense(
     merchant: data.merchant,
     note: data.note,
     paymentMethod: data.paymentMethod,
+    incomePocketId: data.incomePocketId,
     source: options.source ?? 'manual',
     receiptId: receiptRecord?.id,
     items: options.items && options.items.length > 0 ? options.items : undefined,
@@ -214,6 +227,16 @@ export async function updateExpense(
 
   const allocations = await buildAndValidateAllocations(repos, existing.id, data);
 
+  if (data.incomePocketId && repos.incomePockets) {
+    const pocket = await repos.incomePockets.getById(data.incomePocketId);
+    if (!pocket || pocket.isArchived) {
+      throw new DomainValidationError(
+        'Elige una bolsa de ingreso válida y activa.',
+        { incomePocketId: 'Elige una bolsa de ingreso válida y activa.' },
+      );
+    }
+  }
+
   if (!options.allowDuplicate) {
     const windowStart = addDaysYmd(data.occurredOn, -1);
     const windowEnd = addDaysYmd(data.occurredOn, 1);
@@ -241,6 +264,7 @@ export async function updateExpense(
     merchant: data.merchant,
     note: data.note,
     paymentMethod: data.paymentMethod,
+    incomePocketId: data.incomePocketId,
     allocations,
     updatedAt: new Date().toISOString(),
   };

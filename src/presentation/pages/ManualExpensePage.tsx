@@ -53,6 +53,7 @@ import { useCategories } from '../hooks/useCategories';
 import { useCategoryUsage, useExpense } from '../hooks/useExpenses';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS } from '../labels';
@@ -64,6 +65,7 @@ interface ManualExpenseDraft {
   groupId: string;
   categoryId: string;
   paymentMethod: PaymentMethod;
+  incomePocketId?: string;
   merchant: string;
   note: string;
 }
@@ -119,6 +121,7 @@ export function ManualExpensePage() {
   const { settings } = useSettings();
   const { activeGroups } = useGroups();
   const { activeCategories } = useCategories();
+  const { activePockets, balanceReport } = useIncomePockets();
   const { orders } = useOrders();
   const categoryUsage = useCategoryUsage();
   const { expense: editingExpense, isLoading: loadingExpense } = useExpense(id);
@@ -134,6 +137,7 @@ export function ManualExpensePage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
     readLastPaymentMethod(),
   );
+  const [incomePocketId, setIncomePocketId] = useState('');
   const [merchant, setMerchant] = useState('');
   const [note, setNote] = useState('');
   const [linkedOrderId, setLinkedOrderId] = useState(
@@ -165,6 +169,7 @@ export function ManualExpensePage() {
       groupId,
       categoryId,
       paymentMethod,
+      incomePocketId,
       merchant,
       note,
     }),
@@ -174,6 +179,7 @@ export function ManualExpensePage() {
       groupId,
       categoryId,
       paymentMethod,
+      incomePocketId,
       merchant,
       note,
     ],
@@ -186,6 +192,7 @@ export function ManualExpensePage() {
     setGroupId(draft.groupId ?? '');
     setCategoryId(draft.categoryId ?? '');
     setPaymentMethod(draft.paymentMethod ?? 'cash');
+    setIncomePocketId(draft.incomePocketId ?? '');
     setMerchant(draft.merchant ?? '');
     setNote(draft.note ?? '');
   }, [today]);
@@ -211,6 +218,7 @@ export function ManualExpensePage() {
     setGroupId(firstAlloc?.groupId ?? '');
     setCategoryId(firstAlloc?.categoryId ?? '');
     setPaymentMethod(editingExpense.paymentMethod);
+    setIncomePocketId(editingExpense.incomePocketId ?? '');
     setMerchant(editingExpense.merchant);
     setNote(editingExpense.note ?? '');
     setLinkedOrderId(firstAlloc?.orderId ?? '');
@@ -338,6 +346,7 @@ export function ManualExpensePage() {
       merchant,
       note,
       paymentMethod,
+      incomePocketId: incomePocketId || undefined,
       groupId: splitMode ? (parsedSplitRows[0]?.groupId ?? groupId) : groupId,
       categoryId: splitMode
         ? (parsedSplitRows[0]?.categoryId ?? categoryId)
@@ -392,6 +401,7 @@ export function ManualExpensePage() {
     setAmountText('');
     setOccurredOn(today);
     setCategoryId('');
+    setIncomePocketId('');
     setMerchant('');
     setNote('');
     setFieldErrors({});
@@ -887,6 +897,79 @@ export function ManualExpensePage() {
                   ].join(' ')}
                 >
                   {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* 5b. Bolsa de ingreso (opcional) */}
+        <Card className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#475569]">
+              ¿De qué bolsa de ingreso se realizó? (opcional)
+            </span>
+            <Link
+              to="/perfil/bolsas"
+              className="text-xs font-semibold text-[#0E6F55] hover:underline"
+            >
+              Administrar
+            </Link>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Bolsa de ingreso"
+            className="flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={incomePocketId === ''}
+              onClick={() => setIncomePocketId('')}
+              className={[
+                'min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                incomePocketId === ''
+                  ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                  : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+              ].join(' ')}
+            >
+              Sin bolsa
+            </button>
+            {activePockets.map((pocket) => {
+              const Icon = getIcon(pocket.icon);
+              const selected = incomePocketId === pocket.id;
+              const stat = balanceReport.byPocketId.get(pocket.id);
+              const balanceMinor = stat?.balanceMinor ?? 0;
+              return (
+                <button
+                  key={pocket.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setIncomePocketId(pocket.id)}
+                  style={selected ? { borderColor: pocket.color } : undefined}
+                  className={[
+                    'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                    selected
+                      ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
+                      : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                  ].join(' ')}
+                >
+                  <Icon
+                    className="h-3.5 w-3.5 shrink-0"
+                    style={{ color: pocket.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{pocket.name}</span>
+                  <span
+                    className={[
+                      'font-mono-tabular font-semibold',
+                      balanceMinor < 0 ? 'text-[#DC2626]' : 'text-[#059669]',
+                    ].join(' ')}
+                  >
+                    ({balanceMinor < 0 ? '-' : ''}
+                    {formatMoney(Math.abs(balanceMinor), settings.baseCurrency)})
+                  </span>
                 </button>
               );
             })}

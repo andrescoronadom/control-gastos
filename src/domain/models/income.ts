@@ -15,6 +15,7 @@ export interface Income {
   title: string;
   sourceTag?: string;
   groupId?: string;
+  incomePocketId?: string;
   paymentMethod: PaymentMethod;
   paymentAccountId?: string;
   includeInPnl?: boolean;

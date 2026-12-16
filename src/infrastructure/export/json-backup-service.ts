@@ -5,6 +5,7 @@ import type { Category } from '../../domain/models/category';
 import type { Expense, ExpenseAllocation } from '../../domain/models/expense';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { Income } from '../../domain/models/income';
+import type { IncomePocket } from '../../domain/models/income-pocket';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { PaymentAccount } from '../../domain/models/payment-account';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
@@ -82,6 +83,7 @@ const expenseSchema = z.object({
   note: z.string().optional(),
   paymentMethod: paymentMethodSchema,
   paymentAccountId: z.string().optional(),
+  incomePocketId: z.string().optional(),
   source: z.enum([
     'manual',
     'ocr_gemini',
@@ -197,12 +199,27 @@ const incomeSchema = z.object({
   title: z.string(),
   sourceTag: z.string().optional(),
   groupId: z.string().optional(),
+  incomePocketId: z.string().optional(),
   paymentMethod: paymentMethodSchema,
   paymentAccountId: z.string().optional(),
   includeInPnl: z.boolean().optional(),
   orderId: z.string().optional(),
   orderPaymentId: z.string().optional(),
   note: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const incomePocketSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  kind: z.enum(['personal', 'business', 'savings', 'other']),
+  color: z.string(),
+  icon: z.string(),
+  isDefault: z.boolean(),
+  isArchived: z.boolean(),
+  sortOrder: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -283,6 +300,7 @@ export const backupPayloadSchema = z.object({
   expenses: z.array(expenseSchema),
   allocations: z.array(allocationSchema),
   incomes: z.array(incomeSchema).default([]),
+  incomePockets: z.array(incomePocketSchema).default([]),
   savingsGoals: z.array(savingsGoalSchema).default([]),
   paymentAccounts: z.array(paymentAccountSchema).default([]),
   orders: z.array(orderSchema),
@@ -300,6 +318,7 @@ export interface RestoreSummary {
   categories: number;
   expenses: number;
   incomes: number;
+  incomePockets: number;
   savingsGoals: number;
   paymentAccounts: number;
   orders: number;
@@ -358,6 +377,7 @@ export async function exportJsonBackup(
     expenses,
     allocations,
     incomes,
+    incomePockets,
     savingsGoals,
     paymentAccounts,
     orders,
@@ -372,6 +392,7 @@ export async function exportJsonBackup(
     database.expenses.toArray(),
     database.allocations.toArray(),
     database.incomes.toArray(),
+    database.incomePockets.toArray(),
     database.savingsGoals.toArray(),
     database.paymentAccounts.toArray(),
     database.orders.toArray(),
@@ -411,6 +432,7 @@ export async function exportJsonBackup(
     expenses,
     allocations,
     incomes,
+    incomePockets,
     savingsGoals,
     paymentAccounts,
     orders,
@@ -465,6 +487,7 @@ export async function importJsonBackup(
     database.expenses,
     database.allocations,
     database.incomes,
+    database.incomePockets,
     database.savingsGoals,
     database.paymentAccounts,
     database.orders,
@@ -494,6 +517,11 @@ export async function importJsonBackup(
     }
     if (payload.incomes.length > 0) {
       await database.incomes.bulkPut(payload.incomes as Income[]);
+    }
+    if (payload.incomePockets.length > 0) {
+      await database.incomePockets.bulkPut(
+        payload.incomePockets as IncomePocket[],
+      );
     }
     if (payload.savingsGoals.length > 0) {
       await database.savingsGoals.bulkPut(payload.savingsGoals as SavingsGoal[]);
@@ -532,6 +560,7 @@ export async function importJsonBackup(
     categories: payload.categories.length,
     expenses: payload.expenses.length,
     incomes: payload.incomes.length,
+    incomePockets: payload.incomePockets.length,
     savingsGoals: payload.savingsGoals.length,
     paymentAccounts: payload.paymentAccounts.length,
     orders: payload.orders.length,

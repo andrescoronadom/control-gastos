@@ -124,6 +124,11 @@ export const orderPaymentInputSchema = z
       ['cash', 'debit_card', 'credit_card', 'transfer', 'other'],
       { message: 'Elige un método de pago válido.' },
     ),
+    incomePocketId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === '' ? undefined : v)),
     reference: z
       .string()
       .trim()

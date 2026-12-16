@@ -9,11 +9,13 @@ import {
 import { DexieCategoryRepository } from '../../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieIncomePocketRepository } from '../../infrastructure/persistence/repositories/dexie-income-pocket-repository';
 import { DexieIncomeRepository } from '../../infrastructure/persistence/repositories/dexie-income-repository';
 import { DexieOrderRepository } from '../../infrastructure/persistence/repositories/dexie-order-repository';
 import { DexieSettingsRepository } from '../../infrastructure/persistence/repositories/dexie-settings-repository';
 import {
   DEFAULT_GROUP_IDS,
+  DEFAULT_POCKET_IDS,
   seedDatabase,
 } from '../../infrastructure/persistence/seeds';
 import { createExpense } from '../expenses/expense-service';
@@ -38,6 +40,7 @@ async function setupSeeded() {
       orders: new DexieOrderRepository(database),
       expenses: new DexieExpenseRepository(database),
       incomes: new DexieIncomeRepository(database),
+      incomePockets: new DexieIncomePocketRepository(database),
       groups: new DexieGroupRepository(database),
       categories: new DexieCategoryRepository(database),
       settings: new DexieSettingsRepository(database),
@@ -108,6 +111,7 @@ describe('order-service & sync-orders integration', () => {
     expect(firstLinkedIncome?.amountMinor).toBe(55000);
     expect(firstLinkedIncome?.sourceTag).toBe('pedido');
     expect(firstLinkedIncome?.groupId).toBeUndefined();
+    expect(firstLinkedIncome?.incomePocketId).toBe(DEFAULT_POCKET_IDS.business);
 
     const { payment: p2 } = await registerOrderPayment(repos, order.id, {
       amountMinor: 55000,

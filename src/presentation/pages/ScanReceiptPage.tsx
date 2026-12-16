@@ -53,6 +53,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS } from '../labels';
@@ -87,6 +88,7 @@ export function ScanReceiptPage() {
   const { settings } = useSettings();
   const { activeGroups } = useGroups();
   const { activeCategories } = useCategories();
+  const { activePockets, balanceReport } = useIncomePockets();
   const { orders } = useOrders();
   const { groupId: filterGroupId, buildQueryString } = useFilterStore();
 
@@ -114,6 +116,7 @@ export function ScanReceiptPage() {
   const [groupId, setGroupId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [incomePocketId, setIncomePocketId] = useState('');
   const [note, setNote] = useState('');
   const [linkedOrderId, setLinkedOrderId] = useState('');
   const [splitMode, setSplitMode] = useState(false);
@@ -367,6 +370,7 @@ export function ScanReceiptPage() {
           merchant,
           note,
           paymentMethod,
+          incomePocketId: incomePocketId || undefined,
           groupId: splitMode ? (parsedSplitRows[0]?.groupId ?? groupId) : groupId,
           categoryId: splitMode
             ? (parsedSplitRows[0]?.categoryId ?? categoryId)
@@ -1047,6 +1051,33 @@ export function ScanReceiptPage() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="scan-income-pocket"
+                  className="block text-xs font-medium text-[#475569]"
+                >
+                  Bolsa de ingreso (opcional)
+                </label>
+                <select
+                  id="scan-income-pocket"
+                  value={incomePocketId}
+                  onChange={(e) => setIncomePocketId(e.target.value)}
+                  className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                >
+                  <option value="">Sin bolsa asignada</option>
+                  {activePockets.map((pocket) => {
+                    const bal =
+                      balanceReport.byPocketId.get(pocket.id)?.balanceMinor ?? 0;
+                    return (
+                      <option key={pocket.id} value={pocket.id}>
+                        {pocket.name} ({bal < 0 ? '-' : ''}
+                        {formatMoney(Math.abs(bal), settings.baseCurrency)})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
 
               <div className="space-y-1.5">
                 <label

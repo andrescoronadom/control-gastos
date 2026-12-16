@@ -28,6 +28,7 @@ import {
 } from '../../../domain/services/money';
 import { addDaysYmd, todayYmd } from '../../../domain/services/period';
 import { RECURRING_FREQUENCY_LABELS } from '../../../domain/services/recurring-schedule';
+import { useIncomePockets } from '../../hooks/useIncomePockets';
 import { useSettings } from '../../hooks/useSettings';
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
 import { useFilterStore } from '../../state/filter-store';
@@ -35,6 +36,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { MoneyInput } from '../ui/MoneyInput';
 import { TextField } from '../ui/TextField';
+import { getIcon } from '../ui/icon-registry';
 
 export interface IncomeFormProps {
   editingIncome?: Income;
@@ -53,6 +55,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
   const isEditing = Boolean(editingIncome);
   const { repos } = useDatabase();
   const { settings } = useSettings();
+  const { activePockets, defaultPocket } = useIncomePockets();
   const { buildQueryString } = useFilterStore();
 
   const today = useMemo(() => todayYmd(), []);
@@ -71,6 +74,9 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
   const [occurredOn, setOccurredOn] = useState(editingIncome?.occurredOn ?? today);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     editingIncome?.paymentMethod ?? 'transfer',
+  );
+  const [incomePocketId, setIncomePocketId] = useState<string>(
+    editingIncome?.incomePocketId ?? '',
   );
   const [note, setNote] = useState(editingIncome?.note ?? '');
 
@@ -99,6 +105,12 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
       setCurrency(settings.baseCurrency);
     }
   }, [editingIncome, settings.baseCurrency, currency, amountText]);
+
+  useEffect(() => {
+    if (!editingIncome && !incomePocketId && defaultPocket) {
+      setIncomePocketId(defaultPocket.id);
+    }
+  }, [editingIncome, incomePocketId, defaultPocket]);
 
   const parsedAmountMinor = useMemo(
     () => parseMoneyInput(amountText, currency) ?? 0,
@@ -176,6 +188,7 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
       occurredOn,
       title: title.trim() || INCOME_SOURCE_CHIPS.find((c) => c.tag === sourceTag)?.label || '',
       sourceTag: sourceTag || undefined,
+      incomePocketId: incomePocketId || undefined,
       paymentMethod,
       savedAmountMinor: parsedSavedAmountMinor,
       savedPct:
@@ -395,7 +408,69 @@ export function IncomeForm({ editingIncome, onSaved }: IncomeFormProps) {
         ) : null}
       </Card>
 
-      {/* 4. Método de cobro */}
+      {/* 4. Bolsa de ingreso */}
+      <Card className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#475569]">
+            Bolsa de ingreso
+          </span>
+          <Link
+            to="/perfil/bolsas"
+            className="text-xs font-semibold text-[#0E6F55] hover:underline"
+          >
+            Administrar
+          </Link>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Bolsa de ingreso"
+          className="flex flex-wrap gap-2"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={incomePocketId === ''}
+            onClick={() => setIncomePocketId('')}
+            className={[
+              'min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+              incomePocketId === ''
+                ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+            ].join(' ')}
+          >
+            Sin bolsa
+          </button>
+          {activePockets.map((pocket) => {
+            const Icon = getIcon(pocket.icon);
+            const selected = incomePocketId === pocket.id;
+            return (
+              <button
+                key={pocket.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setIncomePocketId(pocket.id)}
+                style={selected ? { borderColor: pocket.color } : undefined}
+                className={[
+                  'inline-flex items-center gap-1.5 min-h-10 md:min-h-9 px-3 rounded-2xl text-xs font-medium border transition-executive cursor-pointer',
+                  selected
+                    ? 'bg-emerald-50/60 text-[#0F172A] border-2 font-semibold'
+                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                ].join(' ')}
+              >
+                <Icon
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: pocket.color }}
+                  aria-hidden="true"
+                />
+                <span>{pocket.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* 5. Método de cobro */}
       <Card className="space-y-2">
         <span className="block text-xs font-medium text-[#475569]">
           Medio de cobro

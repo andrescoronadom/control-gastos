@@ -25,6 +25,7 @@ import {
   Trash2,
   Upload,
   User,
+  Wallet,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { DomainValidationError } from '../../application/errors';
@@ -69,6 +70,7 @@ import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { GroupFormSheet } from '../components/management/GroupFormSheet';
 import { RecurringFormSheet } from '../components/management/RecurringFormSheet';
 import { CategoryGridSection } from '../components/profile/CategoryGridSection';
+import { IncomePocketsSection } from '../components/profile/IncomePocketsSection';
 import { PaymentAccountsSection } from '../components/profile/PaymentAccountsSection';
 import { PreferencesSection } from '../components/profile/PreferencesSection';
 import { TagsSection } from '../components/profile/TagsSection';
@@ -82,6 +84,7 @@ import { getIcon } from '../components/ui/icon-registry';
 import { useBudgets } from '../hooks/useBudgets';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { usePaymentAccounts } from '../hooks/usePaymentAccounts';
 import { useReceiptsStorageStats } from '../hooks/useReceipt';
 import { useRecurringTemplates } from '../hooks/useRecurringTemplates';
@@ -90,6 +93,7 @@ import { useSettings } from '../hooks/useSettings';
 type ProfileSection =
   | 'categorias'
   | 'medios-pago'
+  | 'bolsas'
   | 'recurrentes'
   | 'grupos'
   | 'preferencias'
@@ -108,6 +112,10 @@ const SECTION_META: Record<
   'medios-pago': {
     title: 'Medios de pago',
     subtitle: 'Efectivo, débito, billeteras y crédito con cuotas',
+  },
+  bolsas: {
+    title: 'Bolsas de ingreso',
+    subtitle: 'Administra tus ingresos en bolsas separadas y su saldo disponible',
   },
   recurrentes: {
     title: 'Recurrentes',
@@ -191,6 +199,7 @@ export function ManagementPage() {
     isLoading: loadingCategories,
   } = useCategories();
   const { activeAccounts } = usePaymentAccounts();
+  const { activePockets } = useIncomePockets();
   const { settings } = useSettings();
   const { evaluations: budgetEvaluations, isLoading: loadingBudgets } =
     useBudgets();
@@ -868,6 +877,24 @@ export function ManagementPage() {
                 </Link>
 
                 <Link
+                  to="/perfil/bolsas"
+                  className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Wallet className="h-4 w-4 text-[#0E6F55] shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="text-sm font-semibold text-[#0F172A] block">
+                        Bolsas de ingreso
+                      </span>
+                      <span className="text-xs text-[#64748B]">
+                        {activePockets.length} bolsas activas
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                </Link>
+
+                <Link
                   to="/perfil/presupuestos"
                   className="flex items-center justify-between gap-3 px-4 min-h-14 hover:bg-slate-50 transition-executive"
                 >
@@ -1020,6 +1047,14 @@ export function ManagementPage() {
         {/* SUB-VISTA: Medios de pago */}
         {activeSection === 'medios-pago' ? (
           <PaymentAccountsSection
+            onFeedback={notifySuccess}
+            onError={notifyErrorMessage}
+          />
+        ) : null}
+
+        {/* SUB-VISTA: Bolsas de ingreso */}
+        {activeSection === 'bolsas' ? (
+          <IncomePocketsSection
             onFeedback={notifySuccess}
             onError={notifyErrorMessage}
           />

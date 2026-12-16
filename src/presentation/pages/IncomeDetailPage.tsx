@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useIncome } from '../hooks/useIncomes';
+import { useIncomePockets } from '../hooks/useIncomePockets';
 import { PAYMENT_METHOD_LABELS, formatShortDate } from '../labels';
 import { useFilterStore } from '../state/filter-store';
 
@@ -17,6 +18,7 @@ export function IncomeDetailPage() {
   const navigate = useNavigate();
   const { repos } = useDatabase();
   const { income, isLoading } = useIncome(id);
+  const { pocketsById } = useIncomePockets();
   const { buildQueryString } = useFilterStore();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -100,6 +102,14 @@ export function IncomeDetailPage() {
                 {PAYMENT_METHOD_LABELS[income.paymentMethod]}
               </dd>
             </div>
+            {income.incomePocketId ? (
+              <div>
+                <dt className="text-slate-500">Bolsa de ingreso</dt>
+                <dd className="font-semibold">
+                  {pocketsById.get(income.incomePocketId)?.name ?? 'Bolsa asignada'}
+                </dd>
+              </div>
+            ) : null}
             {income.savedAmountMinor > 0 ? (
               <div className="col-span-2">
                 <dt className="text-slate-500">Ahorro apartado</dt>

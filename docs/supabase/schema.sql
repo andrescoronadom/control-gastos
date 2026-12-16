@@ -12,6 +12,10 @@ create table if not exists public.sync_entities (
       'group',
       'category',
       'expense',
+      'income',
+      'income_pocket',
+      'savings_goal',
+      'payment_account',
       'order',
       'order_payment',
       'budget',
@@ -25,6 +29,27 @@ create table if not exists public.sync_entities (
   deleted_at timestamptz,
   primary key (user_id, entity_type, entity_id)
 );
+
+-- Actualización idempotente para bases existentes que ya tenían sync_entities creada
+alter table public.sync_entities
+  drop constraint if exists sync_entities_entity_type_check;
+alter table public.sync_entities
+  add constraint sync_entities_entity_type_check check (
+    entity_type in (
+      'group',
+      'category',
+      'expense',
+      'income',
+      'income_pocket',
+      'savings_goal',
+      'payment_account',
+      'order',
+      'order_payment',
+      'budget',
+      'recurring_template',
+      'receipt_meta'
+    )
+  );
 
 create index if not exists sync_entities_user_updated_idx
   on public.sync_entities (user_id, updated_at desc);

@@ -26,6 +26,7 @@ import {
   parseMoneyInput,
 } from '../../../domain/services/money';
 import { todayYmd } from '../../../domain/services/period';
+import { useIncomePockets } from '../../hooks/useIncomePockets';
 import { PAYMENT_METHOD_OPTIONS } from '../../labels';
 import { LiveCameraSheet } from '../receipts/LiveCameraSheet';
 import { Button } from '../ui/Button';
@@ -51,6 +52,8 @@ export function RegisterPaymentSheet({
   onSaved,
 }: RegisterPaymentSheetProps) {
   const { repos, services } = useDatabase();
+  const { activePockets, defaultBusinessPocket, defaultPocket } =
+    useIncomePockets();
   const today = useMemo(() => todayYmd(), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,6 +62,7 @@ export function RegisterPaymentSheet({
   const [deliveryAmountText, setDeliveryAmountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transfer');
+  const [incomePocketId, setIncomePocketId] = useState('');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [compressedReceipt, setCompressedReceipt] =
@@ -99,6 +103,7 @@ export function RegisterPaymentSheet({
     );
     setPaidOn(today);
     setPaymentMethod('transfer');
+    setIncomePocketId(defaultBusinessPocket?.id ?? defaultPocket?.id ?? '');
     setReference('');
     setNote('');
     setCompressedReceipt(null);
@@ -115,6 +120,8 @@ export function RegisterPaymentSheet({
     orderDeliveryMethod,
     paidDeliveryFeeMinor,
     today,
+    defaultBusinessPocket?.id,
+    defaultPocket?.id,
   ]);
 
   if (!order) {
@@ -183,6 +190,7 @@ export function RegisterPaymentSheet({
           deliveryFeeMinor: parsedDeliveryMinor,
           paidOn,
           paymentMethod,
+          incomePocketId: incomePocketId || undefined,
           reference,
           note,
         },
@@ -413,7 +421,28 @@ export function RegisterPaymentSheet({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label
+                htmlFor="payment-pocket"
+                className="block text-xs font-medium text-[#475569] mb-1.5"
+              >
+                Bolsa de ingreso
+              </label>
+              <select
+                id="payment-pocket"
+                value={incomePocketId}
+                onChange={(e) => setIncomePocketId(e.target.value)}
+                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3 text-xs sm:text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+              >
+                <option value="">Sin bolsa</option>
+                {activePockets.map((pocket) => (
+                  <option key={pocket.id} value={pocket.id}>
+                    {pocket.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <TextField
               label="Referencia (opcional)"
               placeholder="Ej: Nequi #8821"

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { PiggyBank, Plus, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -17,9 +17,11 @@ import {
   summarizeIncomesForMonth,
 } from '../../../domain/services/income-summary';
 import { formatAxisMoney, formatMoney } from '../../../domain/services/money';
+import { useIncomePockets } from '../../hooks/useIncomePockets';
 import { formatShortDate } from '../../labels';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { getIcon } from '../ui/icon-registry';
 
 export interface IncomesPanelProps {
   incomes: ReadonlyArray<Income>;
@@ -36,24 +38,35 @@ export function IncomesPanel({
   currency,
   queryString = '',
 }: IncomesPanelProps) {
+  const { activePockets, pocketsById, balanceReport } = useIncomePockets();
+  const [selectedPocketId, setSelectedPocketId] = useState<string>('all');
+
+  const pocketScopedIncomes = useMemo(
+    () =>
+      selectedPocketId === 'all'
+        ? incomes
+        : incomes.filter((inc) => inc.incomePocketId === selectedPocketId),
+    [incomes, selectedPocketId],
+  );
+
   const summary = useMemo(
-    () => summarizeIncomesForMonth(incomes, referenceYm, groupId),
-    [incomes, referenceYm, groupId],
+    () => summarizeIncomesForMonth(pocketScopedIncomes, referenceYm, groupId),
+    [pocketScopedIncomes, referenceYm, groupId],
   );
 
   const monthEntries = useMemo(
     () =>
-      incomes.filter(
+      pocketScopedIncomes.filter(
         (inc) =>
           (groupId === 'all' || inc.groupId === groupId) &&
           inc.occurredOn.startsWith(referenceYm),
       ),
-    [incomes, referenceYm, groupId],
+    [pocketScopedIncomes, referenceYm, groupId],
   );
 
   const series = useMemo(
-    () => buildSixMonthIncomeSeries(incomes, referenceYm, groupId, 6),
-    [incomes, referenceYm, groupId],
+    () => buildSixMonthIncomeSeries(pocketScopedIncomes, referenceYm, groupId, 6),
+    [pocketScopedIncomes, referenceYm, groupId],
   );
 
   const hasMonthlyIncome = series.some((p) => p.incomeMinor > 0);
@@ -106,9 +119,82 @@ export function IncomesPanel({
         </Button>
       </Link>
 
+      {/* Bolsas de ingreso */}
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+            Bolsas de ingreso
+          </h3>
+          <Link
+            to="/perfil/bolsas"
+            className="text-xs font-semibold text-[#0E6F55] hover:underline"
+          >
+            Administrar
+          </Link>
+        </div>
+
+        <div
+          className="flex gap-2 overflow-x-auto pb-1"
+          role="group"
+          aria-label="Filtrar por bolsa de ingreso"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedPocketId('all')}
+            className={[
+              'min-h-10 px-3.5 rounded-2xl text-xs font-medium shrink-0 border transition-executive cursor-pointer',
+              selectedPocketId === 'all'
+                ? 'bg-[#0E6F55] text-white border-[#0E6F55] font-semibold'
+                : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+            ].join(' ')}
+          >
+            Todas
+          </button>
+          {activePockets.map((pocket) => {
+            const selected = selectedPocketId === pocket.id;
+            const stat = balanceReport.byPocketId.get(pocket.id);
+            const balanceMinor = stat?.balanceMinor ?? 0;
+            const Icon = getIcon(pocket.icon);
+            return (
+              <button
+                key={pocket.id}
+                type="button"
+                onClick={() => setSelectedPocketId(pocket.id)}
+                style={selected ? { borderColor: pocket.color } : undefined}
+                className={[
+                  'inline-flex items-center gap-2 min-h-10 px-3 rounded-2xl text-left text-xs shrink-0 border transition-executive cursor-pointer',
+                  selected
+                    ? 'bg-emerald-50/70 text-[#0F172A] border-2 font-semibold'
+                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:text-[#0F172A]',
+                ].join(' ')}
+              >
+                <Icon
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: pocket.color }}
+                  aria-hidden="true"
+                />
+                <span>{pocket.name}</span>
+                <span
+                  className={[
+                    'font-mono-tabular font-bold',
+                    balanceMinor < 0 ? 'text-[#DC2626]' : 'text-[#059669]',
+                  ].join(' ')}
+                >
+                  {balanceMinor < 0 ? '-' : ''}
+                  {formatMoney(Math.abs(balanceMinor), currency)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
       <Card className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
           Entradas del mes
+          {selectedPocketId !== 'all' && pocketsById.get(selectedPocketId)
+            ? ` · ${pocketsById.get(selectedPocketId)?.name}`
+            : ''}
         </h3>
         {monthEntries.length === 0 ? (
           <p className="text-xs text-[#64748B]">
@@ -116,28 +202,34 @@ export function IncomesPanel({
           </p>
         ) : (
           <div className="space-y-2">
-            {monthEntries.map((entry) => (
-              <Link
-                key={entry.id}
-                to={`/ingresos/${entry.id}${queryString}`}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 hover:bg-slate-100 transition-executive"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0F172A] truncate">
-                    {entry.title}
-                  </p>
-                  <p className="text-xs text-[#64748B]">
-                    {formatShortDate(entry.occurredOn)}
-                    {entry.savedAmountMinor > 0
-                      ? ` · Ahorro ${formatMoney(entry.savedAmountMinor, entry.currency)}`
-                      : ''}
-                  </p>
-                </div>
-                <span className="text-sm font-bold font-mono-tabular text-[#059669] shrink-0">
-                  +{formatMoney(entry.amountMinor, entry.currency)}
-                </span>
-              </Link>
-            ))}
+            {monthEntries.map((entry) => {
+              const pocketName = entry.incomePocketId
+                ? pocketsById.get(entry.incomePocketId)?.name
+                : undefined;
+              return (
+                <Link
+                  key={entry.id}
+                  to={`/ingresos/${entry.id}${queryString}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 hover:bg-slate-100 transition-executive"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0F172A] truncate">
+                      {entry.title}
+                    </p>
+                    <p className="text-xs text-[#64748B]">
+                      {formatShortDate(entry.occurredOn)}
+                      {pocketName ? ` · ${pocketName}` : ''}
+                      {entry.savedAmountMinor > 0
+                        ? ` · Ahorro ${formatMoney(entry.savedAmountMinor, entry.currency)}`
+                        : ''}
+                    </p>
+                  </div>
+                  <span className="text-sm font-bold font-mono-tabular text-[#059669] shrink-0">
+                    +{formatMoney(entry.amountMinor, entry.currency)}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         )}
       </Card>

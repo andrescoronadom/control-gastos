@@ -29,6 +29,7 @@ export interface Expense {
   note?: string;
   paymentMethod: PaymentMethod;
   paymentAccountId?: string;
+  incomePocketId?: string;
   source: ExpenseSource;
   receiptId?: string;
   items?: ExpenseItemLine[];

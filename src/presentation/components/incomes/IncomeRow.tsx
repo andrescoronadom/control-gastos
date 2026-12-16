@@ -2,6 +2,7 @@ import { ArrowUpRight, PiggyBank } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ExpenseGroup } from '../../../domain/models/group';
 import type { Income } from '../../../domain/models/income';
+import type { IncomePocket } from '../../../domain/models/income-pocket';
 import { MASKED_MONEY } from '../../../domain/services/home-balance';
 import { formatMoney } from '../../../domain/services/money';
 import { PAYMENT_METHOD_LABELS, formatShortDate } from '../../labels';
@@ -9,6 +10,7 @@ import { PAYMENT_METHOD_LABELS, formatShortDate } from '../../labels';
 export interface IncomeRowProps {
   income: Income;
   groupsById?: ReadonlyMap<string, ExpenseGroup>;
+  pocketsById?: ReadonlyMap<string, IncomePocket>;
   queryString?: string;
   showDate?: boolean;
   hideAmount?: boolean;
@@ -16,10 +18,14 @@ export interface IncomeRowProps {
 
 export function IncomeRow({
   income,
+  pocketsById,
   queryString = '',
   showDate = false,
   hideAmount = false,
 }: IncomeRowProps) {
+  const pocket = income.incomePocketId
+    ? pocketsById?.get(income.incomePocketId)
+    : undefined;
 
   return (
     <Link
@@ -43,7 +49,8 @@ export function IncomeRow({
             ) : null}
           </div>
           <p className="text-xs text-[#64748B] truncate">
-            {income.orderPaymentId ? 'Pago de pedido' : 'Ingreso'} ·{' '}
+            {income.orderPaymentId ? 'Pago de pedido' : 'Ingreso'}
+            {pocket ? ` · ${pocket.name}` : ''} ·{' '}
             {PAYMENT_METHOD_LABELS[income.paymentMethod]}
             {showDate ? ` · ${formatShortDate(income.occurredOn)}` : ''}
           </p>

@@ -4,6 +4,7 @@ import type { OrderPaymentRecordStatus } from '../models/common';
 import type { Expense, ExpenseAllocation } from '../models/expense';
 import type { ExpenseGroup } from '../models/group';
 import type { Income } from '../models/income';
+import type { IncomePocket } from '../models/income-pocket';
 import type { Order, OrderPayment } from '../models/order';
 import type { PaymentAccount } from '../models/payment-account';
 import type { ReceiptAttachment } from '../models/receipt';
@@ -88,6 +89,14 @@ export interface IIncomeRepository {
   listByDateRange(start: string, end: string): Promise<Income[]>;
   save(income: Income): Promise<void>;
   delete(id: string): Promise<void>;
+}
+
+export interface IIncomePocketRepository {
+  listAll(): Promise<IncomePocket[]>;
+  getById(id: string): Promise<IncomePocket | undefined>;
+  save(pocket: IncomePocket): Promise<void>;
+  delete(id: string): Promise<void>;
+  countUsage(pocketId: string): Promise<number>;
 }
 
 export interface ISavingsGoalRepository {

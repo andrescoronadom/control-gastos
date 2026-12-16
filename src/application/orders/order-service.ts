@@ -6,6 +6,7 @@ import type { CompressedImage } from '../../domain/ports/media';
 import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
 import type {
   IGroupRepository,
+  IIncomePocketRepository,
   IIncomeRepository,
   IOrderRepository,
   ISettingsRepository,
@@ -33,6 +34,7 @@ export interface OrderServiceRepos {
   groups: IGroupRepository;
   settings: ISettingsRepository;
   incomes?: IIncomeRepository;
+  incomePockets?: IIncomePocketRepository;
 }
 
 function parseOrderInput(input: OrderInput) {
@@ -194,7 +196,11 @@ export async function updateOrder(
       const existingIncome = await repos.incomes.getById(linkedIncomeId);
       if (!existingIncome) continue;
 
-      const rebuilt = buildIncomeFromOrderPayment(updated, payment);
+      const rebuilt = buildIncomeFromOrderPayment(
+        updated,
+        payment,
+        existingIncome.incomePocketId,
+      );
       await repos.incomes.save({
         ...rebuilt,
         savedAmountMinor: existingIncome.savedAmountMinor,
@@ -362,7 +368,30 @@ export async function registerOrderPayment(
     await repos.orders.save(effectiveOrder);
   }
 
-  const linkedIncome = buildIncomeFromOrderPayment(effectiveOrder, payment);
+  let resolvedPocketId = parsed.data.incomePocketId;
+  if (repos.incomePockets) {
+    if (resolvedPocketId) {
+      const requestedPocket = await repos.incomePockets.getById(resolvedPocketId);
+      if (!requestedPocket || requestedPocket.isArchived) {
+        throw new DomainValidationError(
+          'Elige una bolsa de ingreso válida y activa.',
+          { incomePocketId: 'Elige una bolsa de ingreso válida y activa.' },
+        );
+      }
+    } else {
+      const pockets = await repos.incomePockets.listAll();
+      const bizPocket = pockets.find(
+        (p) => !p.isArchived && p.kind === 'business',
+      );
+      resolvedPocketId = bizPocket?.id;
+    }
+  }
+
+  const linkedIncome = buildIncomeFromOrderPayment(
+    effectiveOrder,
+    payment,
+    resolvedPocketId,
+  );
   if (repos.incomes) {
     await repos.incomes.save(linkedIncome);
   }
