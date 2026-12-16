@@ -241,6 +241,13 @@ const settingsSchema = z.object({
   sheetsWriteBackEnabled: z.boolean(),
   lastOrdersSyncAt: z.string().optional(),
   lastBackupAt: z.string().optional(),
+  supabaseUrl: z.string().optional(),
+  supabaseAnonKey: z.string().optional(),
+  lastCloudSyncAt: z.string().optional(),
+  displayName: z.string().optional(),
+  pinnedCategoryIds: z.array(z.string()).optional(),
+  privacyModeEnabled: z.boolean().optional(),
+  homeDisplayMode: z.enum(['both', 'expenses_only', 'incomes_only']).optional(),
 });
 
 export const backupPayloadSchema = z.object({

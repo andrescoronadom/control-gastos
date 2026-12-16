@@ -2,6 +2,7 @@ import { ArrowDownLeft, PiggyBank } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ExpenseGroup } from '../../../domain/models/group';
 import type { Income } from '../../../domain/models/income';
+import { MASKED_MONEY } from '../../../domain/services/home-balance';
 import { formatMoney } from '../../../domain/services/money';
 import { PAYMENT_METHOD_LABELS, formatShortDate } from '../../labels';
 
@@ -10,6 +11,7 @@ export interface IncomeRowProps {
   groupsById: ReadonlyMap<string, ExpenseGroup>;
   queryString?: string;
   showDate?: boolean;
+  hideAmount?: boolean;
 }
 
 export function IncomeRow({
@@ -17,6 +19,7 @@ export function IncomeRow({
   groupsById,
   queryString = '',
   showDate = false,
+  hideAmount = false,
 }: IncomeRowProps) {
   const group = groupsById.get(income.groupId);
 
@@ -49,8 +52,13 @@ export function IncomeRow({
         </div>
       </div>
 
-      <span className="text-sm font-bold font-mono-tabular text-[#059669] shrink-0">
-        +{formatMoney(income.amountMinor, income.currency)}
+      <span
+        className="text-sm font-bold font-mono-tabular text-[#059669] shrink-0"
+        aria-label={hideAmount ? 'Monto oculto' : undefined}
+      >
+        {hideAmount
+          ? MASKED_MONEY
+          : `+${formatMoney(income.amountMinor, income.currency)}`}
       </span>
     </Link>
   );

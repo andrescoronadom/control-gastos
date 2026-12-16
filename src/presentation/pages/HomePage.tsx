@@ -1,60 +1,84 @@
 import { useMemo, useState } from 'react';
 import {
-  BarChart3,
+  ArrowDownLeft,
   Camera,
-  CheckCircle2,
-  ClipboardPlus,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
   PenLine,
-  Repeat,
+  User,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
-import { confirmRecurringExpense } from '../../application/management/recurring-service';
+import { buildUnifiedTimeline } from '../../domain/services/calendar-aggregator';
 import {
-  amountForGroup,
-  filterExpensesByGroup,
-  summarizeByGroupKind,
-} from '../../domain/services/expense-summary';
-import {
-  formatMoney,
-  formatSignedMoney,
-} from '../../domain/services/money';
-import { resolvePeriodRange } from '../../domain/services/period';
-import { RECURRING_FREQUENCY_LABELS } from '../../domain/services/recurring-schedule';
+  computeHomeBalance,
+  computePinnedCategorySummaries,
+  formatBalanceMoney,
+  MASKED_MONEY,
+} from '../../domain/services/home-balance';
+import { formatMoney } from '../../domain/services/money';
+import { resolveMonthRange } from '../../domain/services/period';
 import { ExpenseRow } from '../components/expenses/ExpenseRow';
+import { PinnedCategoriesRow } from '../components/home/PinnedCategoriesRow';
+import { IncomeRow } from '../components/incomes/IncomeRow';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, HeroCard } from '../components/ui/Card';
+import { MonthNavigator } from '../components/ui/MonthNavigator';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useCategories } from '../hooks/useCategories';
 import { useDashboardData } from '../hooks/useDashboardData';
-import { useExpensesInRange, useRecentExpenses } from '../hooks/useExpenses';
+import { useExpensesInRange } from '../hooks/useExpenses';
 import { useGroups } from '../hooks/useGroups';
-import { useRecurringTemplates } from '../hooks/useRecurringTemplates';
+import { useIncomesInRange } from '../hooks/useIncomes';
+import { useOrders } from '../hooks/useOrders';
 import { useSettings } from '../hooks/useSettings';
 import { useFilterStore } from '../state/filter-store';
+
+function resolveFirstName(
+  displayName: string | undefined,
+  email: string | undefined,
+  metadata: Record<string, unknown> | undefined,
+): string {
+  const metaFullName = metadata?.full_name ?? metadata?.name;
+  const raw =
+    (typeof displayName === 'string' && displayName.trim()) ||
+    (typeof metaFullName === 'string' && metaFullName.trim()) ||
+    (typeof email === 'string' && email.split('@')[0]?.trim()) ||
+    '';
+  if (!raw) return '';
+  return raw.split(/\s+/)[0] ?? '';
+}
 
 export function HomePage() {
   const { repos } = useDatabase();
   const cloud = useCloudSync();
-  const { groupId, setGroupId, buildQueryString } = useFilterStore();
+  const { groupId, setGroupId, selectedYm, setSelectedYm, buildQueryString } =
+    useFilterStore();
   const { settings } = useSettings();
   const { allGroups, activeGroups } = useGroups();
-  const { allCategories } = useCategories();
-  const { dueTemplates } = useRecurringTemplates();
+  const { allCategories, activeCategories } = useCategories();
 
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [recurringFeedback, setRecurringFeedback] = useState<string | null>(
-    null,
-  );
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
-  const monthRange = useMemo(() => resolvePeriodRange('month'), []);
+  const monthRange = useMemo(() => resolveMonthRange(selectedYm), [selectedYm]);
   const { expenses: monthExpenses } = useExpensesInRange(
     monthRange.start,
     monthRange.end,
   );
-  const { expenses: recentExpenses } = useRecentExpenses(5, groupId);
+  const { incomes: monthIncomes } = useIncomesInRange(
+    monthRange.start,
+    monthRange.end,
+    groupId,
+  );
+  const { orders, paymentsByOrder } = useOrders();
+  const flatOrderPayments = useMemo(
+    () => Array.from(paymentsByOrder.values()).flat(),
+    [paymentsByOrder],
+  );
 
   const groupsById = useMemo(
     () => new Map(allGroups.map((g) => [g.id, g])),
@@ -67,31 +91,12 @@ export function HomePage() {
   const selectedGroup =
     groupId !== 'all' ? groupsById.get(groupId) : undefined;
 
-  const filteredMonth = useMemo(
-    () => filterExpensesByGroup(monthExpenses, groupId),
-    [monthExpenses, groupId],
-  );
-
-  const heroTotalMinor = useMemo(
-    () =>
-      filteredMonth.reduce(
-        (sum, exp) => sum + amountForGroup(exp, groupId),
-        0,
-      ),
-    [filteredMonth, groupId],
-  );
-
-  const kindSummary = useMemo(
-    () => summarizeByGroupKind(monthExpenses, groupsById),
-    [monthExpenses, groupsById],
-  );
-
   const businessGroupIds = useMemo(
     () => allGroups.filter((g) => g.groupKind === 'business').map((g) => g.id),
     [allGroups],
   );
 
-  const { pnl: businessPnl, budgetEvaluations } = useDashboardData({
+  const { budgetEvaluations } = useDashboardData({
     analyticsStart: monthRange.start,
     analyticsEnd: monthRange.end,
     analyticsGroupId: groupId,
@@ -104,23 +109,76 @@ export function HomePage() {
     () =>
       groupId !== 'all'
         ? budgetEvaluations.find(
-            (ev) => ev.budget.targetType === 'group' && ev.budget.targetId === groupId,
+            (ev) =>
+              ev.budget.targetType === 'group' && ev.budget.targetId === groupId,
           )
         : budgetEvaluations[0],
     [budgetEvaluations, groupId],
   );
 
+  const balance = useMemo(
+    () =>
+      computeHomeBalance({
+        expenses: monthExpenses,
+        incomes: monthIncomes,
+        orders,
+        orderPayments: flatOrderPayments,
+        start: monthRange.start,
+        end: monthRange.end,
+        groupId,
+      }),
+    [
+      monthExpenses,
+      monthIncomes,
+      orders,
+      flatOrderPayments,
+      monthRange.start,
+      monthRange.end,
+      groupId,
+    ],
+  );
+
+  const pinnedIds = settings.pinnedCategoryIds ?? [];
+  const pinnedSummaries = useMemo(
+    () =>
+      computePinnedCategorySummaries({
+        pinnedCategoryIds: pinnedIds,
+        categoriesById,
+        expenses: monthExpenses,
+        groupId,
+        budgetEvaluations,
+      }),
+    [pinnedIds, categoriesById, monthExpenses, groupId, budgetEvaluations],
+  );
+
+  const recentItems = useMemo(() => {
+    const timeline = buildUnifiedTimeline({
+      expenses: monthExpenses,
+      incomes: monthIncomes,
+      groupId,
+    });
+    return timeline.flatMap((day) => day.items).slice(0, 5);
+  }, [monthExpenses, monthIncomes, groupId]);
+
+  const privacyMode = Boolean(settings.privacyModeEnabled);
   const query = buildQueryString();
 
-  async function handleConfirmDue(templateId: string, title: string) {
-    setConfirmingId(templateId);
-    setRecurringFeedback(null);
-    try {
-      await confirmRecurringExpense(repos, templateId);
-      setRecurringFeedback(`"${title}" registrado en tus movimientos.`);
-    } finally {
-      setConfirmingId(null);
-    }
+  const firstName = resolveFirstName(
+    settings.displayName,
+    cloud.user?.email,
+    cloud.user?.user_metadata as Record<string, unknown> | undefined,
+  );
+  const headerTitle = firstName ? `Hola, ${firstName}` : 'Hola';
+  const avatarInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
+
+  async function togglePrivacyMode() {
+    await repos.settings.update({ privacyModeEnabled: !privacyMode });
+  }
+
+  async function handleSavePinned(nextIds: string[]) {
+    await repos.settings.update({
+      pinnedCategoryIds: nextIds.slice(0, 3),
+    });
   }
 
   const quickGroups = [
@@ -130,46 +188,74 @@ export function HomePage() {
 
   return (
     <AppShell
-      title="Inicio"
-      subtitle="Operación diaria · Personal & Emprendimiento"
+      title={headerTitle}
+      subtitle="Balance mensual · Personal & Emprendimiento"
       rightSlot={
-        cloud.user ? (
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void cloud.syncNow()}
-            aria-label="Sincronizar con la nube"
-            className="cursor-pointer"
+            onClick={() => void togglePrivacyMode()}
+            aria-label={privacyMode ? 'Mostrar montos' : 'Ocultar montos'}
+            aria-pressed={privacyMode}
+            className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-full bg-white border border-slate-200 text-[#475569] hover:text-[#0F172A] hover:bg-slate-50 transition-executive cursor-pointer"
           >
-            <StatusBadge
-              tone={
-                cloud.status === 'error'
-                  ? 'danger'
-                  : cloud.status === 'offline'
-                    ? 'warning'
-                    : 'success'
-              }
-              label={
-                cloud.status === 'syncing'
-                  ? 'Sincronizando…'
-                  : cloud.status === 'offline'
-                    ? 'Sin red'
-                    : cloud.status === 'error'
-                      ? 'Error nube'
-                      : 'Nube activa'
-              }
-            />
+            {privacyMode ? (
+              <EyeOff className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
-        ) : cloud.isConfigured ? (
-          <Link to="/gestion">
-            <StatusBadge tone="info" label="Conectar Google" />
+
+          {cloud.user ? (
+            <button
+              type="button"
+              onClick={() => void cloud.syncNow()}
+              aria-label="Sincronizar con la nube"
+              className="cursor-pointer"
+            >
+              <StatusBadge
+                tone={
+                  cloud.status === 'error'
+                    ? 'danger'
+                    : cloud.status === 'offline'
+                      ? 'warning'
+                      : 'success'
+                }
+                label={
+                  cloud.status === 'syncing'
+                    ? 'Sincronizando…'
+                    : cloud.status === 'offline'
+                      ? 'Sin red'
+                      : cloud.status === 'error'
+                        ? 'Error nube'
+                        : 'Nube activa'
+                }
+              />
+            </button>
+          ) : cloud.isConfigured ? (
+            <Link to="/perfil">
+              <StatusBadge tone="info" label="Conectar Google" />
+            </Link>
+          ) : (
+            <StatusBadge tone="success" label="Local-First" />
+          )}
+
+          <Link
+            to="/perfil"
+            aria-label="Ir a Perfil"
+            className="inline-flex items-center justify-center h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#0E6F55] text-white font-bold text-sm shadow-2xs hover:bg-[#0B5A45] transition-executive shrink-0"
+          >
+            {avatarInitial ? (
+              <span>{avatarInitial}</span>
+            ) : (
+              <User className="h-4 w-4" aria-hidden="true" />
+            )}
           </Link>
-        ) : (
-          <StatusBadge tone="success" label="Local-First" />
-        )
+        </div>
       }
     >
       <div className="space-y-4">
-        {/* Selector rápido de grupo (Patrón en Z arriba izquierda) */}
+        {/* Selector rápido de Grupo */}
         <div
           className="flex gap-2 overflow-x-auto pb-1"
           role="group"
@@ -195,80 +281,94 @@ export function HomePage() {
           })}
         </div>
 
-        {/* Hero Card estilo Finora en Esmeralda Ejecutivo */}
-        <HeroCard className="space-y-4">
+        {/* Navegador de Mes */}
+        <MonthNavigator ym={selectedYm} onChange={setSelectedYm} />
+
+        {/* Hero Card: Balance del mes */}
+        <HeroCard className="space-y-3.5">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/80">
-                Gasto del mes actual ({settings.baseCurrency})
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-emerald-100/85">
+                Balance del mes · {selectedGroup?.name ?? 'Todos'} (
+                {settings.baseCurrency})
               </p>
-              <p className="mt-1 text-3xl font-bold font-mono-tabular text-white">
-                {formatMoney(heroTotalMinor, settings.baseCurrency)}
+              <p
+                className="mt-1 text-3xl font-bold font-mono-tabular text-white"
+                aria-label={privacyMode ? 'Balance oculto' : undefined}
+              >
+                {formatBalanceMoney(
+                  balance.balanceMinor,
+                  settings.baseCurrency,
+                  privacyMode,
+                )}
               </p>
             </div>
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
-              {filteredMonth.length}{' '}
-              {filteredMonth.length === 1 ? 'movimiento' : 'movimientos'}
+            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs shrink-0">
+              {balance.movementCount}{' '}
+              {balance.movementCount === 1 ? 'movimiento' : 'movimientos'}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/15">
-            <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <p className="text-xs text-emerald-100/80">Personal</p>
-              <p className="mt-1 text-base font-semibold font-mono-tabular text-white">
-                {formatMoney(kindSummary.personalMinor, settings.baseCurrency)}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <p className="text-xs text-emerald-100/80">Emprendimiento</p>
-              <p className="mt-1 text-base font-semibold font-mono-tabular text-emerald-200">
-                {formatMoney(kindSummary.businessMinor, settings.baseCurrency)}
-              </p>
-            </div>
-          </div>
+          <button
+            type="button"
+            aria-expanded={showBreakdown}
+            onClick={() => setShowBreakdown((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 rounded-2xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs text-emerald-50 transition-executive cursor-pointer"
+          >
+            <span className="font-mono-tabular truncate">
+              Ingresos{' '}
+              <strong>
+                {privacyMode
+                  ? MASKED_MONEY
+                  : formatMoney(balance.totalIncomeMinor, settings.baseCurrency)}
+              </strong>{' '}
+              · Gastos{' '}
+              <strong>
+                {privacyMode
+                  ? MASKED_MONEY
+                  : formatMoney(balance.totalExpenseMinor, settings.baseCurrency)}
+              </strong>
+            </span>
+            {showBreakdown ? (
+              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+          </button>
 
-          {kindSummary.eventMinor > 0 ? (
-            <div className="rounded-2xl bg-white/10 px-3 py-2 flex items-center justify-between text-xs">
-              <span className="text-emerald-100/90">Eventos / campañas</span>
-              <span className="font-semibold font-mono-tabular text-amber-200">
-                {formatMoney(kindSummary.eventMinor, settings.baseCurrency)}
-              </span>
-            </div>
-          ) : null}
-
-          {businessPnl ? (
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <div className="min-w-0">
-                <span className="text-emerald-100/80 block">
-                  Pulso emprendimiento (caja del mes)
+          {showBreakdown ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
+              <div className="rounded-2xl bg-white/10 p-2.5">
+                <span className="block text-emerald-100/80">
+                  Ingresos directos
                 </span>
-                <span className="font-mono-tabular text-emerald-50">
-                  Cobrado{' '}
-                  {formatMoney(
-                    businessPnl.summary.collectedRevenueMinor,
-                    settings.baseCurrency,
-                  )}{' '}
-                  · Neto{' '}
-                  <strong
-                    className={
-                      businessPnl.summary.cashNetProfitMinor >= 0
-                        ? 'text-emerald-200'
-                        : 'text-amber-200'
-                    }
-                  >
-                    {formatSignedMoney(
-                      businessPnl.summary.cashNetProfitMinor,
-                      settings.baseCurrency,
-                    )}
-                  </strong>
+                <span className="font-mono-tabular font-semibold text-white">
+                  {privacyMode
+                    ? MASKED_MONEY
+                    : formatMoney(balance.directIncomeMinor, settings.baseCurrency)}
                 </span>
               </div>
-              <Link
-                to="/tableros"
-                className="shrink-0 font-semibold text-white underline underline-offset-2"
-              >
-                Ver P&amp;L
-              </Link>
+              <div className="rounded-2xl bg-white/10 p-2.5">
+                <span className="block text-emerald-100/80">
+                  Cobros de pedidos
+                </span>
+                <span className="font-mono-tabular font-semibold text-emerald-200">
+                  {privacyMode
+                    ? MASKED_MONEY
+                    : formatMoney(
+                        balance.orderPaymentsIncomeMinor,
+                        settings.baseCurrency,
+                      )}
+                </span>
+              </div>
+              <div className="rounded-2xl bg-white/10 p-2.5">
+                <span className="block text-emerald-100/80">Gastos del mes</span>
+                <span className="font-mono-tabular font-semibold text-white">
+                  {privacyMode
+                    ? MASKED_MONEY
+                    : formatMoney(balance.totalExpenseMinor, settings.baseCurrency)}
+                </span>
+              </div>
             </div>
           ) : null}
 
@@ -301,124 +401,33 @@ export function HomePage() {
           ) : null}
         </HeroCard>
 
-        {/* Acciones rápidas en Zona del Pulgar (Ley de Fitts >= 48px) */}
-        <section
-          aria-label="Acciones rápidas"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
-        >
-          <Link
-            to={`/escanear${query}`}
-            className="flex flex-col items-center justify-center gap-1.5 min-h-14 rounded-2xl bg-[#0E6F55] text-white p-3 shadow-sm hover:bg-[#0B5A45] transition-executive"
-          >
-            <Camera className="h-5 w-5" aria-hidden="true" />
-            <span className="text-xs font-semibold text-center">
-              Escanear Factura
-            </span>
-          </Link>
+        {/* Categorías fijadas (+ Fijar categoría · máx. 3) */}
+        <PinnedCategoriesRow
+          summaries={pinnedSummaries}
+          activeCategories={activeCategories}
+          pinnedIds={pinnedIds}
+          currency={settings.baseCurrency}
+          privacyMode={privacyMode}
+          queryString={query}
+          onSavePinned={handleSavePinned}
+        />
 
-          <Link
-            to={`/gastos/nuevo${query}`}
-            className="flex flex-col items-center justify-center gap-1.5 min-h-14 rounded-2xl bg-white border border-slate-200 text-[#0F172A] p-3 shadow-2xs hover:bg-slate-50 transition-executive"
-          >
-            <PenLine className="h-5 w-5 text-[#0E6F55]" aria-hidden="true" />
-            <span className="text-xs font-semibold text-center">
-              Registro Manual
-            </span>
-          </Link>
-
-          <Link
-            to={`/pedidos${query}`}
-            className="flex flex-col items-center justify-center gap-1.5 min-h-14 rounded-2xl bg-white border border-slate-200 text-[#0F172A] p-3 shadow-2xs hover:bg-slate-50 transition-executive"
-          >
-            <ClipboardPlus className="h-5 w-5 text-[#0284C7]" aria-hidden="true" />
-            <span className="text-xs font-semibold text-center">
-              Pedidos / Abonos
-            </span>
-          </Link>
-
-          <Link
-            to={`/tableros${query}`}
-            className="flex flex-col items-center justify-center gap-1.5 min-h-14 rounded-2xl bg-white border border-slate-200 text-[#0F172A] p-3 shadow-2xs hover:bg-slate-50 transition-executive"
-          >
-            <BarChart3 className="h-5 w-5 text-[#D97706]" aria-hidden="true" />
-            <span className="text-xs font-semibold text-center">Tableros</span>
-          </Link>
-        </section>
-
-        {/* Gastos recurrentes por confirmar en 1 toque (RF-11) */}
-        {recurringFeedback ? (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-[#059669]"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{recurringFeedback}</span>
-          </div>
-        ) : null}
-
-        {dueTemplates.length > 0 ? (
-          <Card className="space-y-3 border-amber-200/80 bg-amber-50/40">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Repeat
-                  className="h-4 w-4 text-[#D97706]"
-                  aria-hidden="true"
-                />
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Gastos fijos por confirmar ({dueTemplates.length})
-                </h3>
-              </div>
-              <Link
-                to="/gestion"
-                className="text-xs font-semibold text-[#0E6F55] hover:underline"
-              >
-                Gestionar →
-              </Link>
+        {/* Últimos movimientos o estado vacío accionable */}
+        {recentItems.length === 0 ? (
+          <Card className="text-center py-8 space-y-4">
+            <div className="space-y-1.5">
+              <p className="text-sm font-semibold text-[#0F172A]">
+                {selectedGroup
+                  ? `Aún no hay movimientos en ${selectedGroup.name}`
+                  : 'Aún no hay movimientos en este mes'}
+              </p>
+              <p className="text-xs text-[#64748B] max-w-sm mx-auto">
+                {selectedGroup
+                  ? 'Registra un ingreso o gasto en este grupo o cambia el filtro para ver tus demás movimientos.'
+                  : 'Registra tu primer ingreso o gasto del mes para comenzar a ver el balance en tiempo real.'}
+              </p>
             </div>
 
-            <div className="space-y-2">
-              {dueTemplates.map((tpl) => (
-                <div
-                  key={tpl.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200/90 px-3.5 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#0F172A] truncate">
-                      {tpl.title}
-                    </p>
-                    <p className="text-xs text-[#64748B] font-mono-tabular">
-                      {formatMoney(tpl.amountMinor, tpl.currency)} ·{' '}
-                      {RECURRING_FREQUENCY_LABELS[tpl.frequency]} · Vence{' '}
-                      {tpl.nextDueOn}
-                    </p>
-                  </div>
-                  <Button
-                    variant="primary"
-                    size="md"
-                    disabled={confirmingId === tpl.id}
-                    onClick={() => void handleConfirmDue(tpl.id, tpl.title)}
-                  >
-                    {confirmingId === tpl.id ? 'Guardando…' : 'Confirmar'}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Card>
-        ) : null}
-
-        {/* Últimos movimientos o estado vacío */}
-        {recentExpenses.length === 0 ? (
-          <Card className="text-center py-8 space-y-3">
-            <p className="text-sm font-semibold text-[#0F172A]">
-              {selectedGroup
-                ? `Aún no hay movimientos en ${selectedGroup.name}`
-                : 'Aún no hay movimientos registrados este mes'}
-            </p>
-            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-              {selectedGroup
-                ? 'Registra un gasto en este grupo o cambia el filtro para ver tus demás movimientos.'
-                : 'Toma una foto a tu primera factura o registra un gasto manual para ver el pulso de tus finanzas en tiempo real.'}
-            </p>
             {selectedGroup ? (
               <div>
                 <Button
@@ -430,6 +439,30 @@ export function HomePage() {
                 </Button>
               </div>
             ) : null}
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <Link
+                to={`/ingresos/nuevo${query}`}
+                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#059669] hover:bg-emerald-100/70 transition-executive"
+              >
+                <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+                <span>+ Ingreso</span>
+              </Link>
+              <Link
+                to={`/gastos/nuevo${query}`}
+                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-[#0E6F55] text-white text-xs font-semibold hover:bg-[#0B5A45] transition-executive"
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                <span>+ Gasto</span>
+              </Link>
+              <Link
+                to={`/escanear${query}`}
+                className="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-executive"
+              >
+                <Camera className="h-4 w-4 text-[#0E6F55]" aria-hidden="true" />
+                <span>Escanear factura</span>
+              </Link>
+            </div>
           </Card>
         ) : (
           <section aria-label="Últimos movimientos" className="space-y-2.5">
@@ -445,17 +478,29 @@ export function HomePage() {
               </Link>
             </div>
             <div className="space-y-2">
-              {recentExpenses.map((expense) => (
-                <ExpenseRow
-                  key={expense.id}
-                  expense={expense}
-                  groupsById={groupsById}
-                  categoriesById={categoriesById}
-                  activeGroupId={groupId}
-                  queryString={query}
-                  showDate
-                />
-              ))}
+              {recentItems.map((item) =>
+                item.kind === 'expense' ? (
+                  <ExpenseRow
+                    key={item.id}
+                    expense={item.expense}
+                    groupsById={groupsById}
+                    categoriesById={categoriesById}
+                    activeGroupId={groupId}
+                    queryString={query}
+                    showDate
+                    hideAmount={privacyMode}
+                  />
+                ) : (
+                  <IncomeRow
+                    key={item.id}
+                    income={item.income}
+                    groupsById={groupsById}
+                    queryString={query}
+                    showDate
+                    hideAmount={privacyMode}
+                  />
+                ),
+              )}
             </div>
           </section>
         )}

@@ -21,6 +21,7 @@ export const appRoutes = [
   { path: '/movimientos', element: <MovementsPage /> },
   { path: '/tableros', element: <DashboardPage /> },
   { path: '/gestion', element: <ManagementPage /> },
+  { path: '/perfil', element: <ManagementPage /> },
   { path: '/escanear', element: <ScanReceiptPage /> },
   { path: '/gastos/nuevo', element: <ManualExpensePage /> },
   { path: '/gastos/:id', element: <ExpenseDetailPage /> },

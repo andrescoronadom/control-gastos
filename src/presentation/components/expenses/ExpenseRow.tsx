@@ -4,6 +4,7 @@ import type { Category } from '../../../domain/models/category';
 import type { Expense } from '../../../domain/models/expense';
 import type { ExpenseGroup } from '../../../domain/models/group';
 import { amountForGroup } from '../../../domain/services/expense-summary';
+import { MASKED_MONEY } from '../../../domain/services/home-balance';
 import { formatMoney } from '../../../domain/services/money';
 import { PAYMENT_METHOD_LABELS, formatShortDate } from '../../labels';
 import { getIcon } from '../ui/icon-registry';
@@ -15,6 +16,7 @@ export interface ExpenseRowProps {
   activeGroupId?: string;
   queryString?: string;
   showDate?: boolean;
+  hideAmount?: boolean;
 }
 
 /**
@@ -28,6 +30,7 @@ export function ExpenseRow({
   activeGroupId = 'all',
   queryString = '',
   showDate = false,
+  hideAmount = false,
 }: ExpenseRowProps) {
   const firstAlloc =
     activeGroupId !== 'all'
@@ -75,8 +78,11 @@ export function ExpenseRow({
         </div>
       </div>
 
-      <span className="text-sm font-bold font-mono-tabular text-[#0F172A] shrink-0">
-        {formatMoney(amount, expense.currency)}
+      <span
+        className="text-sm font-bold font-mono-tabular text-[#0F172A] shrink-0"
+        aria-label={hideAmount ? 'Monto oculto' : undefined}
+      >
+        {hideAmount ? MASKED_MONEY : formatMoney(amount, expense.currency)}
       </span>
     </Link>
   );

@@ -33,4 +33,8 @@ export interface AppSettings {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   lastCloudSyncAt?: string;
+  displayName?: string;
+  pinnedCategoryIds?: string[];
+  privacyModeEnabled?: boolean;
+  homeDisplayMode?: 'both' | 'expenses_only' | 'incomes_only';
 }
