@@ -33,7 +33,8 @@ La aplicación prioriza:
 | **07** | [07-v2-ux-design-spec.md](./07-v2-ux-design-spec.md) | Árbol de IA v2 definitivo (`Inicio \| Movimientos \| + Agregar \| Pedidos \| Tableros` + `Perfil`), diseño UX/UI Light/Dark y flujos multimodales. | `Aprobado` |
 | **08** | [08-v2-architecture-and-data-model.md](./08-v2-architecture-and-data-model.md) | ADRs v2 (`ADR-08`–`ADR-12`), separación `Income` vs. `OrderPayment`, `PaymentAccount`, parser NL offline, PDF cliente y Dexie v3 + Supabase. | `Aprobado` |
 | **09** | [09-v2-implementation-plan.md](./09-v2-implementation-plan.md) | Plan incremental por fases (Fases 7 a 12) y matriz de trazabilidad `RF-22..RF-34`. | `Implementado` |
-| **10** | [10-v3-brandbook-and-ui-spec.md](./10-v3-brandbook-and-ui-spec.md) | Brandbook v3 (*Carbon & Lime Neo-Fintech + Pastel Tiles*), tokens Light/Dark, paleta pastel, especificaciones de componentes y plan V3.1–V3.4. | `En revisión` |
+| **10** | [10-v3-brandbook-and-ui-spec.md](./10-v3-brandbook-and-ui-spec.md) | Brandbook v3 (*Carbon & Lime Neo-Fintech + Pastel Tiles*), tokens Light/Dark, paleta pastel, especificaciones de componentes y plan V3.1–V3.4. | `Aprobado` |
+| **11** | [11-v3-design-system-ui-kit.md](./11-v3-design-system-ui-kit.md) | Sistema de Diseño y **UI Kit v3** (*Atomic Design*): tokens CSS completos, inventario de 16 componentes, estados, variantes y guía Do/Don't. | `Listo para revisión` |
 
 ---
 
