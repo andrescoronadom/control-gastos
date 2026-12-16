@@ -1,10 +1,12 @@
 import type { OrderStatus } from '../../domain/models/common';
+import type { Income } from '../../domain/models/income';
 import type { Order, OrderPayment } from '../../domain/models/order';
 import type { ReceiptAttachment } from '../../domain/models/receipt';
 import type { CompressedImage } from '../../domain/ports/media';
 import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
 import type {
   IGroupRepository,
+  IIncomeRepository,
   IOrderRepository,
   ISettingsRepository,
 } from '../../domain/ports/repositories';
@@ -13,6 +15,10 @@ import {
   calculateOrderBalance,
   toExternalSheetStatus,
 } from '../../domain/services/order-balance';
+import {
+  buildIncomeFromOrderPayment,
+  buildOrderPaymentIncomeId,
+} from '../../domain/services/order-income';
 import { DomainValidationError } from '../errors';
 import { zodErrorsToFieldMap } from '../management/schemas';
 import {
@@ -26,6 +32,7 @@ export interface OrderServiceRepos {
   orders: IOrderRepository;
   groups: IGroupRepository;
   settings: ISettingsRepository;
+  incomes?: IIncomeRepository;
 }
 
 function parseOrderInput(input: OrderInput) {
@@ -148,6 +155,26 @@ export async function updateOrder(
   };
 
   await repos.orders.save(updated);
+
+  if (repos.incomes && existing.customerName !== updated.customerName) {
+    const payments = await repos.orders.listPaymentsByOrder(id);
+    for (const payment of payments) {
+      if (payment.status !== 'confirmed') continue;
+      const linkedIncomeId = buildOrderPaymentIncomeId(payment.id);
+      const existingIncome = await repos.incomes.getById(linkedIncomeId);
+      if (!existingIncome) continue;
+
+      const rebuilt = buildIncomeFromOrderPayment(updated, payment);
+      await repos.incomes.save({
+        ...rebuilt,
+        savedAmountMinor: existingIncome.savedAmountMinor,
+        savedPct: existingIncome.savedPct,
+        savingsGoalId: existingIncome.savingsGoalId,
+        updatedAt: updated.updatedAt,
+      });
+    }
+  }
+
   return updated;
 }
 
@@ -170,6 +197,12 @@ export async function updateOrderStatus(
     for (const payment of payments) {
       if (payment.status === 'confirmed') {
         await repos.orders.updatePaymentStatus(payment.id, 'refunded');
+        if (repos.incomes) {
+          const linkedIncomeId = buildOrderPaymentIncomeId(payment.id);
+          if (await repos.incomes.getById(linkedIncomeId)) {
+            await repos.incomes.delete(linkedIncomeId);
+          }
+        }
       }
     }
   }
@@ -227,7 +260,7 @@ export async function registerOrderPayment(
     receiptCompressed?: CompressedImage;
     syncAdapter?: IOrderSyncAdapter;
   },
-): Promise<{ payment: OrderPayment; syncWarning?: string }> {
+): Promise<{ payment: OrderPayment; income: Income; syncWarning?: string }> {
   const order = await repos.orders.getById(orderId);
   if (!order) {
     throw new DomainValidationError('No se encontró el pedido seleccionado.');
@@ -299,6 +332,11 @@ export async function registerOrderPayment(
     await repos.orders.save(effectiveOrder);
   }
 
+  const linkedIncome = buildIncomeFromOrderPayment(effectiveOrder, payment);
+  if (repos.incomes) {
+    await repos.incomes.save(linkedIncome);
+  }
+
   let syncWarning: string | undefined;
   if (
     effectiveOrder.externalId &&
@@ -343,11 +381,11 @@ export async function registerOrderPayment(
     }
   }
 
-  return { payment, syncWarning };
+  return { payment, income: linkedIncome, syncWarning };
 }
 
 export async function refundOrderPayment(
-  repos: Pick<OrderServiceRepos, 'orders'>,
+  repos: Pick<OrderServiceRepos, 'orders' | 'incomes'>,
   paymentId: string,
 ): Promise<void> {
   const existing = await repos.orders.getPaymentById(paymentId);
@@ -355,4 +393,11 @@ export async function refundOrderPayment(
     throw new DomainValidationError('No se encontró el pago seleccionado.');
   }
   await repos.orders.updatePaymentStatus(paymentId, 'refunded');
+
+  if (repos.incomes) {
+    const linkedIncomeId = buildOrderPaymentIncomeId(paymentId);
+    if (await repos.incomes.getById(linkedIncomeId)) {
+      await repos.incomes.delete(linkedIncomeId);
+    }
+  }
 }

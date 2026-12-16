@@ -43,7 +43,8 @@ export function IncomeRow({
             ) : null}
           </div>
           <p className="text-xs text-[#64748B] truncate">
-            Ingreso · {PAYMENT_METHOD_LABELS[income.paymentMethod]}
+            {income.orderPaymentId ? 'Pago de pedido' : 'Ingreso'} ·{' '}
+            {PAYMENT_METHOD_LABELS[income.paymentMethod]}
             {showDate ? ` · ${formatShortDate(income.occurredOn)}` : ''}
           </p>
         </div>

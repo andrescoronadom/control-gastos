@@ -18,6 +18,8 @@ export interface Income {
   paymentMethod: PaymentMethod;
   paymentAccountId?: string;
   includeInPnl?: boolean;
+  orderId?: string;
+  orderPaymentId?: string;
   note?: string;
   createdAt: string;
   updatedAt: string;

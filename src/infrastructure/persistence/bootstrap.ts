@@ -1,4 +1,5 @@
 import { db, type AppDatabase } from './dexie-db';
+import { backfillOrderPaymentIncomes } from './order-payment-income-backfill';
 import { seedDatabase } from './seeds';
 
 /**
@@ -9,5 +10,6 @@ export async function bootstrapDatabase(
 ): Promise<AppDatabase> {
   await database.open();
   await seedDatabase(database);
+  await backfillOrderPaymentIncomes(database);
   return database;
 }

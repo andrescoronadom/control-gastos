@@ -3,7 +3,8 @@ import type { ExpenseAllocation } from '../../../domain/models/expense';
 import type { Order, OrderPayment } from '../../../domain/models/order';
 import type { ReceiptAttachment } from '../../../domain/models/receipt';
 import type { IOrderRepository } from '../../../domain/ports/repositories';
-import type { AppDatabase } from '../dexie-db';
+import { buildOrderPaymentIncomeId } from '../../../domain/services/order-income';
+import { recordSyncTombstone, type AppDatabase } from '../dexie-db';
 
 function sortOrdersDesc(a: Order, b: Order): number {
   const dateA = a.deliveryOn ?? a.orderedOn;
@@ -36,9 +37,13 @@ export class DexieOrderRepository implements IOrderRepository {
   async delete(id: string): Promise<void> {
     await this.database.transaction(
       'rw',
-      this.database.orders,
-      this.database.orderPayments,
-      this.database.receipts,
+      [
+        this.database.orders,
+        this.database.orderPayments,
+        this.database.receipts,
+        this.database.incomes,
+        this.database.syncTombstones,
+      ],
       async () => {
         const payments = await this.database.orderPayments
           .where('orderId')
@@ -47,6 +52,11 @@ export class DexieOrderRepository implements IOrderRepository {
         for (const p of payments) {
           if (p.receiptId) {
             await this.database.receipts.delete(p.receiptId);
+          }
+          const linkedIncomeId = buildOrderPaymentIncomeId(p.id);
+          if (await this.database.incomes.get(linkedIncomeId)) {
+            await this.database.incomes.delete(linkedIncomeId);
+            await recordSyncTombstone(this.database, 'income', linkedIncomeId);
           }
         }
         await this.database.orderPayments.where('orderId').equals(id).delete();

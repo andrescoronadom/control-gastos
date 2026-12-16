@@ -245,6 +245,41 @@ describe('home-balance service', () => {
     expect(personal.balanceMinor).toBe(880000);
   });
 
+  it('no duplica en balance los ingresos vinculados por orderPaymentId cuando coexisten con OrderPayment', () => {
+    const res = computeHomeBalance({
+      expenses,
+      incomes: [
+        ...incomes,
+        {
+          id: 'inc-op-pay-1',
+          amountMinor: 150000,
+          currency: 'COP',
+          baseAmountMinor: 150000,
+          savedAmountMinor: 0,
+          occurredOn: '2026-12-10',
+          title: 'Pago pedido QG-1 · Ana',
+          sourceTag: 'pedido',
+          paymentMethod: 'transfer',
+          includeInPnl: true,
+          orderId: 'ord-1',
+          orderPaymentId: 'pay-1',
+          createdAt: '2026-12-10T10:00:00Z',
+          updatedAt: '2026-12-10T10:00:00Z',
+        },
+      ],
+      orders,
+      orderPayments: payments,
+      start: '2026-12-01',
+      end: '2026-12-31',
+      groupId: 'all',
+    });
+
+    expect(res.directIncomeMinor).toBe(1200000);
+    expect(res.orderPaymentsIncomeMinor).toBe(150000);
+    expect(res.totalIncomeMinor).toBe(1350000);
+    expect(res.balanceMinor).toBe(750000);
+  });
+
   it('resume hasta 3 categorías fijadas respetando splits, archivadas y presupuesto asociado', () => {
     const categoriesById = new Map<string, Category>([
       ['cat-food', makeCategory('cat-food', 'Restaurante')],

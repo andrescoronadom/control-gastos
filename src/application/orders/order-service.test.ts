@@ -9,6 +9,7 @@ import {
 import { DexieCategoryRepository } from '../../infrastructure/persistence/repositories/dexie-category-repository';
 import { DexieExpenseRepository } from '../../infrastructure/persistence/repositories/dexie-expense-repository';
 import { DexieGroupRepository } from '../../infrastructure/persistence/repositories/dexie-group-repository';
+import { DexieIncomeRepository } from '../../infrastructure/persistence/repositories/dexie-income-repository';
 import { DexieOrderRepository } from '../../infrastructure/persistence/repositories/dexie-order-repository';
 import { DexieSettingsRepository } from '../../infrastructure/persistence/repositories/dexie-settings-repository';
 import {
@@ -36,6 +37,7 @@ async function setupSeeded() {
     repos: {
       orders: new DexieOrderRepository(database),
       expenses: new DexieExpenseRepository(database),
+      incomes: new DexieIncomeRepository(database),
       groups: new DexieGroupRepository(database),
       categories: new DexieCategoryRepository(database),
       settings: new DexieSettingsRepository(database),
@@ -98,12 +100,21 @@ describe('order-service & sync-orders integration', () => {
 
     expect(p1.receiptId).toBeTruthy();
     expect(await database.receipts.count()).toBe(1);
+    const firstLinkedIncome = await database.incomes.get(`inc-op-${p1.id}`);
+    expect(firstLinkedIncome).toBeDefined();
+    expect(firstLinkedIncome?.orderId).toBe(order.id);
+    expect(firstLinkedIncome?.orderPaymentId).toBe(p1.id);
+    expect(firstLinkedIncome?.amountMinor).toBe(55000);
+    expect(firstLinkedIncome?.sourceTag).toBe('pedido');
+    expect(firstLinkedIncome?.groupId).toBeUndefined();
 
-    await registerOrderPayment(repos, order.id, {
+    const { payment: p2 } = await registerOrderPayment(repos, order.id, {
       amountMinor: 55000,
       paidOn: '2026-12-12',
       paymentMethod: 'cash',
     });
+    expect(await database.incomes.count()).toBe(2);
+    expect((await database.incomes.get(`inc-op-${p2.id}`))?.amountMinor).toBe(55000);
 
     await createExpense(
       repos,
@@ -136,11 +147,16 @@ describe('order-service & sync-orders integration', () => {
     expect(prof.directMarginMinor).toBe(75000);
 
     await refundOrderPayment(repos, p1.id);
+    expect(await database.incomes.get(`inc-op-${p1.id}`)).toBeUndefined();
+    expect(await database.syncTombstones.get(`income:inc-op-${p1.id}`)).toBeDefined();
+    expect(await database.incomes.get(`inc-op-${p2.id}`)).toBeDefined();
+
     await updateOrderStatus(repos, order.id, 'cancelled', {
       refundConfirmedPayments: true,
     });
     const afterCancel = await repos.orders.listPaymentsByOrder(order.id);
     expect(afterCancel.every((p) => p.status === 'refunded')).toBe(true);
+    expect(await database.incomes.count()).toBe(0);
   });
 
   it('sincroniza pedidos desde Sheets de forma idempotente sin duplicar y preservando abonos locales', async () => {

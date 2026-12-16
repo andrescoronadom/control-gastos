@@ -5,6 +5,7 @@ import { DatabaseProvider } from '../../app/database-context';
 import type { IImageCompressor } from '../../domain/ports/media';
 import type { IOrderSyncAdapter } from '../../domain/ports/order-sync';
 import { createId } from '../../domain/services/id';
+import { addDaysYmd, todayYmd } from '../../domain/services/period';
 import {
   createDatabase,
   type AppDatabase,
@@ -42,15 +43,16 @@ afterEach(async () => {
 describe('OrdersPage', () => {
   it('sincroniza pedidos desde Sheets y permite registrar un abono parcial actualizando el saldo', async () => {
     const testDb = await setupSeededForPage();
+    const futureDelivery = addDaysYmd(todayYmd(), 3);
 
     const mockSync: IOrderSyncAdapter = {
       async fetchOrders() {
         return [
           {
             externalId: 'QG-20261212-AAA111',
-            orderedOn: '2026-12-12',
+            orderedOn: todayYmd(),
             customerName: 'Sofía Rojas',
-            deliveryOn: '2026-12-15',
+            deliveryOn: futureDelivery,
             deliverySlot: 'Tarde',
             deliveryMethod: 'Recoger en Envigado',
             totalAmountMinor: 100000,
@@ -102,6 +104,12 @@ describe('OrdersPage', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Abonado')).toBeInTheDocument();
     expect(await testDb.orderPayments.count()).toBe(1);
+    const linkedIncomes = await testDb.incomes.toArray();
+    expect(linkedIncomes).toHaveLength(1);
+    expect(linkedIncomes[0]?.amountMinor).toBe(50000);
+    expect(linkedIncomes[0]?.orderId).toBeTruthy();
+    expect(linkedIncomes[0]?.orderPaymentId).toBeTruthy();
+    expect(linkedIncomes[0]?.groupId).toBeUndefined();
   });
 
   it('discrimina el domicilio en pedidos a domicilio sin quedar Excedido y usa selector de comprobante nativo visible', async () => {
@@ -121,12 +129,13 @@ describe('OrdersPage', () => {
 
     const mockSync: IOrderSyncAdapter = {
       async fetchOrders() {
+        const futureDelivery = addDaysYmd(todayYmd(), 3);
         return [
           {
             externalId: 'QG-20261213-DOM001',
-            orderedOn: '2026-12-13',
+            orderedOn: todayYmd(),
             customerName: 'Camila Pérez',
-            deliveryOn: '2026-12-16',
+            deliveryOn: futureDelivery,
             deliverySlot: 'Mañana',
             deliveryMethod: 'Domicilio',
             deliveryAddress: 'Cra 40 # 20-10',
@@ -211,5 +220,12 @@ describe('OrdersPage', () => {
     const savedOrder = (await testDb.orders.toArray())[0];
     expect(savedOrder.deliveryFeeMinor).toBe(12000);
     expect(savedOrder.totalAmountMinor).toBe(102000);
+
+    const linkedIncomes = await testDb.incomes.toArray();
+    expect(linkedIncomes).toHaveLength(1);
+    expect(linkedIncomes[0]?.orderId).toBe(savedOrder.id);
+    expect(linkedIncomes[0]?.orderPaymentId).toBe(savedPayment.id);
+    expect(linkedIncomes[0]?.amountMinor).toBe(102000);
+    expect(linkedIncomes[0]?.groupId).toBeUndefined();
   });
 });

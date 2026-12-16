@@ -83,10 +83,9 @@ export function computeHomeBalance(params: {
     (inc) => inc.occurredOn >= start && inc.occurredOn <= end,
   );
   const scopedIncomes = filterIncomesByGroup(rangeIncomes, groupId);
-  const directIncomeMinor = scopedIncomes.reduce(
-    (sum, inc) => sum + inc.baseAmountMinor,
-    0,
-  );
+  const directIncomeMinor = scopedIncomes
+    .filter((inc) => !inc.orderPaymentId)
+    .reduce((sum, inc) => sum + inc.baseAmountMinor, 0);
 
   const ordersById = new Map<string, Order>();
   for (const order of orders) {

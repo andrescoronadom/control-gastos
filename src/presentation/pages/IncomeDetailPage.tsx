@@ -23,6 +23,7 @@ export function IncomeDetailPage() {
   const [busy, setBusy] = useState(false);
 
   const query = buildQueryString();
+  const isOrderPaymentIncome = Boolean(income?.orderId && income?.orderPaymentId);
 
   if (isLoading) {
     return (
@@ -73,7 +74,9 @@ export function IncomeDetailPage() {
           <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Ingreso{income.sourceTag ? ` · ${income.sourceTag}` : ''}
+                {isOrderPaymentIncome
+                  ? 'Pago de pedido'
+                  : `Ingreso${income.sourceTag ? ` · ${income.sourceTag}` : ''}`}
               </p>
               <h3 className="mt-1 text-xl font-bold text-[#0F172A]">
                 {income.title}
@@ -116,23 +119,36 @@ export function IncomeDetailPage() {
           ) : null}
         </PaperCard>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link to={`/ingresos/${income.id}/editar${query}`} className="block">
-            <Button variant="secondary" size="lg" fullWidth>
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Editar</span>
+        {isOrderPaymentIncome ? (
+          <Card className="space-y-3">
+            <p className="text-xs text-[#475569]">
+              Este ingreso se registró automáticamente desde el cobro de un pedido. Para ver su comprobante o marcar un reembolso, gestiónalo desde el detalle del pedido.
+            </p>
+            <Link to={`/pedidos/${income.orderId}${query}`} className="block">
+              <Button variant="primary" size="lg" fullWidth>
+                Ver pedido
+              </Button>
+            </Link>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link to={`/ingresos/${income.id}/editar${query}`} className="block">
+              <Button variant="secondary" size="lg" fullWidth>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                <span>Editar</span>
+              </Button>
+            </Link>
+            <Button
+              variant="danger"
+              size="lg"
+              fullWidth
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span>Eliminar</span>
             </Button>
-          </Link>
-          <Button
-            variant="danger"
-            size="lg"
-            fullWidth
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            <span>Eliminar</span>
-          </Button>
-        </div>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

@@ -654,7 +654,7 @@ export function OrderDetailPage() {
       <ConfirmDialog
         open={refundTargetId !== null}
         title="¿Marcar pago como reembolsado?"
-        description="El abono dejará de sumar al total cobrado del pedido y se actualizará el saldo pendiente."
+        description="El abono dejará de sumar al total cobrado del pedido, se eliminará el ingreso vinculado y se actualizará el saldo pendiente."
         confirmLabel="Marcar reembolsado"
         busy={busy}
         onCancel={() => setRefundTargetId(null)}

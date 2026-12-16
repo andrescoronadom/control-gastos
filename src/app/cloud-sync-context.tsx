@@ -15,6 +15,7 @@ import {
   resolveSupabaseConfig,
   type SupabaseConfigSource,
 } from '../infrastructure/supabase/client';
+import { backfillOrderPaymentIncomes } from '../infrastructure/persistence/order-payment-income-backfill';
 import {
   runCloudSync,
   SupabaseSyncTransport,
@@ -182,6 +183,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
           isApplyingRemoteRef.current = active;
         },
       });
+      if (result.pulled > 0) {
+        await backfillOrderPaymentIncomes(db);
+      }
       setLastResult(result);
       setStatus('synced');
       return result;

@@ -200,6 +200,8 @@ const incomeSchema = z.object({
   paymentMethod: paymentMethodSchema,
   paymentAccountId: z.string().optional(),
   includeInPnl: z.boolean().optional(),
+  orderId: z.string().optional(),
+  orderPaymentId: z.string().optional(),
   note: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
