@@ -18,7 +18,6 @@ import {
   Plus,
   RefreshCw,
   Repeat,
-  RotateCcw,
   SlidersHorizontal,
   Tag,
   Target,
@@ -38,17 +37,12 @@ import { useCloudSync } from '../../app/cloud-sync-context';
 import { useDatabase } from '../../app/database-context';
 import type { Budget } from '../../domain/models/budget';
 import type { Category } from '../../domain/models/category';
-import type { CurrencyCode, GroupKind } from '../../domain/models/common';
+import type { CurrencyCode } from '../../domain/models/common';
 import type { ExpenseGroup } from '../../domain/models/group';
 import type { OrderPayment } from '../../domain/models/order';
 import type { AppSettings, RecurringTemplate } from '../../domain/models/settings';
-import { formatMoney } from '../../domain/services/money';
 import { resolvePeriodRange, todayYmd } from '../../domain/services/period';
 import { computePnlReport } from '../../domain/services/pnl-calculator';
-import {
-  isRecurringDue,
-  RECURRING_FREQUENCY_LABELS,
-} from '../../domain/services/recurring-schedule';
 import {
   buildExpensesCsv,
   buildOrderPaymentsCsv,
@@ -70,18 +64,19 @@ import { CategoryFormSheet } from '../components/management/CategoryFormSheet';
 import { GroupFormSheet } from '../components/management/GroupFormSheet';
 import { RecurringFormSheet } from '../components/management/RecurringFormSheet';
 import { CategoryGridSection } from '../components/profile/CategoryGridSection';
+import { GroupsSection } from '../components/profile/GroupsSection';
 import { IncomePocketsSection } from '../components/profile/IncomePocketsSection';
 import { PaymentAccountsSection } from '../components/profile/PaymentAccountsSection';
 import { PreferencesSection } from '../components/profile/PreferencesSection';
+import { RecurringSection } from '../components/profile/RecurringSection';
 import { TagsSection } from '../components/profile/TagsSection';
 import { Button } from '../components/ui/Button';
 import { Card, HeroCard } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { IconBadge } from '../components/ui/IconBadge';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
-import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
+import { StatusBadge } from '../components/ui/StatusBadge';
 import { TextField } from '../components/ui/TextField';
-import { getIcon } from '../components/ui/icon-registry';
 import { useBudgets } from '../hooks/useBudgets';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
@@ -142,12 +137,6 @@ const SECTION_META: Record<
     title: 'Integraciones y Datos',
     subtitle: 'Supabase, Google Sheets, OCR, CSV y Respaldo JSON',
   },
-};
-
-const GROUP_KIND_META: Record<GroupKind, { label: string; tone: BadgeTone }> = {
-  personal: { label: 'Personal', tone: 'info' },
-  business: { label: 'Emprendimiento', tone: 'success' },
-  event: { label: 'Evento', tone: 'warning' },
 };
 
 const OCR_OPTIONS: Array<{
@@ -214,7 +203,6 @@ export function ManagementPage() {
 
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<ExpenseGroup | null>(null);
-  const [showArchivedGroups, setShowArchivedGroups] = useState(false);
 
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -781,62 +769,82 @@ export function ManagementPage() {
             <section aria-label="Administración rápida" className="grid grid-cols-2 gap-3">
               <Link
                 to="/perfil/categorias"
-                className="pastel-lavender rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
+                className="pastel-lavender rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive flex flex-col justify-between gap-3 min-h-[124px]"
               >
-                <IconBadge variant="circle-white" size="md" icon={Tag} />
-                <div>
-                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                <div className="flex items-start justify-between gap-2">
+                  <IconBadge variant="circle-white" size="md" icon={Tag} />
+                  <span className="h-7 w-7 rounded-full bg-white/65 text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0">
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text truncate">
                     Categorías
                   </p>
-                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                  <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold font-mono-tabular text-[#111315] pastel-tile-badge">
                     {activeCategories.length} activas
-                  </p>
+                  </span>
                 </div>
               </Link>
 
               <Link
                 to="/perfil/medios-pago"
-                className="pastel-aqua rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
+                className="pastel-aqua rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive flex flex-col justify-between gap-3 min-h-[124px]"
               >
-                <IconBadge variant="circle-white" size="md" icon={CreditCard} />
-                <div>
-                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                <div className="flex items-start justify-between gap-2">
+                  <IconBadge variant="circle-white" size="md" icon={CreditCard} />
+                  <span className="h-7 w-7 rounded-full bg-white/65 text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0">
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text truncate">
                     Medios de pago
                   </p>
-                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                  <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold font-mono-tabular text-[#111315] pastel-tile-badge">
                     {activeAccounts.length} medios
-                  </p>
+                  </span>
                 </div>
               </Link>
 
               <Link
                 to="/perfil/recurrentes"
-                className="pastel-peach rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
+                className="pastel-peach rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive flex flex-col justify-between gap-3 min-h-[124px]"
               >
-                <IconBadge variant="circle-white" size="md" icon={Repeat} />
-                <div>
-                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                <div className="flex items-start justify-between gap-2">
+                  <IconBadge variant="circle-white" size="md" icon={Repeat} />
+                  <span className="h-7 w-7 rounded-full bg-white/65 text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0">
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text truncate">
                     Recurrentes
                   </p>
-                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                  <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold font-mono-tabular text-[#111315] pastel-tile-badge">
                     {activeTemplates.length}{' '}
                     {activeTemplates.length === 1 ? 'fijo' : 'fijos'}
-                  </p>
+                  </span>
                 </div>
               </Link>
 
               <Link
                 to="/perfil/grupos"
-                className="pastel-mint rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive space-y-2.5"
+                className="pastel-mint rounded-[22px] p-4 shadow-2xs hover:brightness-[0.98] transition-executive flex flex-col justify-between gap-3 min-h-[124px]"
               >
-                <IconBadge variant="circle-white" size="md" icon={FolderKanban} />
-                <div>
-                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text">
+                <div className="flex items-start justify-between gap-2">
+                  <IconBadge variant="circle-white" size="md" icon={FolderKanban} />
+                  <span className="h-7 w-7 rounded-full bg-white/65 text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0">
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-display font-bold text-[#111315] pastel-tile-text truncate">
                     Grupos de gastos
                   </p>
-                  <p className="text-xs text-[#111315]/75 pastel-tile-subtext font-mono-tabular">
+                  <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold font-mono-tabular text-[#111315] pastel-tile-badge">
                     {activeGroups.length} grupos
-                  </p>
+                  </span>
                 </div>
               </Link>
             </section>
@@ -1092,122 +1100,21 @@ export function ManagementPage() {
 
         {/* SUB-VISTA: Grupos */}
         {activeSection === 'grupos' ? (
-          <div className="space-y-4">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onClick={() => {
-                setEditingGroup(null);
-                setGroupSheetOpen(true);
-              }}
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span>Nuevo grupo</span>
-            </Button>
-
-            {loadingGroups ? (
-              <Card className="py-6 text-center text-sm text-[#64748B]">
-                Cargando grupos…
-              </Card>
-            ) : (
-              <div className="space-y-2.5">
-                {activeGroups.map((group) => {
-                  const Icon = getIcon(group.icon);
-                  const kindMeta = GROUP_KIND_META[group.groupKind];
-                  const isDefault =
-                    settings.defaultGroupId === group.id || group.isDefault;
-
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      onClick={() => {
-                        setEditingGroup(group);
-                        setGroupSheetOpen(true);
-                      }}
-                      className="w-full text-left rounded-3xl border border-slate-200/90 bg-white hover:bg-slate-50 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-executive cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${group.color}20` }}
-                          >
-                            <Icon
-                              className="h-5 w-5"
-                              style={{ color: group.color }}
-                              aria-hidden="true"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#0F172A] truncate">
-                              {group.name}
-                            </p>
-                            {group.description ? (
-                              <p className="text-xs text-[#64748B] line-clamp-1 mt-0.5">
-                                {group.description}
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                          <StatusBadge
-                            tone={kindMeta.tone}
-                            label={kindMeta.label}
-                          />
-                          {isDefault ? (
-                            <StatusBadge tone="neutral" label="Predeterminado" />
-                          ) : null}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {archivedGroups.length > 0 ? (
-              <div className="pt-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowArchivedGroups((v) => !v)}
-                  className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
-                >
-                  {showArchivedGroups ? (
-                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Archivados ({archivedGroups.length})</span>
-                </button>
-
-                {showArchivedGroups ? (
-                  <div className="space-y-2">
-                    {archivedGroups.map((group) => (
-                      <Card
-                        key={group.id}
-                        className="flex items-center justify-between gap-3 py-3"
-                      >
-                        <span className="text-sm text-[#475569] truncate">
-                          {group.name}
-                        </span>
-                        <Button
-                          variant="secondary"
-                          size="md"
-                          onClick={() => void handleRestoreGroup(group.id)}
-                        >
-                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                          <span>Restaurar</span>
-                        </Button>
-                      </Card>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          <GroupsSection
+            activeGroups={activeGroups}
+            archivedGroups={archivedGroups}
+            defaultGroupId={settings.defaultGroupId}
+            isLoading={loadingGroups}
+            onCreateGroup={() => {
+              setEditingGroup(null);
+              setGroupSheetOpen(true);
+            }}
+            onEditGroup={(group) => {
+              setEditingGroup(group);
+              setGroupSheetOpen(true);
+            }}
+            onRestoreGroup={(id) => void handleRestoreGroup(id)}
+          />
         ) : null}
 
         {/* SUB-VISTA: Presupuestos */}
@@ -1261,104 +1168,22 @@ export function ManagementPage() {
 
         {/* SUB-VISTA: Recurrentes */}
         {activeSection === 'recurrentes' ? (
-          <div className="space-y-4">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onClick={() => {
-                setEditingRecurring(null);
-                setRecurringSheetOpen(true);
-              }}
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span>Nuevo gasto recurrente</span>
-            </Button>
-
-            {loadingRecurring ? (
-              <Card className="py-6 text-center text-sm text-[#64748B]">
-                Cargando plantillas…
-              </Card>
-            ) : recurringTemplates.length === 0 ? (
-              <Card className="py-8 text-center space-y-2">
-                <Repeat
-                  className="h-7 w-7 mx-auto text-[#64748B]"
-                  aria-hidden="true"
-                />
-                <p className="text-sm font-medium text-[#0F172A]">
-                  Sin movimientos fijos programados
-                </p>
-                <p className="text-xs text-[#64748B]">
-                  Crea plantillas para arriendo, internet, suscripciones o
-                  sueldo.
-                </p>
-              </Card>
-            ) : (
-              <div className="space-y-2.5">
-                {recurringTemplates.map((tpl) => {
-                  const due = isRecurringDue(tpl);
-                  const groupName =
-                    allGroups.find((g) => g.id === tpl.groupId)?.name ?? 'Grupo';
-                  const catName =
-                    allCategories.find((c) => c.id === tpl.categoryId)?.name ??
-                    'Categoría';
-
-                  return (
-                    <Card key={tpl.id} className="space-y-3 p-3.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRecurring(tpl);
-                          setRecurringSheetOpen(true);
-                        }}
-                        className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <h4 className="text-sm font-semibold text-[#0F172A] truncate">
-                              {tpl.title}
-                            </h4>
-                            {!tpl.isActive ? (
-                              <StatusBadge tone="neutral" label="Pausado" />
-                            ) : due ? (
-                              <StatusBadge tone="warning" label="Por confirmar" />
-                            ) : (
-                              <StatusBadge tone="info" label="Programado" />
-                            )}
-                          </div>
-                          <p className="text-xs text-[#64748B] mt-0.5">
-                            {tpl.merchant} · {groupName} / {catName}
-                          </p>
-                          <p className="text-xs text-[#64748B] font-mono-tabular">
-                            {RECURRING_FREQUENCY_LABELS[tpl.frequency]} · Próximo:{' '}
-                            {tpl.nextDueOn}
-                          </p>
-                        </div>
-                        <span className="text-sm font-bold font-mono-tabular text-[#0F172A] shrink-0">
-                          {formatMoney(tpl.amountMinor, tpl.currency)}
-                        </span>
-                      </button>
-
-                      {tpl.isActive ? (
-                        <div className="pt-2 border-t border-slate-100 flex justify-end">
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            disabled={confirmingRecurringId === tpl.id}
-                            onClick={() => void handleConfirmRecurringNow(tpl)}
-                          >
-                            {confirmingRecurringId === tpl.id
-                              ? 'Registrando…'
-                              : 'Registrar ahora'}
-                          </Button>
-                        </div>
-                      ) : null}
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <RecurringSection
+            templates={recurringTemplates}
+            groups={allGroups}
+            categories={allCategories}
+            isLoading={loadingRecurring}
+            confirmingId={confirmingRecurringId}
+            onCreate={() => {
+              setEditingRecurring(null);
+              setRecurringSheetOpen(true);
+            }}
+            onEdit={(tpl) => {
+              setEditingRecurring(tpl);
+              setRecurringSheetOpen(true);
+            }}
+            onConfirmNow={(tpl) => void handleConfirmRecurringNow(tpl)}
+          />
         ) : null}
 
         {/* SUB-VISTA: Integraciones y Datos */}

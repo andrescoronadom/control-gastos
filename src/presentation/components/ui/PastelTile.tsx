@@ -50,6 +50,7 @@ export interface PastelTileProps {
   onClick?: () => void;
   action?: ReactNode;
   badge?: ReactNode;
+  footer?: ReactNode;
   className?: string;
   ariaLabel?: string;
 }
@@ -64,24 +65,24 @@ export function PastelTile({
   onClick,
   action,
   badge,
+  footer,
   className = '',
   ariaLabel,
 }: PastelTileProps) {
   const containerClasses = [
     `pastel-${tone}`,
-    'rounded-[22px] p-3.5 text-left transition-executive relative flex flex-col justify-between gap-2.5 min-h-[118px]',
+    'w-full h-full rounded-[22px] p-3.5 text-left transition-executive relative flex flex-col justify-between gap-2.5 min-h-[118px]',
     selected
       ? 'ring-2 ring-[#141517] ring-offset-2 ring-offset-[#F7F8FA]'
       : 'hover:brightness-[0.98]',
-    onClick ? 'cursor-pointer' : '',
     className,
   ]
     .filter(Boolean)
     .join(' ');
 
-  const content = (
+  const innerContent = (
     <>
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2 w-full">
         <span className="h-10 w-10 rounded-full bg-white text-[#111315] pastel-tile-badge flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(17,19,21,0.06)]">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
@@ -92,7 +93,7 @@ export function PastelTile({
         ) : null}
       </div>
 
-      <div className="min-w-0 space-y-0.5">
+      <div className="min-w-0 w-full space-y-0.5">
         <p className="text-xs font-semibold text-[#111315] pastel-tile-text truncate">
           {title}
         </p>
@@ -110,6 +111,27 @@ export function PastelTile({
     </>
   );
 
+  // When a footer action (e.g. a button) is provided alongside card click,
+  // avoid nesting interactive <button> elements.
+  if (onClick && footer) {
+    return (
+      <div className={containerClasses}>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={selected}
+          aria-label={ariaLabel ?? title}
+          className="w-full flex-1 flex flex-col justify-between gap-2.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141517] rounded-xl"
+        >
+          {innerContent}
+        </button>
+        <div className="w-full pt-1.5 border-t border-[#111315]/10">
+          {footer}
+        </div>
+      </div>
+    );
+  }
+
   if (onClick) {
     return (
       <button
@@ -117,14 +139,23 @@ export function PastelTile({
         onClick={onClick}
         aria-pressed={selected}
         aria-label={ariaLabel}
-        className={containerClasses}
+        className={[containerClasses, 'cursor-pointer'].join(' ')}
       >
-        {content}
+        {innerContent}
       </button>
     );
   }
 
-  return <div className={containerClasses}>{content}</div>;
+  return (
+    <div className={containerClasses}>
+      {innerContent}
+      {footer ? (
+        <div className="w-full pt-1.5 border-t border-[#111315]/10">
+          {footer}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export interface PastelAddTileProps {
@@ -143,7 +174,7 @@ export function PastelAddTile({
       type="button"
       onClick={onClick}
       className={[
-        'pastel-neutral rounded-[22px] p-3.5 min-h-[118px] flex flex-col items-center justify-center gap-2 text-[#111315] pastel-tile-text transition-executive hover:brightness-95 cursor-pointer',
+        'w-full h-full pastel-neutral rounded-[22px] p-3.5 min-h-[118px] flex flex-col items-center justify-center gap-2 text-[#111315] pastel-tile-text transition-executive hover:brightness-95 cursor-pointer',
         className,
       ]
         .filter(Boolean)

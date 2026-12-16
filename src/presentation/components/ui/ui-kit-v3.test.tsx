@@ -50,6 +50,8 @@ describe('UI Kit v3 (Carbon & Lime Neo-Fintech + Pastel Tiles)', () => {
     const tileBtn = screen.getByRole('button', { name: /Bolsa Personal/i });
     expect(tileBtn).toHaveAttribute('aria-pressed', 'true');
     expect(tileBtn.className).toContain('pastel-mint');
+    expect(tileBtn.className).toContain('w-full');
+    expect(tileBtn.className).toContain('h-full');
     expect(screen.getByText('$ 1.250.000')).toBeInTheDocument();
 
     fireEvent.click(tileBtn);
@@ -57,6 +59,8 @@ describe('UI Kit v3 (Carbon & Lime Neo-Fintech + Pastel Tiles)', () => {
 
     const addBtn = screen.getByRole('button', { name: 'Nueva bolsa' });
     expect(addBtn.className).toContain('pastel-neutral');
+    expect(addBtn.className).toContain('w-full');
+    expect(addBtn.className).toContain('h-full');
     fireEvent.click(addBtn);
     expect(onAdd).toHaveBeenCalledTimes(1);
   });

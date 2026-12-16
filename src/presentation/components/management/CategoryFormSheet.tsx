@@ -17,6 +17,10 @@ import { IconPicker } from '../ui/IconPicker';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
+import {
+  ADMIN_ERROR_BANNER_CLASS,
+  AdminFormFooter,
+} from './AdminFormFooter';
 
 export interface CategoryFormSheetProps {
   open: boolean;
@@ -46,7 +50,7 @@ export function CategoryFormSheet({
 
   const [name, setName] = useState('');
   const [scope, setScope] = useState<CategoryScope>('both');
-  const [color, setColor] = useState('#38BDF8');
+  const [color, setColor] = useState('#141517');
   const [icon, setIcon] = useState('circle-ellipsis');
   const [canDelete, setCanDelete] = useState(false);
 
@@ -81,7 +85,7 @@ export function CategoryFormSheet({
     } else {
       setName('');
       setScope(defaultScope);
-      setColor('#38BDF8');
+      setColor('#141517');
       setIcon('package');
       setCanDelete(false);
     }
@@ -147,17 +151,16 @@ export function CategoryFormSheet({
     <>
       <Sheet
         open={open}
-        onClose={onClose}
+        onClose={() => {
+          if (!busy) onClose();
+        }}
         size="lg"
         title={isEditing ? 'Editar categoría' : 'Nueva categoría'}
         description="Clasifica tus compras personales y los rubros de tu emprendimiento."
       >
         <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-xs text-[#DC2626]"
-            >
+            <div role="alert" className={ADMIN_ERROR_BANNER_CLASS}>
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{formError}</span>
             </div>
@@ -185,43 +188,43 @@ export function CategoryFormSheet({
 
           <IconPicker value={icon} accentColor={color} onChange={setIcon} />
 
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            {isEditing && category && !category.isArchived ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  disabled={busy}
-                  onClick={() => setConfirmAction('archive')}
-                  className="border-amber-300 text-[#D97706] hover:bg-amber-50"
-                >
-                  <Archive className="h-4 w-4" aria-hidden="true" />
-                  <span>Archivar categoría</span>
-                </Button>
-                {canDelete ? (
-                  <Button
-                    variant="danger"
-                    size="md"
-                    disabled={busy}
-                    onClick={() => setConfirmAction('delete')}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    <span>Eliminar categoría</span>
-                  </Button>
-                ) : null}
-              </div>
-            ) : (
-              <span />
-            )}
-
-            <Button type="submit" variant="primary" size="md" disabled={busy}>
-              {busy
+          <AdminFormFooter
+            onCancel={onClose}
+            busy={busy}
+            submitLabel={
+              busy
                 ? 'Guardando...'
                 : isEditing
                   ? 'Guardar cambios'
-                  : 'Crear categoría'}
-            </Button>
-          </div>
+                  : 'Crear categoría'
+            }
+            leftActions={
+              isEditing && category && !category.isArchived ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setConfirmAction('archive')}
+                  >
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Archivar categoría</span>
+                  </Button>
+                  {canDelete ? (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirmAction('delete')}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Eliminar categoría</span>
+                    </Button>
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
         </form>
       </Sheet>
 

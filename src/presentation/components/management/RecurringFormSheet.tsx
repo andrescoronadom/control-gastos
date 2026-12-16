@@ -25,6 +25,12 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
+import {
+  ADMIN_CHECKBOX_CARD_CLASS,
+  ADMIN_ERROR_BANNER_CLASS,
+  ADMIN_SELECT_CLASS,
+  AdminFormFooter,
+} from './AdminFormFooter';
 
 export interface RecurringFormSheetProps {
   open: boolean;
@@ -184,10 +190,7 @@ export function RecurringFormSheet({
       >
         <form onSubmit={handleSubmit} className="space-y-3">
           {formError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-2.5 text-sm text-[#DC2626]"
-            >
+            <div role="alert" className={ADMIN_ERROR_BANNER_CLASS}>
               <AlertCircle
                 className="h-4 w-4 shrink-0 mt-0.5"
                 aria-hidden="true"
@@ -246,7 +249,7 @@ export function RecurringFormSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="rec-group-select"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-xs font-medium text-[#525866]"
               >
                 Grupo
               </label>
@@ -254,7 +257,7 @@ export function RecurringFormSheet({
                 id="rec-group-select"
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                className={ADMIN_SELECT_CLASS}
               >
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -267,7 +270,7 @@ export function RecurringFormSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="rec-category-select"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-xs font-medium text-[#525866]"
               >
                 Categoría
               </label>
@@ -275,7 +278,7 @@ export function RecurringFormSheet({
                 id="rec-category-select"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                className={ADMIN_SELECT_CLASS}
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -297,7 +300,7 @@ export function RecurringFormSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="rec-payment-select"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-xs font-medium text-[#525866]"
               >
                 Método de pago habitual
               </label>
@@ -307,7 +310,7 @@ export function RecurringFormSheet({
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full min-h-11 md:min-h-10 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:outline-2 focus:outline-[#0E6F55]"
+                className={ADMIN_SELECT_CLASS}
               >
                 {PAYMENT_METHOD_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -318,51 +321,41 @@ export function RecurringFormSheet({
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+          <label className={ADMIN_CHECKBOX_CARD_CLASS}>
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 rounded accent-[#0E6F55]"
+              className="h-4 w-4 rounded accent-[#141517]"
             />
             <span>Recordatorio activo</span>
           </label>
 
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            {isEditing ? (
-              <Button
-                type="button"
-                variant="danger"
-                size="md"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                Eliminar plantilla
-              </Button>
-            ) : (
-              <span />
-            )}
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                disabled={busy}
-                onClick={onClose}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" size="md" disabled={busy}>
-                {busy
-                  ? 'Guardando...'
-                  : isEditing
-                    ? 'Guardar cambios'
-                    : 'Crear plantilla'}
-              </Button>
-            </div>
-          </div>
+          <AdminFormFooter
+            onCancel={onClose}
+            busy={busy}
+            submitLabel={
+              busy
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Crear plantilla'
+            }
+            leftActions={
+              isEditing ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Eliminar plantilla</span>
+                </Button>
+              ) : null
+            }
+          />
         </form>
       </Sheet>
 

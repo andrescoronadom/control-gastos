@@ -203,7 +203,7 @@ export function IncomePocketsSection({
             )}`;
 
             return (
-              <div key={pocket.id} role="listitem">
+              <div key={pocket.id} role="listitem" className="h-full">
                 <PastelTile
                   tone={pocketKindToPastelTone(pocket.kind, index)}
                   icon={Icon}
@@ -228,7 +228,7 @@ export function IncomePocketsSection({
             );
           })}
 
-          <div role="listitem">
+          <div role="listitem" className="h-full">
             <PastelAddTile
               label="Nueva bolsa"
               onClick={() => {

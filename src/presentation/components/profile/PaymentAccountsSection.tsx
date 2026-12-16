@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  AlertCircle,
   Archive,
-  ChevronRight,
-  Plus,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
@@ -19,9 +20,19 @@ import type { PaymentMethod } from '../../../domain/models/common';
 import type { PaymentAccount } from '../../../domain/models/payment-account';
 import { usePaymentAccounts } from '../../hooks/usePaymentAccounts';
 import { PAYMENT_METHOD_LABELS } from '../../labels';
+import {
+  ADMIN_CHECKBOX_CARD_CLASS,
+  ADMIN_ERROR_BANNER_CLASS,
+  ADMIN_SELECT_CLASS,
+  AdminFormFooter,
+} from '../management/AdminFormFooter';
+import { AdminSectionLayout } from '../management/AdminSectionLayout';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ColorSwatchPicker } from '../ui/ColorSwatchPicker';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { FilterChip } from '../ui/FilterChip';
+import { PastelAddTile, PastelTile, type PastelTone } from '../ui/PastelTile';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
 import { getIcon } from '../ui/icon-registry';
@@ -31,6 +42,14 @@ export interface PaymentAccountsSectionProps {
   onError: (msg: string) => void;
 }
 
+type AccountFilter = 'all' | 'regular' | 'credit';
+
+const ACCOUNT_FILTERS: Array<{ id: AccountFilter; label: string }> = [
+  { id: 'all', label: 'Todos' },
+  { id: 'regular', label: 'Débito y efectivo' },
+  { id: 'credit', label: 'Crédito' },
+];
+
 const BASE_METHODS: PaymentMethod[] = [
   'cash',
   'debit_card',
@@ -38,6 +57,22 @@ const BASE_METHODS: PaymentMethod[] = [
   'credit_card',
   'other',
 ];
+
+function methodToPastelTone(method: PaymentMethod): PastelTone {
+  switch (method) {
+    case 'cash':
+      return 'mint';
+    case 'debit_card':
+      return 'aqua';
+    case 'transfer':
+      return 'lavender';
+    case 'credit_card':
+      return 'peach';
+    case 'other':
+    default:
+      return 'sand';
+  }
+}
 
 export function PaymentAccountsSection({
   onFeedback,
@@ -51,18 +86,25 @@ export function PaymentAccountsSection({
     isLoading,
   } = usePaymentAccounts();
 
+  const [filter, setFilter] = useState<AccountFilter>('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<PaymentAccount | null>(null);
 
   const [name, setName] = useState('');
   const [baseMethod, setBaseMethod] = useState<PaymentMethod>('transfer');
   const [supportsInstallments, setSupportsInstallments] = useState(false);
-  const [color, setColor] = useState('#0E6F55');
+  const [color, setColor] = useState('#141517');
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'archive' | 'delete' | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!sheetOpen) return;
+    setFormError(null);
+    setConfirmAction(null);
     if (editing) {
       setName(editing.name);
       setBaseMethod(editing.baseMethod);
@@ -72,9 +114,8 @@ export function PaymentAccountsSection({
       setName('');
       setBaseMethod('transfer');
       setSupportsInstallments(false);
-      setColor('#0E6F55');
+      setColor('#141517');
     }
-    setFormError(null);
   }, [sheetOpen, editing]);
 
   const regularAccounts = activeAccounts.filter(
@@ -83,6 +124,11 @@ export function PaymentAccountsSection({
   const creditAccounts = activeAccounts.filter(
     (a) => a.baseMethod === 'credit_card',
   );
+
+  function openCreateModal() {
+    setEditing(null);
+    setSheetOpen(true);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -120,19 +166,22 @@ export function PaymentAccountsSection({
     }
   }
 
-  async function handleArchiveOrDelete(mode: 'archive' | 'delete') {
-    if (!editing) return;
+  async function handleConfirmDanger() {
+    if (!editing || !confirmAction) return;
     setBusy(true);
+    setFormError(null);
     try {
-      if (mode === 'archive') {
+      if (confirmAction === 'archive') {
         await archivePaymentAccount(repos, editing.id);
         onFeedback('Medio de pago archivado');
       } else {
         await deletePaymentAccount(repos, editing.id);
         onFeedback('Medio de pago eliminado');
       }
+      setConfirmAction(null);
       setSheetOpen(false);
     } catch (err) {
+      setConfirmAction(null);
       setFormError(
         err instanceof DomainValidationError
           ? err.message
@@ -156,146 +205,177 @@ export function PaymentAccountsSection({
     }
   }
 
-  function renderAccountRow(account: PaymentAccount) {
+  function renderAccountTile(account: PaymentAccount) {
     const Icon = getIcon(account.icon);
     const count = usageCountByAccountId.get(account.id) ?? 0;
+    const countText =
+      count === 0
+        ? 'Sin gastos'
+        : count === 1
+          ? '1 movimiento'
+          : `${count} movimientos`;
 
     return (
-      <button
-        key={account.id}
-        type="button"
-        onClick={() => {
-          setEditing(account);
-          setSheetOpen(true);
-        }}
-        className="w-full flex items-center justify-between gap-3 min-h-14 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 px-3.5 py-2.5 text-left shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-executive cursor-pointer"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: `${account.color}1F` }}
-          >
-            <Icon
-              className="h-4 w-4"
-              style={{ color: account.color }}
-              aria-hidden="true"
-            />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-[#0F172A] truncate">
-                {account.name}
-              </p>
-              {account.supportsInstallments ? (
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
-                  cuotas
-                </span>
-              ) : null}
-            </div>
-            <p className="text-xs text-[#64748B] font-mono-tabular">
-              {count === 0
-                ? 'Sin gastos'
-                : count === 1
-                  ? '1 movimiento'
-                  : `${count} movimientos`}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-[#64748B] shrink-0" aria-hidden="true" />
-      </button>
+      <div key={account.id} role="listitem" className="h-full">
+        <PastelTile
+          tone={methodToPastelTone(account.baseMethod)}
+          icon={Icon}
+          title={account.name}
+          subtitle={countText}
+          badge={
+            account.supportsInstallments ? (
+              <span className="inline-flex items-center rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold text-[#111315] pastel-tile-badge">
+                cuotas
+              </span>
+            ) : account.name.trim().toLowerCase() !==
+              PAYMENT_METHOD_LABELS[account.baseMethod].toLowerCase() ? (
+              <span className="inline-flex items-center rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-medium text-[#111315] pastel-tile-badge">
+                {PAYMENT_METHOD_LABELS[account.baseMethod]}
+              </span>
+            ) : undefined
+          }
+          onClick={() => {
+            setEditing(account);
+            setSheetOpen(true);
+          }}
+          className="min-h-[112px]"
+        />
+      </div>
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-[#64748B]">
-          Administra tus cuentas de efectivo, débito, billeteras y tarjetas.
-        </p>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => {
-            setEditing(null);
-            setSheetOpen(true);
-          }}
+  const filterBar = (
+    <div
+      role="group"
+      aria-label="Filtrar medios de pago"
+      className="flex gap-2 overflow-x-auto pb-1"
+    >
+      {ACCOUNT_FILTERS.map((item) => (
+        <FilterChip
+          key={item.id}
+          tone="obsidian"
+          active={filter === item.id}
+          onClick={() => setFilter(item.id)}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>+ Nuevo</span>
-        </Button>
-      </div>
+          {item.label}
+        </FilterChip>
+      ))}
+    </div>
+  );
 
-      {isLoading ? (
-        <Card className="py-6 text-center text-sm text-[#64748B]">
-          Cargando medios de pago…
-        </Card>
-      ) : (
-        <div className="space-y-5">
-          <section
-            aria-label="Débito, efectivo y transferencias"
-            className="space-y-2"
-          >
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
-              Débito, efectivo y transferencias
-            </h3>
-            <div className="space-y-2">
-              {regularAccounts.map(renderAccountRow)}
-            </div>
-          </section>
+  const archivedSection =
+    archivedAccounts.length > 0 ? (
+      <div className="pt-2 space-y-2">
+        <button
+          type="button"
+          onClick={() => setShowArchived((v) => !v)}
+          className="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#525866] hover:text-[#111315] cursor-pointer"
+        >
+          {showArchived ? (
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>Archivados ({archivedAccounts.length})</span>
+        </button>
 
-          <section aria-label="Crédito" className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
-              Crédito
-            </h3>
-            {creditAccounts.length === 0 ? (
-              <Card className="py-4 text-center text-xs text-[#64748B]">
-                No tienes tarjetas de crédito activas.
+        {showArchived ? (
+          <div className="space-y-2">
+            {archivedAccounts.map((acc) => (
+              <Card
+                key={acc.id}
+                className="flex items-center justify-between gap-3 py-3"
+              >
+                <span className="text-sm text-[#525866] truncate">
+                  {acc.name}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleRestore(acc.id)}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Restaurar</span>
+                </Button>
               </Card>
-            ) : (
-              <div className="space-y-2">
-                {creditAccounts.map(renderAccountRow)}
-              </div>
-            )}
-          </section>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    ) : null;
 
-          {archivedAccounts.length > 0 ? (
-            <section aria-label="Medios archivados" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] px-1">
-                Archivados ({archivedAccounts.length})
+  return (
+    <>
+      <AdminSectionLayout
+        countLabel={`${activeAccounts.length} ${
+          activeAccounts.length === 1 ? 'medio activo' : 'medios activos'
+        }`}
+        description="Administra tus cuentas de efectivo, débito, billeteras y tarjetas."
+        createLabel="+ Nuevo"
+        onCreate={openCreateModal}
+        filterBar={filterBar}
+        isLoading={isLoading}
+        loadingLabel="Cargando medios de pago…"
+        archivedSection={archivedSection}
+      >
+        <div className="space-y-5">
+          {filter === 'all' || filter === 'regular' ? (
+            <section
+              aria-label="Débito, efectivo y transferencias"
+              className="space-y-2.5"
+            >
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
+                Débito, efectivo y transferencias
               </h3>
-              <div className="space-y-2">
-                {archivedAccounts.map((acc) => (
-                  <Card
-                    key={acc.id}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
-                    <span className="text-sm text-[#475569] truncate">
-                      {acc.name}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      onClick={() => void handleRestore(acc.id)}
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      <span>Restaurar</span>
-                    </Button>
-                  </Card>
-                ))}
+              <div
+                role="list"
+                className="grid grid-cols-2 sm:grid-cols-3 gap-3"
+              >
+                {regularAccounts.map(renderAccountTile)}
+              </div>
+            </section>
+          ) : null}
+
+          {filter === 'all' || filter === 'credit' ? (
+            <section aria-label="Crédito" className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#868C98] px-1">
+                Crédito
+              </h3>
+              <div
+                role="list"
+                className="grid grid-cols-2 sm:grid-cols-3 gap-3"
+              >
+                {creditAccounts.map(renderAccountTile)}
+                <div role="listitem" className="h-full">
+                  <PastelAddTile
+                    label="Agregar medio"
+                    onClick={openCreateModal}
+                    className="min-h-[112px]"
+                  />
+                </div>
               </div>
             </section>
           ) : null}
         </div>
-      )}
+      </AdminSectionLayout>
 
       <Sheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          if (!busy) setSheetOpen(false);
+        }}
         size="lg"
         title={editing ? 'Editar medio de pago' : 'Nuevo medio de pago'}
         description="Elige el nombre de tu cuenta (ej. Nequi, Bancolombia, Nu Crédito)."
       >
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+          {formError ? (
+            <div role="alert" className={ADMIN_ERROR_BANNER_CLASS}>
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <TextField
               label="Nombre del medio de pago"
@@ -306,7 +386,7 @@ export function PaymentAccountsSection({
             />
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#475569] block">
+              <span className="text-xs font-medium text-[#525866] block">
                 Tipo base compatible
               </span>
               <select
@@ -316,7 +396,7 @@ export function PaymentAccountsSection({
                   setBaseMethod(next);
                   setSupportsInstallments(next === 'credit_card');
                 }}
-                className="w-full min-h-11 md:min-h-10 rounded-2xl bg-[#F8FAFC] border border-slate-300 px-3.5 text-sm text-[#0F172A]"
+                className={ADMIN_SELECT_CLASS}
               >
                 {BASE_METHODS.map((method) => (
                   <option key={method} value={method}>
@@ -328,12 +408,12 @@ export function PaymentAccountsSection({
           </div>
 
           {baseMethod === 'credit_card' ? (
-            <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs text-[#0F172A] cursor-pointer">
+            <label className={ADMIN_CHECKBOX_CARD_CLASS}>
               <input
                 type="checkbox"
                 checked={supportsInstallments}
                 onChange={(e) => setSupportsInstallments(e.target.checked)}
-                className="h-4 w-4 accent-[#0E6F55]"
+                className="h-4 w-4 accent-[#141517]"
               />
               <span>Habilitar compras en cuotas</span>
             </label>
@@ -345,46 +425,59 @@ export function PaymentAccountsSection({
             onChange={setColor}
           />
 
-          {formError ? (
-            <p role="alert" className="text-xs font-medium text-[#DC2626]">
-              {formError}
-            </p>
-          ) : null}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            {editing ? (
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  disabled={busy}
-                  onClick={() => void handleArchiveOrDelete('archive')}
-                >
-                  <Archive className="h-4 w-4" aria-hidden="true" />
-                  <span>Archivar</span>
-                </Button>
-                {!editing.isSystem ? (
+          <AdminFormFooter
+            onCancel={() => setSheetOpen(false)}
+            busy={busy}
+            submitLabel={
+              busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear medio'
+            }
+            leftActions={
+              editing ? (
+                <>
                   <Button
-                    variant="danger"
-                    size="md"
+                    variant="secondary"
+                    size="sm"
                     disabled={busy}
-                    onClick={() => void handleArchiveOrDelete('delete')}
+                    onClick={() => setConfirmAction('archive')}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    <span>Eliminar</span>
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Archivar</span>
                   </Button>
-                ) : null}
-              </div>
-            ) : (
-              <span />
-            )}
-
-            <Button type="submit" variant="primary" size="md" disabled={busy}>
-              {busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear medio'}
-            </Button>
-          </div>
+                  {!editing.isSystem ? (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirmAction('delete')}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Eliminar</span>
+                    </Button>
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
         </form>
       </Sheet>
-    </div>
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={
+          confirmAction === 'delete'
+            ? '¿Eliminar medio de pago?'
+            : '¿Archivar este medio de pago?'
+        }
+        description={
+          confirmAction === 'delete'
+            ? `El medio "${editing?.name ?? ''}" se eliminará de tu configuración.`
+            : `El medio "${editing?.name ?? ''}" dejará de mostrarse en nuevos registros, conservando el historial.`
+        }
+        confirmLabel={confirmAction === 'delete' ? 'Eliminar' : 'Archivar'}
+        busy={busy}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={handleConfirmDanger}
+      />
+    </>
   );
 }
