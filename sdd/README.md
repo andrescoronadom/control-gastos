@@ -1,6 +1,6 @@
 # Especificación SDD — Control de Gastos (Personal & Emprendimiento)
 
-> **Estado general:** `v1 Implementada (Fases 0–6)` · `v2 SDD Aprobado (IA v2 definida · Fases 7–12)`  
+> **Estado general:** `v1–v2 Implementadas` · `v3 Brandbook & UI Spec (En revisión)`  
 > **Enfoque:** *Spec-Driven Development* (SDD) · *Mobile-First* · *Local-First PWA* · *Zero Heavy Backend*  
 > **Referencia de diseño base:** [design.md](../design.md)
 
@@ -32,7 +32,8 @@ La aplicación prioriza:
 | **06** | [06-v2-gap-analysis-and-product-spec.md](./06-v2-gap-analysis-and-product-spec.md) | Análisis comparativo frente a las **15 pantallas** de referencia y especificación v2 aprobada (`RF-22`–`RF-34`, `RNF-08`–`RNF-11`). | `Aprobado` |
 | **07** | [07-v2-ux-design-spec.md](./07-v2-ux-design-spec.md) | Árbol de IA v2 definitivo (`Inicio \| Movimientos \| + Agregar \| Pedidos \| Tableros` + `Perfil`), diseño UX/UI Light/Dark y flujos multimodales. | `Aprobado` |
 | **08** | [08-v2-architecture-and-data-model.md](./08-v2-architecture-and-data-model.md) | ADRs v2 (`ADR-08`–`ADR-12`), separación `Income` vs. `OrderPayment`, `PaymentAccount`, parser NL offline, PDF cliente y Dexie v3 + Supabase. | `Aprobado` |
-| **09** | [09-v2-implementation-plan.md](./09-v2-implementation-plan.md) | Plan incremental por fases (Fases 7 a 12) y matriz de trazabilidad `RF-22..RF-34`. | `Aprobado` |
+| **09** | [09-v2-implementation-plan.md](./09-v2-implementation-plan.md) | Plan incremental por fases (Fases 7 a 12) y matriz de trazabilidad `RF-22..RF-34`. | `Implementado` |
+| **10** | [10-v3-brandbook-and-ui-spec.md](./10-v3-brandbook-and-ui-spec.md) | Brandbook v3 (*Carbon & Lime Neo-Fintech + Pastel Tiles*), tokens Light/Dark, paleta pastel, especificaciones de componentes y plan V3.1–V3.4. | `En revisión` |
 
 ---
 
