@@ -4,11 +4,13 @@ import {
   BarChart3,
   ClipboardList,
   Home,
+  LogOut,
   Plus,
   ReceiptText,
   User,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useCloudSync } from '../../../app/cloud-sync-context';
 import { useFilterStore } from '../../state/filter-store';
 import { AddActionSheet } from '../navigation/AddActionSheet';
 
@@ -49,6 +51,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const location = useLocation();
+  const cloud = useCloudSync();
   const { syncFromSearchParams, buildQueryString } = useFilterStore();
   const [addSheetOpen, setAddSheetOpen] = useState(false);
 
@@ -102,7 +105,7 @@ export function AppShell({
           <span>Agregar</span>
         </button>
 
-        <nav className="flex flex-col gap-1.5" aria-label="Secciones">
+        <nav className="flex flex-col gap-1.5 flex-1" aria-label="Secciones">
           {SIDEBAR_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.to);
@@ -129,6 +132,22 @@ export function AppShell({
             );
           })}
         </nav>
+
+        {cloud.user ? (
+          <div className="pt-4 mt-4 border-t border-[#E6E8EC] space-y-2">
+            <p className="px-2 text-[11px] font-medium text-[#868C98] truncate">
+              {cloud.user.email}
+            </p>
+            <button
+              type="button"
+              onClick={() => void cloud.signOut()}
+              className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 min-h-10 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] transition-executive cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        ) : null}
       </aside>
 
       {/* Contenido Principal */}

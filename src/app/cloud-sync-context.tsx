@@ -12,6 +12,8 @@ import {
 import {
   formatSupabaseAuthError,
   getSupabaseClient,
+  isEmailAllowed,
+  parseAllowedEmails,
   resolveSupabaseConfig,
   type SupabaseConfigSource,
 } from '../infrastructure/supabase/client';
@@ -35,6 +37,9 @@ export interface CloudSyncContextValue {
   isConfigured: boolean;
   configSource: SupabaseConfigSource;
   configError: string | null;
+  authLoading: boolean;
+  allowedEmails: ReadonlyArray<string>;
+  isAuthorized: boolean;
   user: User | null;
   status: CloudSyncStatus;
   lastSyncedAt?: string;
@@ -54,6 +59,9 @@ const DEFAULT_CONTEXT: CloudSyncContextValue = {
   isConfigured: false,
   configSource: 'none',
   configError: null,
+  authLoading: false,
+  allowedEmails: [],
+  isAuthorized: false,
   user: null,
   status: 'idle',
   lastSyncedAt: undefined,
@@ -108,6 +116,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   );
 
   const [user, setUser] = useState<User | null>(null);
+  const [sessionLoadedClient, setSessionLoadedClient] = useState<
+    ReturnType<typeof getSupabaseClient>
+  >(null);
   const [status, setStatus] = useState<CloudSyncStatus>(() =>
     typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle',
   );
@@ -137,17 +148,27 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!client) {
       setUser(null);
+      setSessionLoadedClient(null);
       return;
     }
 
     let mounted = true;
-    void client.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setUser(data.session?.user ?? null);
-    });
+    void client.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        setUser(data.session?.user ?? null);
+        setSessionLoadedClient(client);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setUser(null);
+        setSessionLoadedClient(client);
+      });
 
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setSessionLoadedClient(client);
     });
 
     return () => {
@@ -156,8 +177,12 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     };
   }, [client]);
 
+  const allowedEmails = useMemo(() => parseAllowedEmails(), []);
+  const isAuthorized = Boolean(user) && isEmailAllowed(user?.email, allowedEmails);
+  const authLoading = Boolean(client) && sessionLoadedClient !== client;
+
   const syncNow = useCallback(async (): Promise<CloudSyncResult | null> => {
-    if (!client || !user) {
+    if (!client || !user || !isAuthorized) {
       return null;
     }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -200,18 +225,18 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     } finally {
       syncingRef.current = false;
     }
-  }, [client, user, db]);
+  }, [client, user, isAuthorized, db]);
 
   // Sincronización automática al iniciar sesión / cargar sesión guardada
   useEffect(() => {
-    if (client && user) {
+    if (client && user && isAuthorized) {
       void syncNow();
     }
-  }, [client, user, syncNow]);
+  }, [client, user, isAuthorized, syncNow]);
 
   // Reconexión automática y re-sync al volver a enfocar la pestaña/app
   useEffect(() => {
-    if (!client || !user) return;
+    if (!client || !user || !isAuthorized) return;
 
     const handleOnline = () => {
       void syncNow();
@@ -241,7 +266,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
 
   // Escucha mutaciones locales en IndexedDB para sincronizar en segundo plano
   useEffect(() => {
-    if (!client || !user) return;
+    if (!client || !user || !isAuthorized) return;
 
     const scheduleSync = () => {
       if (isApplyingRemoteRef.current) return;
@@ -308,6 +333,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       provider: 'google',
       options: {
         redirectTo,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     });
     if (error) {
@@ -363,6 +391,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       isConfigured: Boolean(resolvedConfig && client),
       configSource: resolvedConfig?.source ?? 'none',
       configError,
+      authLoading,
+      allowedEmails,
+      isAuthorized,
       user,
       status,
       lastSyncedAt: lastResult?.syncedAt ?? settings.lastCloudSyncAt,
@@ -378,6 +409,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       resolvedConfig,
       client,
       configError,
+      authLoading,
+      allowedEmails,
+      isAuthorized,
       user,
       status,
       lastResult,

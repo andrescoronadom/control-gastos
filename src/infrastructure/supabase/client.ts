@@ -72,6 +72,35 @@ export function normalizeSupabaseUrl(raw: string): string {
   return new URL(raw.trim()).origin;
 }
 
+export function parseAllowedEmails(raw?: string): string[] {
+  const source = raw ?? import.meta.env.VITE_ALLOWED_EMAILS ?? '';
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const part of source.split(/[,;\s]+/)) {
+    const clean = part.trim().toLowerCase();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    result.push(clean);
+  }
+
+  return result;
+}
+
+export function isEmailAllowed(
+  email: string | null | undefined,
+  allowedEmails: ReadonlyArray<string>,
+): boolean {
+  if (allowedEmails.length === 0) {
+    return true;
+  }
+  const clean = email?.trim().toLowerCase();
+  if (!clean) {
+    return false;
+  }
+  return allowedEmails.includes(clean);
+}
+
 export function resolveSupabaseConfig(
   settings?: Pick<AppSettings, 'supabaseUrl' | 'supabaseAnonKey'>,
   envOverrides?: { url?: string; anonKey?: string },

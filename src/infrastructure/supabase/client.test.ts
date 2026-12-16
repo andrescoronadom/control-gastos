@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   formatSupabaseAuthError,
   getSupabaseClient,
+  isEmailAllowed,
   normalizeSupabaseUrl,
+  parseAllowedEmails,
   resolveSupabaseConfig,
   validateSupabaseCredentials,
 } from './client';
@@ -70,5 +72,19 @@ describe('supabase client validation', () => {
     expect(formatSupabaseAuthError('Invalid login credentials')).toMatch(
       /incorrectos/i,
     );
+  });
+
+  it('parseAllowedEmails e isEmailAllowed validan lista blanca de correos permitidos', () => {
+    expect(parseAllowedEmails('')).toEqual([]);
+    expect(
+      parseAllowedEmails(' Andres@Gmail.com, otro@empresa.co ; andres@gmail.com '),
+    ).toEqual(['andres@gmail.com', 'otro@empresa.co']);
+
+    expect(isEmailAllowed('cualquiera@gmail.com', [])).toBe(true);
+    expect(isEmailAllowed('ANDRES@gmail.com', ['andres@gmail.com'])).toBe(true);
+    expect(isEmailAllowed('intruso@gmail.com', ['andres@gmail.com'])).toBe(
+      false,
+    );
+    expect(isEmailAllowed(undefined, ['andres@gmail.com'])).toBe(false);
   });
 });
