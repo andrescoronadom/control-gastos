@@ -992,12 +992,32 @@ export function ManagementPage() {
                   <span className="text-sm font-semibold text-[#111315] block">
                     Apariencia
                   </span>
-                  <SegmentedControl
-                    label="Apariencia de la interfaz"
-                    value={settings.themeMode ?? 'light'}
-                    options={THEME_OPTIONS}
-                    onChange={(val) => void handleChangeTheme(val)}
-                  />
+                  <div
+                    role="radiogroup"
+                    aria-label="Apariencia de la interfaz"
+                    className="grid grid-cols-3 gap-1 rounded-full bg-[#F0F2F5] p-1 border border-[#E6E8EC]/80"
+                  >
+                    {THEME_OPTIONS.map((opt) => {
+                      const selected =
+                        (settings.themeMode ?? 'light') === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => void handleChangeTheme(opt.value)}
+                          className={`min-h-10 md:min-h-9 px-3 rounded-full text-xs sm:text-sm font-medium transition-executive cursor-pointer ${
+                            selected
+                              ? 'bg-[#141517] text-white font-semibold shadow-xs'
+                              : 'text-[#525866] hover:text-[#111315]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </Card>
             </section>
