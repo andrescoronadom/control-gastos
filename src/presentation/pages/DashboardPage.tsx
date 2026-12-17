@@ -26,6 +26,7 @@ import { Card, HeroCard } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
 import { KpiCard } from '../components/ui/KpiCard';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge';
+import { TabBar } from '../components/ui/TabBar';
 import { TextField } from '../components/ui/TextField';
 import { getIcon } from '../components/ui/icon-registry';
 import { useDashboardData } from '../hooks/useDashboardData';
@@ -159,55 +160,19 @@ export function DashboardPage() {
       }
     >
       <div className="space-y-4">
-        {/* Selector de pestaña principal (Pill Segmented v3) */}
-        <div
-          role="tablist"
-          aria-label="Vistas del tablero"
-          className="grid grid-cols-3 gap-1 rounded-full bg-[#F0F2F5] p-1 border border-[#E6E8EC]/80"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'expenses'}
-            onClick={() => setActiveTab('expenses')}
-            className={[
-              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
-              activeTab === 'expenses'
-                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
-                : 'text-[#525866] hover:text-[#111315]',
-            ].join(' ')}
-          >
-            Análisis de Gastos
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'pockets'}
-            onClick={() => setActiveTab('pockets')}
-            className={[
-              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
-              activeTab === 'pockets'
-                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
-                : 'text-[#525866] hover:text-[#111315]',
-            ].join(' ')}
-          >
-            Análisis de Ingresos
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'pnl'}
-            onClick={() => setActiveTab('pnl')}
-            className={[
-              'min-h-10 rounded-full px-2 text-xs sm:text-sm font-medium leading-tight transition-executive cursor-pointer',
-              activeTab === 'pnl'
-                ? 'bg-[#C4F82A] text-[#111315] text-on-lime font-semibold shadow-xs'
-                : 'text-[#525866] hover:text-[#111315]',
-            ].join(' ')}
-          >
-            Ganancias y Pérdidas (P&L)
-          </button>
-        </div>
+        {/* Selector unificado de pestañas */}
+        <TabBar
+          label="Vistas del tablero"
+          hideLabel
+          roleMode="tabs"
+          value={activeTab}
+          options={[
+            { value: 'expenses', label: 'Análisis de Gastos' },
+            { value: 'pockets', label: 'Análisis de Ingresos' },
+            { value: 'pnl', label: 'Ganancias y Pérdidas (P&L)' },
+          ]}
+          onChange={setActiveTab}
+        />
 
         {/* Selector de periodo compartido */}
         <Card className="space-y-3 p-3.5">

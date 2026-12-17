@@ -9,6 +9,8 @@ import { IconBadge } from './IconBadge';
 import { KpiCard } from './KpiCard';
 import { PastelAddTile, PastelTile } from './PastelTile';
 import { QuickActionDock } from './QuickActionDock';
+import { SegmentedControl } from './SegmentedControl';
+import { TabBar } from './TabBar';
 
 describe('UI Kit v3 (Carbon & Lime Neo-Fintech + Pastel Tiles)', () => {
   it('renderiza variantes Carbon & Lime de Button con contraste accesible', () => {
@@ -123,5 +125,50 @@ describe('UI Kit v3 (Carbon & Lime Neo-Fintech + Pastel Tiles)', () => {
     expect(screen.getByText('OCR')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gasto' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Escanear/i })).toBeInTheDocument();
+  });
+
+  it('renderiza TabBar y SegmentedControl con estilo unificado sin relleno de botón', () => {
+    const onTabChange = vi.fn();
+    const onSegChange = vi.fn();
+    render(
+      <div>
+        <TabBar
+          label="Vistas"
+          hideLabel
+          value="uno"
+          options={[
+            { value: 'uno', label: 'Uno' },
+            { value: 'dos', label: 'Dos' },
+          ]}
+          onChange={onTabChange}
+        />
+        <SegmentedControl
+          label="Ámbito"
+          tone="lime"
+          value="a"
+          options={[
+            { value: 'a', label: 'Opción A' },
+            { value: 'b', label: 'Opción B' },
+          ]}
+          onChange={onSegChange}
+        />
+      </div>,
+    );
+
+    const activeTab = screen.getByRole('tab', { name: 'Uno' });
+    expect(activeTab).toHaveAttribute('aria-selected', 'true');
+    expect(activeTab.className).not.toContain('bg-[#C4F82A]');
+    expect(activeTab.className).not.toContain('rounded-full');
+
+    const inactiveTab = screen.getByRole('tab', { name: 'Dos' });
+    expect(inactiveTab).toHaveAttribute('aria-selected', 'false');
+    fireEvent.click(inactiveTab);
+    expect(onTabChange).toHaveBeenCalledWith('dos');
+
+    const activeRadio = screen.getByRole('radio', { name: 'Opción A' });
+    expect(activeRadio).toHaveAttribute('aria-checked', 'true');
+    expect(activeRadio.className).not.toContain('bg-[#C4F82A]');
+    fireEvent.click(screen.getByRole('radio', { name: 'Opción B' }));
+    expect(onSegChange).toHaveBeenCalledWith('b');
   });
 });

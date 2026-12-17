@@ -36,6 +36,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { Card, PaperCard } from '../components/ui/Card';
 import { MoneyInput } from '../components/ui/MoneyInput';
+import { TabBar } from '../components/ui/TabBar';
 import { useCategories } from '../hooks/useCategories';
 import { useGroups } from '../hooks/useGroups';
 import { useSettings } from '../hooks/useSettings';
@@ -374,30 +375,19 @@ export function QuickAssistantPage() {
               </p>
             ) : null}
 
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F4F5F7] p-1">
-              {(['expense', 'income'] as const).map((kindOption) => {
-                const active = draft.kind === kindOption;
-                return (
-                  <button
-                    key={kindOption}
-                    type="button"
-                    onClick={() =>
-                      setDraft((prev) =>
-                        prev ? { ...prev, kind: kindOption } : null,
-                      )
-                    }
-                    className={[
-                      'min-h-9 rounded-full text-xs font-semibold transition-executive cursor-pointer',
-                      active
-                        ? 'bg-[#141517] text-white shadow-xs'
-                        : 'text-[#525866] hover:text-[#111315]',
-                    ].join(' ')}
-                  >
-                    {kindOption === 'expense' ? 'Gasto' : 'Ingreso'}
-                  </button>
-                );
-              })}
-            </div>
+            <TabBar
+              label="Tipo de movimiento"
+              hideLabel
+              roleMode="tabs"
+              value={draft.kind}
+              options={[
+                { value: 'expense', label: 'Gasto' },
+                { value: 'income', label: 'Ingreso' },
+              ]}
+              onChange={(kindOption) =>
+                setDraft((prev) => (prev ? { ...prev, kind: kindOption } : null))
+              }
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <MoneyInput

@@ -257,7 +257,7 @@ export function MovementsPage() {
 
         <SegmentedControl
           label="Vista de movimientos"
-          tone="lime"
+          hideLabel
           value={activeTab}
           options={[
             { value: 'list', label: 'Lista' },
