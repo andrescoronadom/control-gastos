@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Home,
   LogOut,
-  Plus,
   ReceiptText,
   User,
 } from 'lucide-react';
@@ -45,9 +44,9 @@ export interface AppShellProps {
 
 /**
  * Estructura de navegación persistente v3 (Carbon & Lime Neo-Fintech):
- * - Móvil: Bottom Bar de 5 destinos (Inicio, Movimientos, Pedidos, Tableros, Perfil)
- *   + FAB Menu Material 3 Expressive flotante (esquina inferior derecha).
- * - Escritorio: Sidebar limpia con CTA Acid Lime (+ Agregar) y destino activo Obsidian.
+ * - Móvil: Bottom Bar de 5 destinos (Inicio, Movimientos, Pedidos, Tableros, Perfil).
+ * - Escritorio: Sidebar limpia con destino activo Obsidian.
+ * - Acción principal unificada: FAB Menu Material 3 Expressive flotante en la esquina inferior derecha.
  */
 export function AppShell({
   title,
@@ -104,16 +103,6 @@ export function AppShell({
             </h1>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setFabOpen((prev) => !prev)}
-          aria-expanded={fabOpen}
-          className="mb-5 flex items-center justify-center gap-2 min-h-11 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime text-sm font-semibold shadow-[0_2px_10px_rgba(196,248,42,0.3)] hover:bg-[#B5EA1E] transition-executive cursor-pointer"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Agregar</span>
-        </button>
 
         <nav className="flex flex-col gap-1.5 flex-1" aria-label="Secciones">
           {SIDEBAR_NAV_ITEMS.map((item) => {

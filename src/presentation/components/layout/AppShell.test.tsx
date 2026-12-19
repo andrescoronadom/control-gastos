@@ -45,6 +45,7 @@ describe('AppShell y StatusBadge', () => {
     const sidebar = screen.getByLabelText('Navegación principal escritorio');
     expect(within(sidebar).getByText('Perfil & Gestión')).toBeInTheDocument();
     expect(within(sidebar).getByText('Control de Finanzas')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Agregar')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Control de Gastos')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Qué Gusto/i)).not.toBeInTheDocument();
 
