@@ -182,6 +182,21 @@ describe('HomePage', () => {
 
     const profileLink = screen.getByRole('link', { name: 'Ir a Perfil' });
     expect(profileLink).toHaveAttribute('href', '/perfil');
+    expect(
+      screen.queryByRole('link', { name: 'Abrir gestión' }),
+    ).not.toBeInTheDocument();
+
+    const mobileNav = screen.getByRole('navigation', {
+      name: 'Navegación principal móvil',
+    });
+    const navLinks = within(mobileNav).getAllByRole('link');
+    expect(navLinks.map((el) => el.textContent?.trim())).toEqual([
+      'Inicio',
+      'Movimientos',
+      'Pedidos',
+      'Tableros',
+      'Perfil',
+    ]);
 
     const toggleBreakdownBtn = screen.getByRole('button', {
       name: /Ingresos/i,

@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   FileText,
-  Menu,
   Mic,
   PenLine,
   Repeat,
@@ -270,18 +269,6 @@ export function HomePage() {
       headerVariant="carbon"
       headerLeftSlot={
         <>
-          <Link
-            to="/perfil"
-            aria-label="Ir a Perfil"
-            className="inline-flex items-center justify-center h-10 w-10 rounded-full bg-[#C4F82A] text-[#111315] font-display font-bold text-sm shadow-2xs hover:bg-[#B5EA1E] transition-executive shrink-0"
-          >
-            {avatarInitial ? (
-              <span>{avatarInitial}</span>
-            ) : (
-              <User className="h-4 w-4" aria-hidden="true" />
-            )}
-          </Link>
-
           {cloud.user ? (
             <button
               type="button"
@@ -318,7 +305,7 @@ export function HomePage() {
         </>
       }
       rightSlot={
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void togglePrivacyMode()}
@@ -335,10 +322,14 @@ export function HomePage() {
 
           <Link
             to="/perfil"
-            aria-label="Abrir gestión"
-            className="inline-flex items-center justify-center h-10 w-10 rounded-full bg-white/12 hover:bg-white/20 text-white transition-executive"
+            aria-label="Ir a Perfil"
+            className="inline-flex items-center justify-center h-10 w-10 rounded-full bg-[#C4F82A] text-[#111315] font-display font-bold text-sm shadow-2xs hover:bg-[#B5EA1E] transition-executive shrink-0"
           >
-            <Menu className="h-4 w-4" aria-hidden="true" />
+            {avatarInitial ? (
+              <span>{avatarInitial}</span>
+            ) : (
+              <User className="h-4 w-4" aria-hidden="true" />
+            )}
           </Link>
         </div>
       }

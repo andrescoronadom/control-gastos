@@ -15,7 +15,7 @@ describe('AppShell y StatusBadge', () => {
     });
   });
 
-  it('renderiza la barra móvil v2 (Inicio | Movimientos | + Agregar | Pedidos | Tableros) y abre el sheet multimodal', async () => {
+  it('renderiza la barra móvil v3 (Inicio | Movimientos | Pedidos | Tableros | Perfil) y abre el FAB Menu M3', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -32,12 +32,15 @@ describe('AppShell y StatusBadge', () => {
     );
 
     const mobileNav = screen.getByLabelText('Navegación principal móvil');
-    expect(within(mobileNav).getByText('Inicio')).toBeInTheDocument();
-    expect(within(mobileNav).getByText('Movimientos')).toBeInTheDocument();
-    expect(within(mobileNav).getByText('Agregar')).toBeInTheDocument();
-    expect(within(mobileNav).getByText('Pedidos')).toBeInTheDocument();
-    expect(within(mobileNav).getByText('Tableros')).toBeInTheDocument();
-    expect(within(mobileNav).queryByText('Gestión')).not.toBeInTheDocument();
+    const mobileLinks = within(mobileNav).getAllByRole('link');
+    expect(mobileLinks.map((el) => el.textContent?.trim())).toEqual([
+      'Inicio',
+      'Movimientos',
+      'Pedidos',
+      'Tableros',
+      'Perfil',
+    ]);
+    expect(within(mobileNav).queryByText('Agregar')).not.toBeInTheDocument();
 
     const sidebar = screen.getByLabelText('Navegación principal escritorio');
     expect(within(sidebar).getByText('Perfil & Gestión')).toBeInTheDocument();
@@ -46,23 +49,23 @@ describe('AppShell y StatusBadge', () => {
     expect(within(sidebar).queryByText(/Qué Gusto/i)).not.toBeInTheDocument();
 
     fireEvent.click(
-      within(mobileNav).getByRole('button', { name: 'Agregar movimiento' }),
+      screen.getByRole('button', { name: 'Agregar movimiento' }),
     );
 
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Agregar movimiento',
+    const menu = await screen.findByRole('menu', {
+      name: 'Opciones para agregar movimiento',
     });
     expect(
-      within(dialog).getByRole('link', { name: /Por voz o escribiendo/i }),
+      within(menu).getByRole('menuitem', { name: /Por voz o escribiendo/i }),
     ).toHaveAttribute('href', expect.stringContaining('/asistente'));
     expect(
-      within(dialog).getByRole('link', { name: /Foto del ticket/i }),
+      within(menu).getByRole('menuitem', { name: /Foto del ticket/i }),
     ).toHaveAttribute('href', expect.stringContaining('/escanear'));
     expect(
-      within(dialog).getByRole('link', { name: /Resumen o factura en PDF/i }),
+      within(menu).getByRole('menuitem', { name: /Factura o resumen PDF/i }),
     ).toHaveAttribute('href', expect.stringContaining('/importar-pdf'));
     expect(
-      within(dialog).getByRole('link', { name: /A mano/i }),
+      within(menu).getByRole('menuitem', { name: /A mano/i }),
     ).toHaveAttribute('href', expect.stringContaining('/gastos/nuevo'));
   });
 

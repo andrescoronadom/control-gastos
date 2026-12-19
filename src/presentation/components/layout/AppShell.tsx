@@ -16,7 +16,7 @@ import {
   readLocalBypass,
 } from '../../../infrastructure/supabase/client';
 import { useFilterStore } from '../../state/filter-store';
-import { AddActionSheet } from '../navigation/AddActionSheet';
+import { FabMenu } from '../navigation/FabMenu';
 
 export interface NavItem {
   to: string;
@@ -45,7 +45,8 @@ export interface AppShellProps {
 
 /**
  * Estructura de navegación persistente v3 (Carbon & Lime Neo-Fintech):
- * - Móvil: Bottom Bar de 5 posiciones con indicador superior Carbon y FAB central Obsidian + Acid Lime.
+ * - Móvil: Bottom Bar de 5 destinos (Inicio, Movimientos, Pedidos, Tableros, Perfil)
+ *   + FAB Menu Material 3 Expressive flotante (esquina inferior derecha).
  * - Escritorio: Sidebar limpia con CTA Acid Lime (+ Agregar) y destino activo Obsidian.
  */
 export function AppShell({
@@ -61,7 +62,7 @@ export function AppShell({
   const location = useLocation();
   const cloud = useCloudSync();
   const { syncFromSearchParams, buildQueryString } = useFilterStore();
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [fabOpen, setFabOpen] = useState(false);
 
   useEffect(() => {
     if (location.search) {
@@ -106,7 +107,8 @@ export function AppShell({
 
         <button
           type="button"
-          onClick={() => setAddSheetOpen(true)}
+          onClick={() => setFabOpen((prev) => !prev)}
+          aria-expanded={fabOpen}
           className="mb-5 flex items-center justify-center gap-2 min-h-11 rounded-full bg-[#C4F82A] text-[#111315] text-on-lime text-sm font-semibold shadow-[0_2px_10px_rgba(196,248,42,0.3)] hover:bg-[#B5EA1E] transition-executive cursor-pointer"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -188,7 +190,7 @@ export function AppShell({
             </header>
 
             <main className="flex-1 -mt-4 rounded-t-[28px] md:rounded-t-[32px] bg-[#F4F5F7]">
-              <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-24 md:pb-8">
+              <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-36 md:pb-24">
                 {children}
               </div>
             </main>
@@ -223,14 +225,14 @@ export function AppShell({
               </div>
             </header>
 
-            <main className="flex-1 mx-auto w-full max-w-4xl px-4 pt-4 pb-24 md:pb-8">
+            <main className="flex-1 mx-auto w-full max-w-4xl px-4 pt-4 pb-36 md:pb-24">
               {children}
             </main>
           </>
         )}
       </div>
 
-      {/* Bottom Navigation Móvil (5 posiciones: Inicio | Movimientos | + Agregar | Pedidos | Tableros) */}
+      {/* Bottom Navigation Móvil (5 posiciones: Inicio | Movimientos | Pedidos | Tableros | Perfil) */}
       <nav
         aria-label="Navegación principal móvil"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E6E8EC] bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(17,19,21,0.06)] pb-[env(safe-area-inset-bottom)]"
@@ -250,20 +252,6 @@ export function AppShell({
             active={isActive('/movimientos')}
           />
 
-          {/* Botón Central Elevado Carbon Obsidian + Acid Lime */}
-          <button
-            type="button"
-            onClick={() => setAddSheetOpen(true)}
-            aria-label="Agregar movimiento"
-            aria-expanded={addSheetOpen}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] font-semibold text-[#111315] cursor-pointer"
-          >
-            <span className="-mt-5 h-12 w-12 rounded-full bg-[#141517] text-[#C4F82A] flex items-center justify-center shadow-[0_8px_20px_rgba(17,19,21,0.28)] ring-4 ring-white transition-executive">
-              <Plus className="h-5 w-5 stroke-[2.5]" aria-hidden="true" />
-            </span>
-            <span className="truncate max-w-full px-1">Agregar</span>
-          </button>
-
           <MobileNavLink
             to={`/pedidos${query}`}
             label="Pedidos"
@@ -277,12 +265,20 @@ export function AppShell({
             icon={BarChart3}
             active={isActive('/tableros')}
           />
+
+          <MobileNavLink
+            to={`/perfil${query}`}
+            label="Perfil"
+            icon={User}
+            active={isActive('/perfil')}
+          />
         </div>
       </nav>
 
-      <AddActionSheet
-        open={addSheetOpen}
-        onClose={() => setAddSheetOpen(false)}
+      <FabMenu
+        open={fabOpen}
+        onToggle={() => setFabOpen((prev) => !prev)}
+        onClose={() => setFabOpen(false)}
         queryString={query}
       />
     </div>
