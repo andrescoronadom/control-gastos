@@ -339,6 +339,8 @@ export async function registerOrderPayment(
       parsed.data.deliveryFeeMinor > 0
         ? parsed.data.deliveryFeeMinor
         : undefined,
+    discountMinor:
+      parsed.data.discountMinor > 0 ? parsed.data.discountMinor : undefined,
     currency: order.currency,
     paidOn: parsed.data.paidOn,
     paymentMethod: parsed.data.paymentMethod,
@@ -352,17 +354,38 @@ export async function registerOrderPayment(
   await repos.orders.savePayment(payment, receiptRecord);
 
   const allPayments = await repos.orders.listPaymentsByOrder(orderId);
-  const totalConfirmedDeliveryMinor = allPayments
-    .filter((p) => p.status === 'confirmed')
-    .reduce((sum, p) => sum + (p.deliveryFeeMinor ?? 0), 0);
+  const confirmedPayments = allPayments.filter((p) => p.status === 'confirmed');
+  const totalConfirmedDeliveryMinor = confirmedPayments.reduce(
+    (sum, p) => sum + (p.deliveryFeeMinor ?? 0),
+    0,
+  );
+  const totalConfirmedDiscountMinor = confirmedPayments.reduce(
+    (sum, p) => sum + (p.discountMinor ?? 0),
+    0,
+  );
+
+  const deltaDelivery = Math.max(
+    0,
+    totalConfirmedDeliveryMinor - order.deliveryFeeMinor,
+  );
+  const deltaDiscount = Math.max(
+    0,
+    totalConfirmedDiscountMinor - order.discountMinor,
+  );
 
   let effectiveOrder = order;
-  if (totalConfirmedDeliveryMinor > order.deliveryFeeMinor) {
-    const deltaDelivery = totalConfirmedDeliveryMinor - order.deliveryFeeMinor;
+  if (deltaDelivery > 0 || deltaDiscount > 0) {
     effectiveOrder = {
       ...order,
-      deliveryFeeMinor: totalConfirmedDeliveryMinor,
-      totalAmountMinor: order.totalAmountMinor + deltaDelivery,
+      deliveryFeeMinor: Math.max(
+        order.deliveryFeeMinor,
+        totalConfirmedDeliveryMinor,
+      ),
+      discountMinor: Math.max(order.discountMinor, totalConfirmedDiscountMinor),
+      totalAmountMinor: Math.max(
+        0,
+        order.totalAmountMinor + deltaDelivery - deltaDiscount,
+      ),
       updatedAt: nowIso,
     };
     await repos.orders.save(effectiveOrder);

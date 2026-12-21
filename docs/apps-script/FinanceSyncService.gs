@@ -200,7 +200,7 @@ function FinanceSyncService_recordPayment_(token, datos) {
     let sheet = spreadsheet.getSheetByName('Pagos_Pedidos');
     if (!sheet) {
       sheet = spreadsheet.insertSheet('Pagos_Pedidos');
-      sheet.getRange(1, 1, 1, 8).setValues([[
+      sheet.getRange(1, 1, 1, 9).setValues([[
         'paymentId',
         'orderId',
         'paidOn',
@@ -208,12 +208,13 @@ function FinanceSyncService_recordPayment_(token, datos) {
         'paymentMethod',
         'status',
         'reference',
-        'note'
+        'note',
+        'discountMinor'
       ]]);
     }
 
     const nextRow = Math.max(2, sheet.getLastRow() + 1);
-    sheet.getRange(nextRow, 1, 1, 8).setValues([[
+    sheet.getRange(nextRow, 1, 1, 9).setValues([[
       String(datos.paymentId),
       String(datos.orderId),
       String(datos.paidOn || ''),
@@ -221,7 +222,8 @@ function FinanceSyncService_recordPayment_(token, datos) {
       String(datos.paymentMethod || ''),
       String(datos.status || 'confirmed'),
       String(datos.reference || ''),
-      String(datos.note || '')
+      String(datos.note || ''),
+      Math.round(Number(datos.discountMinor) || 0)
     ]]);
 
     return { ok: true };

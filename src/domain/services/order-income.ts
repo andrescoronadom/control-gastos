@@ -31,6 +31,11 @@ export function buildIncomeFromOrderPayment(
       `Incluye domicilio: ${formatMoney(payment.deliveryFeeMinor, payment.currency)}`,
     );
   }
+  if (payment.discountMinor && payment.discountMinor > 0) {
+    noteParts.push(
+      `Descuento: ${formatMoney(payment.discountMinor, payment.currency)}`,
+    );
+  }
   if (payment.reference?.trim()) {
     noteParts.push(`Ref: ${payment.reference.trim()}`);
   }

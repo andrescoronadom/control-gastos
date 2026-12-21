@@ -291,4 +291,69 @@ describe('order-service & sync-orders integration', () => {
     const balanceAfterResync = calculateOrderBalance(afterResync!, payments);
     expect(balanceAfterResync.paymentStatus).toBe('paid');
   });
+
+  it('aplica descuento al registrar pago, ajusta el total del pedido y lo preserva al re-sincronizar Sheets', async () => {
+    const { database, repos } = await setupSeeded();
+    await repos.settings.update({
+      sheetsWebAppUrl: 'https://script.google.com/macros/s/test/exec',
+      sheetsApiToken: 'token-ok',
+    });
+
+    const mockAdapter: IOrderSyncAdapter = {
+      async fetchOrders() {
+        return [
+          {
+            externalId: 'QG-20261221-DISC01',
+            orderedOn: '2026-12-21',
+            customerName: 'Laura Gómez',
+            totalAmountMinor: 100000,
+            externalStatusRaw: 'Pendiente Pago',
+            items: [
+              {
+                description: 'Torta Chocolate',
+                quantity: 1,
+                unitPriceMinor: 100000,
+                totalPriceMinor: 100000,
+              },
+            ],
+          },
+        ];
+      },
+      async updateOrderStatus() {},
+      async recordOrderPayment() {},
+      async testConnection() {
+        return { count: 1 };
+      },
+    };
+
+    await syncOrdersFromSheet({ repos, syncAdapter: mockAdapter });
+    const webOrder = (await repos.orders.listAll())[0];
+
+    const { payment, income } = await registerOrderPayment(repos, webOrder.id, {
+      amountMinor: 85000,
+      discountMinor: 15000,
+      paidOn: '2026-12-21',
+      paymentMethod: 'transfer',
+    });
+
+    expect(payment.amountMinor).toBe(85000);
+    expect(payment.discountMinor).toBe(15000);
+    expect(income.amountMinor).toBe(85000);
+    expect(income.note).toContain('Descuento:');
+
+    const updatedOrder = await repos.orders.getById(webOrder.id);
+    expect(updatedOrder?.discountMinor).toBe(15000);
+    expect(updatedOrder?.totalAmountMinor).toBe(85000);
+
+    const payments = await repos.orders.listPaymentsByOrder(webOrder.id);
+    const balance = calculateOrderBalance(updatedOrder!, payments);
+    expect(balance.paymentStatus).toBe('paid');
+    expect(balance.balanceDueMinor).toBe(0);
+
+    await syncOrdersFromSheet({ repos, syncAdapter: mockAdapter });
+    const afterResync = await repos.orders.getById(webOrder.id);
+    expect(afterResync?.discountMinor).toBe(15000);
+    expect(afterResync?.totalAmountMinor).toBe(85000);
+    expect(await database.incomes.count()).toBe(1);
+  });
 });

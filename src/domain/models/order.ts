@@ -47,6 +47,7 @@ export interface OrderPayment {
   orderId: string;
   amountMinor: number;
   deliveryFeeMinor?: number;
+  discountMinor?: number;
   currency: CurrencyCode;
   paidOn: string;
   paymentMethod: PaymentMethod;

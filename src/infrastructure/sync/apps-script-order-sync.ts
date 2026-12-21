@@ -219,6 +219,9 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
       payment.deliveryFeeMinor && payment.deliveryFeeMinor > 0
         ? `[Domicilio: ${payment.deliveryFeeMinor}]`
         : '',
+      payment.discountMinor && payment.discountMinor > 0
+        ? `[Descuento: ${payment.discountMinor}]`
+        : '',
     ].filter(Boolean);
 
     await this.postJson(
@@ -230,6 +233,7 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
         paidOn: payment.paidOn,
         amountMinor: payment.amountMinor,
         deliveryFeeMinor: payment.deliveryFeeMinor ?? 0,
+        discountMinor: payment.discountMinor ?? 0,
         paymentMethod: payment.paymentMethod,
         status: payment.status,
         reference: payment.reference ?? '',

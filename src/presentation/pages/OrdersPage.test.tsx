@@ -228,4 +228,97 @@ describe('OrdersPage', () => {
     expect(linkedIncomes[0]?.amountMinor).toBe(102000);
     expect(linkedIncomes[0]?.groupId).toBeUndefined();
   });
+
+  it('permite registrar un descuento al pagar, descuenta del total recibido y marca el pedido como Pagado', async () => {
+    const testDb = await setupSeededForPage();
+    await new DexieSettingsRepository(testDb).update({
+      sheetsWriteBackEnabled: true,
+    });
+    const recordedPayments: Array<{ discountMinor?: number; amountMinor: number }> = [];
+
+    const mockSync: IOrderSyncAdapter = {
+      async fetchOrders() {
+        const futureDelivery = addDaysYmd(todayYmd(), 3);
+        return [
+          {
+            externalId: 'QG-20261221-DESC02',
+            orderedOn: todayYmd(),
+            customerName: 'Mateo Díaz',
+            deliveryOn: futureDelivery,
+            deliverySlot: 'Tarde',
+            deliveryMethod: 'Recoger en Envigado',
+            totalAmountMinor: 100000,
+            externalStatusRaw: 'Pendiente Pago',
+            items: [
+              {
+                description: 'Torta Tres Leches',
+                quantity: 1,
+                unitPriceMinor: 100000,
+                totalPriceMinor: 100000,
+              },
+            ],
+          },
+        ];
+      },
+      async updateOrderStatus() {},
+      async recordOrderPayment(_cfg, _extId, payment) {
+        recordedPayments.push({
+          amountMinor: payment.amountMinor,
+          discountMinor: payment.discountMinor,
+        });
+      },
+      async testConnection() {
+        return { count: 1 };
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/pedidos']}>
+        <DatabaseProvider database={testDb} services={{ orderSync: mockSync }}>
+          <Routes>
+            <Route path="/pedidos" element={<OrdersPage />} />
+          </Routes>
+        </DatabaseProvider>
+      </MemoryRouter>,
+    );
+
+    const syncBtn = await screen.findByRole('button', {
+      name: 'Sincronizar pedidos',
+    });
+    fireEvent.click(syncBtn);
+
+    expect(await screen.findByText('Mateo Díaz')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar Pago' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const discountInput = within(dialog).getByLabelText(/Descuento/i);
+    fireEvent.change(discountInput, { target: { value: '15000' } });
+
+    expect(within(dialog).getByText('$ 85.000')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar Pago' }));
+
+    expect(
+      await screen.findByText('Pago registrado correctamente'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Pagado')).toBeInTheDocument();
+
+    const savedPayment = (await testDb.orderPayments.toArray())[0];
+    expect(savedPayment.amountMinor).toBe(85000);
+    expect(savedPayment.discountMinor).toBe(15000);
+
+    const savedOrder = (await testDb.orders.toArray())[0];
+    expect(savedOrder.discountMinor).toBe(15000);
+    expect(savedOrder.totalAmountMinor).toBe(85000);
+
+    const linkedIncomes = await testDb.incomes.toArray();
+    expect(linkedIncomes).toHaveLength(1);
+    expect(linkedIncomes[0]?.amountMinor).toBe(85000);
+    expect(linkedIncomes[0]?.note).toContain('Descuento:');
+
+    expect(recordedPayments).toEqual([
+      { amountMinor: 85000, discountMinor: 15000 },
+    ]);
+  });
 });

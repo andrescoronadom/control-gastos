@@ -470,12 +470,20 @@ export function OrderDetailPage() {
                         {formatMoney(
                           Math.max(
                             0,
-                            payment.amountMinor - payment.deliveryFeeMinor,
+                            payment.amountMinor +
+                              (payment.discountMinor ?? 0) -
+                              payment.deliveryFeeMinor,
                           ),
                           payment.currency,
                         )}{' '}
                         + Domicilio{' '}
                         {formatMoney(payment.deliveryFeeMinor, payment.currency)}
+                      </p>
+                    ) : null}
+                    {payment.discountMinor && payment.discountMinor > 0 ? (
+                      <p className="text-[11px] font-mono-tabular text-[#16A34A]">
+                        Descuento aplicado: -
+                        {formatMoney(payment.discountMinor, payment.currency)}
                       </p>
                     ) : null}
                   </div>

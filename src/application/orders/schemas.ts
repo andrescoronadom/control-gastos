@@ -118,6 +118,11 @@ export const orderPaymentInputSchema = z
       .int('El valor del domicilio debe ser entero.')
       .nonnegative('El valor del domicilio no puede ser negativo.')
       .default(0),
+    discountMinor: z
+      .number({ message: 'Escribe un valor de descuento válido.' })
+      .int('El descuento debe ser entero.')
+      .nonnegative('El descuento no puede ser negativo.')
+      .default(0),
     paidOn: z
       .string()
       .trim()

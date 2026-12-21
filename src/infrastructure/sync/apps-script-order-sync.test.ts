@@ -138,4 +138,52 @@ describe('AppsScriptOrderSyncAdapter', () => {
     });
     expect(result).toEqual({ count: 0 });
   });
+
+  it('envía discountMinor y nota al registrar un pago con descuento', async () => {
+    const mockFetch = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    const adapter = new AppsScriptOrderSyncAdapter(mockFetch);
+
+    await adapter.recordOrderPayment(
+      {
+        webAppUrl: 'https://script.google.com/macros/s/test/exec',
+        apiToken: 'secret-token-123',
+      },
+      'QG-20261221-DISC01',
+      {
+        id: 'pay-1',
+        orderId: 'ord-1',
+        amountMinor: 85000,
+        deliveryFeeMinor: 0,
+        discountMinor: 15000,
+        currency: 'COP',
+        paidOn: '2026-12-21',
+        paymentMethod: 'transfer',
+        status: 'confirmed',
+        reference: 'REF-123',
+        note: 'Cliente frecuente',
+        createdAt: '2026-12-21T12:00:00.000Z',
+      },
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body));
+    expect(body).toEqual({
+      accion: 'registrarPagoPedido',
+      token: 'secret-token-123',
+      datos: {
+        paymentId: 'pay-1',
+        orderId: 'QG-20261221-DISC01',
+        paidOn: '2026-12-21',
+        amountMinor: 85000,
+        deliveryFeeMinor: 0,
+        discountMinor: 15000,
+        paymentMethod: 'transfer',
+        status: 'confirmed',
+        reference: 'REF-123',
+        note: 'Cliente frecuente [Descuento: 15000]',
+      },
+    });
+  });
 });

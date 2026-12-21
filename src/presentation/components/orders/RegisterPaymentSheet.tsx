@@ -60,6 +60,7 @@ export function RegisterPaymentSheet({
   const [productAmountText, setProductAmountText] = useState('');
   const [includeDelivery, setIncludeDelivery] = useState(false);
   const [deliveryAmountText, setDeliveryAmountText] = useState('');
+  const [discountText, setDiscountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transfer');
   const [incomePocketId, setIncomePocketId] = useState('');
@@ -101,6 +102,7 @@ export function RegisterPaymentSheet({
     setDeliveryAmountText(
       minorToMaskedInput(remainingDeliveryFeeMinor, currency),
     );
+    setDiscountText('');
     setPaidOn(today);
     setPaymentMethod('transfer');
     setIncomePocketId(defaultBusinessPocket?.id ?? defaultPocket?.id ?? '');
@@ -133,7 +135,13 @@ export function RegisterPaymentSheet({
   const parsedDeliveryMinor = includeDelivery
     ? (parseMoneyInput(deliveryAmountText, order.currency) ?? 0)
     : 0;
-  const totalPaymentMinor = parsedProductMinor + parsedDeliveryMinor;
+  const parsedDiscountMinor =
+    parseMoneyInput(discountText, order.currency) ?? 0;
+  const grossPaymentMinor = parsedProductMinor + parsedDeliveryMinor;
+  const totalPaymentMinor = Math.max(
+    0,
+    grossPaymentMinor - parsedDiscountMinor,
+  );
 
   async function processReceiptFile(file: File) {
     setAttachingReceipt(true);
@@ -177,6 +185,14 @@ export function RegisterPaymentSheet({
     event.preventDefault();
     if (!order) return;
 
+    if (parsedDiscountMinor > 0 && parsedDiscountMinor >= grossPaymentMinor) {
+      setFieldErrors({
+        discountMinor: 'El descuento debe ser menor al total del pago.',
+      });
+      setFormError('El descuento debe ser menor al total del pago.');
+      return;
+    }
+
     setBusy(true);
     setFieldErrors({});
     setFormError(null);
@@ -188,6 +204,7 @@ export function RegisterPaymentSheet({
         {
           amountMinor: totalPaymentMinor,
           deliveryFeeMinor: parsedDeliveryMinor,
+          discountMinor: parsedDiscountMinor,
           paidOn,
           paymentMethod,
           incomePocketId: incomePocketId || undefined,
@@ -385,6 +402,25 @@ export function RegisterPaymentSheet({
                     ? ` · Precargado (${formatMoney(remainingDeliveryFeeMinor, order.currency)})`
                     : ''}
                 </p>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+            <MoneyInput
+              id="payment-discount"
+              label={`Descuento (opcional) (${order.currency})`}
+              currency={order.currency}
+              value={discountText}
+              onValueChange={setDiscountText}
+              error={fieldErrors.discountMinor}
+            />
+            {parsedDiscountMinor > 0 ? (
+              <div className="flex items-center justify-between rounded-2xl bg-[#ECFDF3] border border-emerald-200 px-3 py-2 text-xs font-medium text-[#15803D]">
+                <span>Total recibido</span>
+                <span className="font-bold font-mono-tabular">
+                  {formatMoney(totalPaymentMinor, order.currency)}
+                </span>
               </div>
             ) : null}
           </div>
