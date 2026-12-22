@@ -81,7 +81,10 @@ export async function syncOrdersFromSheet({
       const baseFromSheet =
         dto.totalAmountMinor > 0 ? dto.totalAmountMinor : subtotalMinor;
       const preservedDeliveryFeeMinor = existing.deliveryFeeMinor ?? 0;
-      const preservedDiscountMinor = existing.discountMinor ?? 0;
+      const preservedDiscountMinor =
+        dto.discountMinor && dto.discountMinor > 0
+          ? dto.discountMinor
+          : (existing.discountMinor ?? 0);
       const nextTotalAmountMinor = Math.max(
         1,
         baseFromSheet + preservedDeliveryFeeMinor - preservedDiscountMinor,
@@ -110,6 +113,7 @@ export async function syncOrdersFromSheet({
       });
       updated += 1;
     } else {
+      const sheetDiscountMinor = dto.discountMinor ?? 0;
       const newOrder: Order = {
         id: createId(),
         externalId: dto.externalId,
@@ -121,8 +125,8 @@ export async function syncOrdersFromSheet({
         items: dto.items,
         subtotalMinor,
         deliveryFeeMinor: 0,
-        discountMinor: 0,
-        totalAmountMinor: Math.max(1, totalAmountMinor),
+        discountMinor: sheetDiscountMinor,
+        totalAmountMinor: Math.max(1, totalAmountMinor - sheetDiscountMinor),
         currency: settings.baseCurrency,
         orderedOn: dto.orderedOn,
         deliveryOn: dto.deliveryOn,

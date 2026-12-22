@@ -17,6 +17,7 @@ describe('AppsScriptOrderSyncAdapter', () => {
               deliverySlot: 'Mañana',
               deliveryMethod: 'Domicilio',
               deliveryAddress: 'Calle 10 # 40-20',
+              discountMinor: 10000,
               totalAmountMinor: 120000,
               externalStatusRaw: 'Pendiente Pago',
               items: [
@@ -59,6 +60,7 @@ describe('AppsScriptOrderSyncAdapter', () => {
 
     expect(orders).toHaveLength(1);
     expect(orders[0].externalId).toBe('QG-20261212-AB12CD34');
+    expect(orders[0].discountMinor).toBe(10000);
     expect(orders[0].items[0].totalPriceMinor).toBe(120000);
   });
 

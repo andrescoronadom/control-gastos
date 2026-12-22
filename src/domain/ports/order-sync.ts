@@ -10,6 +10,7 @@ export interface ExternalOrderDTO {
   deliveryMethod?: 'Domicilio' | 'Recoger en tienda' | 'Recoger en Envigado';
   deliveryAddress?: string;
   notes?: string;
+  discountMinor?: number;
   totalAmountMinor: number;
   externalStatusRaw: string;
   externalTaskUrl?: string;

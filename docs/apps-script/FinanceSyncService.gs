@@ -106,7 +106,7 @@ function FinanceSyncService_listOrders_(token) {
     const orders = [];
     const lastOrderRow = ordersSheet.getLastRow();
     if (lastOrderRow >= 2) {
-      const numCols = Math.max(12, ordersSheet.getLastColumn());
+      const numCols = Math.max(13, ordersSheet.getLastColumn());
       const orderRows = ordersSheet.getRange(2, 1, lastOrderRow - 1, numCols).getValues();
       orderRows.forEach(function(row) {
         const externalId = String(row[0] || '').trim();
@@ -134,8 +134,9 @@ function FinanceSyncService_listOrders_(token) {
           deliveryMethod: deliveryMethod,
           deliveryAddress: String(row[11] || '').trim() || undefined,
           notes: String(row[6] || '').trim() || undefined,
+          discountMinor: Math.max(0, Math.round(Number(row[8]) || 0)),
           totalAmountMinor: Math.max(0, Math.round(Number(row[7]) || 0)),
-          externalStatusRaw: String(row[8] || 'Pendiente Pago').trim(),
+          externalStatusRaw: String(row[12] || 'Pendiente Pago').trim(),
           externalTaskUrl: String(row[9] || '').trim() || undefined,
           items: detailsByOrder[externalId] || []
         });
@@ -174,7 +175,7 @@ function FinanceSyncService_updateStatus_(token, datos) {
     const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0] || '').trim() === orderId) {
-        sheet.getRange(i + 2, 9).setValue(estado);
+        sheet.getRange(i + 2, 13).setValue(estado);
         return { ok: true };
       }
     }
@@ -213,6 +214,7 @@ function FinanceSyncService_recordPayment_(token, datos) {
       ]]);
     }
 
+    const paymentDiscountMinor = Math.max(0, Math.round(Number(datos.discountMinor) || 0));
     const nextRow = Math.max(2, sheet.getLastRow() + 1);
     sheet.getRange(nextRow, 1, 1, 9).setValues([[
       String(datos.paymentId),
@@ -223,8 +225,27 @@ function FinanceSyncService_recordPayment_(token, datos) {
       String(datos.status || 'confirmed'),
       String(datos.reference || ''),
       String(datos.note || ''),
-      Math.round(Number(datos.discountMinor) || 0)
+      paymentDiscountMinor
     ]]);
+
+    if (paymentDiscountMinor > 0) {
+      const cfg = FinanceSyncService_getConfig_();
+      const ordersSheet = spreadsheet.getSheetByName(cfg.ordersSheetName);
+      if (ordersSheet && ordersSheet.getLastRow() >= 2) {
+        const orderId = String(datos.orderId).trim();
+        const orderIds = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 1).getValues();
+        for (let i = 0; i < orderIds.length; i++) {
+          if (String(orderIds[i][0] || '').trim() === orderId) {
+            const currentDiscount = Math.max(
+              0,
+              Math.round(Number(ordersSheet.getRange(i + 2, 9).getValue()) || 0)
+            );
+            ordersSheet.getRange(i + 2, 9).setValue(currentDiscount + paymentDiscountMinor);
+            break;
+          }
+        }
+      }
+    }
 
     return { ok: true };
   } catch (err) {

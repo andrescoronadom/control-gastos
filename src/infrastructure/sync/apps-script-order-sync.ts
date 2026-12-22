@@ -29,6 +29,7 @@ const sheetOrderSchema = z.object({
     .optional(),
   deliveryAddress: z.string().optional(),
   notes: z.string().optional(),
+  discountMinor: z.number().int().nonnegative().optional(),
   totalAmountMinor: z.number().int().nonnegative(),
   externalStatusRaw: z.string().default('Pendiente Pago'),
   externalTaskUrl: z.string().optional(),
