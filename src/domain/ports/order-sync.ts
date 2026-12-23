@@ -33,6 +33,7 @@ export interface IOrderSyncAdapter {
     config: OrderSyncConfig,
     externalId: string,
     payment: OrderPayment,
+    sheetStatus?: string,
   ): Promise<void>;
   testConnection(config: OrderSyncConfig): Promise<{ count: number }>;
 }

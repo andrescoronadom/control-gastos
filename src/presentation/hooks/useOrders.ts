@@ -75,11 +75,12 @@ export function useOrderDetail(id: string | undefined) {
     );
 
     const expenseIds = Array.from(new Set(allocations.map((a) => a.expenseId)));
-    const directExpenses: Expense[] = [];
-    for (const expId of expenseIds) {
-      const exp = await db.expenses.get(expId);
-      if (exp) directExpenses.push(exp);
-    }
+    const directExpenses: Expense[] =
+      expenseIds.length > 0
+        ? (await db.expenses.bulkGet(expenseIds)).filter(
+            (exp): exp is Expense => exp !== undefined,
+          )
+        : [];
 
     const directExpensesMinor = allocations.reduce(
       (sum, a) => sum + a.amountMinor,

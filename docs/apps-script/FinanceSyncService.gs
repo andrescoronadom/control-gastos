@@ -215,6 +215,7 @@ function FinanceSyncService_recordPayment_(token, datos) {
     }
 
     const paymentDiscountMinor = Math.max(0, Math.round(Number(datos.discountMinor) || 0));
+    const nextEstado = String(datos.estado || '').trim();
     const nextRow = Math.max(2, sheet.getLastRow() + 1);
     sheet.getRange(nextRow, 1, 1, 9).setValues([[
       String(datos.paymentId),
@@ -228,7 +229,7 @@ function FinanceSyncService_recordPayment_(token, datos) {
       paymentDiscountMinor
     ]]);
 
-    if (paymentDiscountMinor > 0) {
+    if (paymentDiscountMinor > 0 || nextEstado) {
       const cfg = FinanceSyncService_getConfig_();
       const ordersSheet = spreadsheet.getSheetByName(cfg.ordersSheetName);
       if (ordersSheet && ordersSheet.getLastRow() >= 2) {
@@ -236,11 +237,17 @@ function FinanceSyncService_recordPayment_(token, datos) {
         const orderIds = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 1).getValues();
         for (let i = 0; i < orderIds.length; i++) {
           if (String(orderIds[i][0] || '').trim() === orderId) {
-            const currentDiscount = Math.max(
-              0,
-              Math.round(Number(ordersSheet.getRange(i + 2, 9).getValue()) || 0)
-            );
-            ordersSheet.getRange(i + 2, 9).setValue(currentDiscount + paymentDiscountMinor);
+            const targetRow = i + 2;
+            if (paymentDiscountMinor > 0) {
+              const currentDiscount = Math.max(
+                0,
+                Math.round(Number(ordersSheet.getRange(targetRow, 9).getValue()) || 0)
+              );
+              ordersSheet.getRange(targetRow, 9).setValue(currentDiscount + paymentDiscountMinor);
+            }
+            if (nextEstado) {
+              ordersSheet.getRange(targetRow, 13).setValue(nextEstado);
+            }
             break;
           }
         }

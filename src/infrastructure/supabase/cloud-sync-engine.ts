@@ -38,7 +38,7 @@ export interface ReceiptMetaPayload {
 }
 
 export interface ICloudSyncTransport {
-  fetchAllEntities(userId: string): Promise<RemoteSyncRow[]>;
+  fetchAllEntities(userId: string, since?: string): Promise<RemoteSyncRow[]>;
   upsertEntities(rows: RemoteSyncRow[]): Promise<void>;
   uploadReceipt(path: string, blob: Blob, mimeType: string): Promise<void>;
   downloadReceipt(path: string): Promise<Blob | null>;
@@ -56,6 +56,27 @@ export interface CloudSyncResult {
 const DEFAULT_EPOCH = '2025-01-01T00:00:00.000Z';
 const RECEIPTS_BUCKET = 'receipts';
 const UPSERT_CHUNK_SIZE = 200;
+const RECEIPT_CONCURRENCY = 4;
+
+async function runWithConcurrency<T>(
+  items: ReadonlyArray<T>,
+  limit: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  if (items.length === 0) return;
+  const maxWorkers = Math.min(limit, items.length);
+  let nextIndex = 0;
+
+  await Promise.all(
+    Array.from({ length: maxWorkers }, async () => {
+      while (nextIndex < items.length) {
+        const idx = nextIndex;
+        nextIndex += 1;
+        await worker(items[idx]);
+      }
+    }),
+  );
+}
 
 export class SupabaseSyncTransport implements ICloudSyncTransport {
   private readonly client: SupabaseClient;
@@ -64,17 +85,22 @@ export class SupabaseSyncTransport implements ICloudSyncTransport {
     this.client = client;
   }
 
-  async fetchAllEntities(userId: string): Promise<RemoteSyncRow[]> {
+  async fetchAllEntities(userId: string, since?: string): Promise<RemoteSyncRow[]> {
     const pageSize = 1000;
     const allRows: RemoteSyncRow[] = [];
     let from = 0;
 
     while (true) {
-      const { data, error } = await this.client
+      let query = this.client
         .from('sync_entities')
         .select('user_id, entity_type, entity_id, payload, updated_at, deleted_at')
-        .eq('user_id', userId)
-        .range(from, from + pageSize - 1);
+        .eq('user_id', userId);
+
+      if (since) {
+        query = query.gt('updated_at', since);
+      }
+
+      const { data, error } = await query.range(from, from + pageSize - 1);
 
       if (error) {
         throw new Error(`Error consultando datos en Supabase: ${error.message}`);
@@ -187,6 +213,15 @@ export async function runCloudSync(params: {
 }): Promise<CloudSyncResult> {
   const { db, userId, transport, onApplyingRemote } = params;
 
+  const settingsRow = await db.settings.get('singleton');
+  const lastSyncAt = settingsRow?.lastCloudSyncAt;
+  const lastSyncMs = toTimestampMs(lastSyncAt);
+  const isIncremental = Boolean(lastSyncAt && lastSyncMs > 0);
+  // Margen de 5 s para evitar perder registros por diferencias mínimas de reloj
+  const sinceIso = isIncremental
+    ? new Date(Math.max(0, lastSyncMs - 5000)).toISOString()
+    : undefined;
+
   const [
     groups,
     categories,
@@ -201,7 +236,6 @@ export async function runCloudSync(params: {
     recurringTemplates,
     receipts,
     tombstones,
-    settingsRow,
     remoteRows,
   ] = await Promise.all([
     db.groups.toArray(),
@@ -215,10 +249,11 @@ export async function runCloudSync(params: {
     db.orderPayments.toArray(),
     db.budgets.toArray(),
     db.recurringTemplates.toArray(),
-    db.receipts.toArray(),
+    isIncremental && sinceIso
+      ? db.receipts.where('createdAt').aboveOrEqual(sinceIso).toArray()
+      : db.receipts.toArray(),
     db.syncTombstones.toArray(),
-    db.settings.get('singleton'),
-    transport.fetchAllEntities(userId),
+    transport.fetchAllEntities(userId, sinceIso),
   ]);
 
   const localEntries = new Map<string, LocalRecordEntry>();
@@ -285,6 +320,8 @@ export async function runCloudSync(params: {
     ...remoteByKey.keys(),
   ]);
 
+  const sinceMs = sinceIso ? toTimestampMs(sinceIso) : 0;
+
   for (const key of allKeys) {
     const local = localEntries.get(key);
     const tomb = tombstoneByKey.get(key);
@@ -294,21 +331,24 @@ export async function runCloudSync(params: {
       const localMs = toTimestampMs(local.updatedAt);
 
       if (!remote) {
-        pushRows.push({
-          user_id: userId,
-          entity_type: local.type,
-          entity_id: local.id,
-          payload: local.payload,
-          updated_at: local.updatedAt,
-          deleted_at: null,
-        });
-        if (local.type === 'receipt_meta') {
-          const rec = receiptById.get(local.id);
-          if (rec) {
-            receiptsToUpload.push({
-              rec,
-              storagePath: String(local.payload.storagePath),
-            });
+        // En modo incremental solo subimos registros locales nuevos/modificados desde la última sync
+        if (!isIncremental || localMs >= sinceMs) {
+          pushRows.push({
+            user_id: userId,
+            entity_type: local.type,
+            entity_id: local.id,
+            payload: local.payload,
+            updated_at: local.updatedAt,
+            deleted_at: null,
+          });
+          if (local.type === 'receipt_meta') {
+            const rec = receiptById.get(local.id);
+            if (rec) {
+              receiptsToUpload.push({
+                rec,
+                storagePath: String(local.payload.storagePath),
+              });
+            }
           }
         }
         continue;
@@ -405,29 +445,40 @@ export async function runCloudSync(params: {
     }
   }
 
-  // 1. Subir comprobantes pendientes a Storage antes de publicar metadata
+  // 1. Subir comprobantes pendientes a Storage (concurrencia acotada)
   let receiptsUploaded = 0;
-  for (const item of receiptsToUpload) {
+  await runWithConcurrency(receiptsToUpload, RECEIPT_CONCURRENCY, async (item) => {
     await transport.uploadReceipt(
       item.storagePath,
       item.rec.imageBlob,
       item.rec.mimeType,
     );
     receiptsUploaded += 1;
-  }
+  });
 
   // 2. Subir cambios y tombstones a sync_entities
   if (pushRows.length > 0) {
     await transport.upsertEntities(pushRows);
   }
 
-  // 3. Descargar imágenes faltantes de receipts recibidos
-  const pulledReceipts: ReceiptAttachment[] = [];
-  let receiptsDownloaded = 0;
+  // 3. Descargar imágenes faltantes de receipts recibidos (concurrencia acotada)
+  const receiptsToDownload: ReceiptMetaPayload[] = [];
   for (const row of pullRows) {
     if (row.entity_type !== 'receipt_meta') continue;
     const meta = row.payload as unknown as ReceiptMetaPayload;
     if (!meta?.id || receiptById.has(meta.id)) continue;
+    receiptsToDownload.push({
+      ...meta,
+      createdAt: meta.createdAt ?? row.updated_at,
+    });
+  }
+
+  const pulledReceipts: ReceiptAttachment[] = [];
+  let receiptsDownloaded = 0;
+  await runWithConcurrency(receiptsToDownload, RECEIPT_CONCURRENCY, async (meta) => {
+    // Verificar si ya existe localmente sin haber cargado todos los blobs en RAM
+    const existsLocally = await db.receipts.get(meta.id);
+    if (existsLocally) return;
 
     const blob = await transport.downloadReceipt(
       meta.storagePath ||
@@ -443,163 +494,189 @@ export async function runCloudSync(params: {
         imageBlob: blob,
         rawOcrText: meta.rawOcrText,
         ocrEngine: meta.ocrEngine ?? 'none',
-        createdAt: meta.createdAt ?? row.updated_at,
+        createdAt: meta.createdAt,
       });
       receiptsDownloaded += 1;
     }
-  }
+  });
 
   const syncedAt = new Date().toISOString();
-  const tables = [
-    db.groups,
-    db.categories,
-    db.expenses,
-    db.allocations,
-    db.incomes,
-    db.incomePockets,
-    db.savingsGoals,
-    db.paymentAccounts,
-    db.orders,
-    db.orderPayments,
-    db.budgets,
-    db.recurringTemplates,
-    db.receipts,
-    db.syncTombstones,
-    db.settings,
-  ];
+  const hasRemoteMutations =
+    pullRows.length > 0 ||
+    localDeletes.length > 0 ||
+    tombstonesToClear.length > 0;
+  const shouldUpdateSettings =
+    !isIncremental || hasRemoteMutations || pushRows.length > 0;
 
-  // 4. Aplicar cambios remotos en IndexedDB sin disparar eco de subida
-  onApplyingRemote?.(true);
-  try {
-    await db.transaction('rw', tables, async () => {
-      const pulledGroups: ExpenseGroup[] = [];
-      const pulledCategories: Category[] = [];
-      const pulledExpenses: Expense[] = [];
-      const pulledIncomes: Income[] = [];
-      const pulledIncomePockets: IncomePocket[] = [];
-      const pulledSavingsGoals: SavingsGoal[] = [];
-      const pulledPaymentAccounts: PaymentAccount[] = [];
-      const pulledOrders: Order[] = [];
-      const pulledPayments: OrderPayment[] = [];
-      const pulledBudgets: Budget[] = [];
-      const pulledRecurring: RecurringTemplate[] = [];
+  if (hasRemoteMutations || shouldUpdateSettings) {
+    // 4. Aplicar cambios remotos en IndexedDB sin disparar eco de subida
+    // y bloqueando únicamente las tablas afectadas
+    const affectedTypes = new Set<SyncEntityType>();
+    for (const row of pullRows) affectedTypes.add(row.entity_type);
+    for (const del of localDeletes) affectedTypes.add(del.type);
 
-      for (const row of pullRows) {
-        switch (row.entity_type) {
-          case 'group':
-            pulledGroups.push(row.payload as unknown as ExpenseGroup);
-            break;
-          case 'category':
-            pulledCategories.push(row.payload as unknown as Category);
-            break;
-          case 'expense':
-            pulledExpenses.push(row.payload as unknown as Expense);
-            break;
-          case 'income':
-            pulledIncomes.push(row.payload as unknown as Income);
-            break;
-          case 'income_pocket':
-            pulledIncomePockets.push(row.payload as unknown as IncomePocket);
-            break;
-          case 'savings_goal':
-            pulledSavingsGoals.push(row.payload as unknown as SavingsGoal);
-            break;
-          case 'payment_account':
-            pulledPaymentAccounts.push(row.payload as unknown as PaymentAccount);
-            break;
-          case 'order':
-            pulledOrders.push(row.payload as unknown as Order);
-            break;
-          case 'order_payment':
-            pulledPayments.push(row.payload as unknown as OrderPayment);
-            break;
-          case 'budget':
-            pulledBudgets.push(row.payload as unknown as Budget);
-            break;
-          case 'recurring_template':
-            pulledRecurring.push(row.payload as unknown as RecurringTemplate);
-            break;
-          case 'receipt_meta':
-            break;
-        }
-      }
+    const tables: Array<(typeof db)[keyof typeof db]> = [];
+    if (affectedTypes.has('group')) tables.push(db.groups);
+    if (affectedTypes.has('category')) tables.push(db.categories);
+    if (affectedTypes.has('expense')) {
+      tables.push(db.expenses, db.allocations);
+    }
+    if (affectedTypes.has('income')) tables.push(db.incomes);
+    if (affectedTypes.has('income_pocket')) tables.push(db.incomePockets);
+    if (affectedTypes.has('savings_goal')) tables.push(db.savingsGoals);
+    if (affectedTypes.has('payment_account')) tables.push(db.paymentAccounts);
+    if (affectedTypes.has('order')) tables.push(db.orders);
+    if (affectedTypes.has('order_payment')) tables.push(db.orderPayments);
+    if (affectedTypes.has('budget')) tables.push(db.budgets);
+    if (affectedTypes.has('recurring_template')) {
+      tables.push(db.recurringTemplates);
+    }
+    if (pulledReceipts.length > 0 || affectedTypes.has('receipt_meta')) {
+      tables.push(db.receipts);
+    }
+    if (tombstonesToClear.length > 0) tables.push(db.syncTombstones);
+    if (shouldUpdateSettings) tables.push(db.settings);
 
-      if (pulledGroups.length > 0) await db.groups.bulkPut(pulledGroups);
-      if (pulledCategories.length > 0) await db.categories.bulkPut(pulledCategories);
-      if (pulledIncomes.length > 0) await db.incomes.bulkPut(pulledIncomes);
-      if (pulledIncomePockets.length > 0) await db.incomePockets.bulkPut(pulledIncomePockets);
-      if (pulledSavingsGoals.length > 0) await db.savingsGoals.bulkPut(pulledSavingsGoals);
-      if (pulledPaymentAccounts.length > 0) await db.paymentAccounts.bulkPut(pulledPaymentAccounts);
-      if (pulledOrders.length > 0) await db.orders.bulkPut(pulledOrders);
-      if (pulledPayments.length > 0) await db.orderPayments.bulkPut(pulledPayments);
-      if (pulledBudgets.length > 0) await db.budgets.bulkPut(pulledBudgets);
-      if (pulledRecurring.length > 0) {
-        await db.recurringTemplates.bulkPut(pulledRecurring);
-      }
-      if (pulledReceipts.length > 0) await db.receipts.bulkPut(pulledReceipts);
+    const uniqueTables = Array.from(new Set(tables));
 
-      for (const exp of pulledExpenses) {
-        await db.expenses.put(exp);
-        await db.allocations.where('expenseId').equals(exp.id).delete();
-        if (exp.allocations && exp.allocations.length > 0) {
-          await db.allocations.bulkPut(exp.allocations);
-        }
-      }
+    onApplyingRemote?.(true);
+    try {
+      await db.transaction(
+        'rw',
+        uniqueTables as unknown as Parameters<typeof db.transaction>[1],
+        async () => {
+          const pulledGroups: ExpenseGroup[] = [];
+          const pulledCategories: Category[] = [];
+          const pulledExpenses: Expense[] = [];
+          const pulledIncomes: Income[] = [];
+          const pulledIncomePockets: IncomePocket[] = [];
+          const pulledSavingsGoals: SavingsGoal[] = [];
+          const pulledPaymentAccounts: PaymentAccount[] = [];
+          const pulledOrders: Order[] = [];
+          const pulledPayments: OrderPayment[] = [];
+          const pulledBudgets: Budget[] = [];
+          const pulledRecurring: RecurringTemplate[] = [];
 
-      for (const del of localDeletes) {
-        switch (del.type) {
-          case 'group':
-            await db.groups.delete(del.id);
-            break;
-          case 'category':
-            await db.categories.delete(del.id);
-            break;
-          case 'expense':
-            await db.allocations.where('expenseId').equals(del.id).delete();
-            await db.expenses.delete(del.id);
-            break;
-          case 'income':
-            await db.incomes.delete(del.id);
-            break;
-          case 'income_pocket':
-            await db.incomePockets.delete(del.id);
-            break;
-          case 'savings_goal':
-            await db.savingsGoals.delete(del.id);
-            break;
-          case 'payment_account':
-            await db.paymentAccounts.delete(del.id);
-            break;
-          case 'order':
-            await db.orders.delete(del.id);
-            break;
-          case 'order_payment':
-            await db.orderPayments.delete(del.id);
-            break;
-          case 'budget':
-            await db.budgets.delete(del.id);
-            break;
-          case 'recurring_template':
-            await db.recurringTemplates.delete(del.id);
-            break;
-          case 'receipt_meta':
-            await db.receipts.delete(del.id);
-            break;
-        }
-      }
+          for (const row of pullRows) {
+            switch (row.entity_type) {
+              case 'group':
+                pulledGroups.push(row.payload as unknown as ExpenseGroup);
+                break;
+              case 'category':
+                pulledCategories.push(row.payload as unknown as Category);
+                break;
+              case 'expense':
+                pulledExpenses.push(row.payload as unknown as Expense);
+                break;
+              case 'income':
+                pulledIncomes.push(row.payload as unknown as Income);
+                break;
+              case 'income_pocket':
+                pulledIncomePockets.push(row.payload as unknown as IncomePocket);
+                break;
+              case 'savings_goal':
+                pulledSavingsGoals.push(row.payload as unknown as SavingsGoal);
+                break;
+              case 'payment_account':
+                pulledPaymentAccounts.push(row.payload as unknown as PaymentAccount);
+                break;
+              case 'order':
+                pulledOrders.push(row.payload as unknown as Order);
+                break;
+              case 'order_payment':
+                pulledPayments.push(row.payload as unknown as OrderPayment);
+                break;
+              case 'budget':
+                pulledBudgets.push(row.payload as unknown as Budget);
+                break;
+              case 'recurring_template':
+                pulledRecurring.push(row.payload as unknown as RecurringTemplate);
+                break;
+              case 'receipt_meta':
+                break;
+            }
+          }
 
-      if (tombstonesToClear.length > 0) {
-        await db.syncTombstones.bulkDelete(tombstonesToClear);
-      }
+          if (pulledGroups.length > 0) await db.groups.bulkPut(pulledGroups);
+          if (pulledCategories.length > 0) await db.categories.bulkPut(pulledCategories);
+          if (pulledIncomes.length > 0) await db.incomes.bulkPut(pulledIncomes);
+          if (pulledIncomePockets.length > 0) await db.incomePockets.bulkPut(pulledIncomePockets);
+          if (pulledSavingsGoals.length > 0) await db.savingsGoals.bulkPut(pulledSavingsGoals);
+          if (pulledPaymentAccounts.length > 0) await db.paymentAccounts.bulkPut(pulledPaymentAccounts);
+          if (pulledOrders.length > 0) await db.orders.bulkPut(pulledOrders);
+          if (pulledPayments.length > 0) await db.orderPayments.bulkPut(pulledPayments);
+          if (pulledBudgets.length > 0) await db.budgets.bulkPut(pulledBudgets);
+          if (pulledRecurring.length > 0) {
+            await db.recurringTemplates.bulkPut(pulledRecurring);
+          }
+          if (pulledReceipts.length > 0) await db.receipts.bulkPut(pulledReceipts);
 
-      const nextSettings: AppSettings = {
-        ...(settingsRow ?? DEFAULT_SETTINGS),
-        lastCloudSyncAt: syncedAt,
-      };
-      await db.settings.put(nextSettings);
-    });
-  } finally {
-    onApplyingRemote?.(false);
+          for (const exp of pulledExpenses) {
+            await db.expenses.put(exp);
+            await db.allocations.where('expenseId').equals(exp.id).delete();
+            if (exp.allocations && exp.allocations.length > 0) {
+              await db.allocations.bulkPut(exp.allocations);
+            }
+          }
+
+          for (const del of localDeletes) {
+            switch (del.type) {
+              case 'group':
+                await db.groups.delete(del.id);
+                break;
+              case 'category':
+                await db.categories.delete(del.id);
+                break;
+              case 'expense':
+                await db.allocations.where('expenseId').equals(del.id).delete();
+                await db.expenses.delete(del.id);
+                break;
+              case 'income':
+                await db.incomes.delete(del.id);
+                break;
+              case 'income_pocket':
+                await db.incomePockets.delete(del.id);
+                break;
+              case 'savings_goal':
+                await db.savingsGoals.delete(del.id);
+                break;
+              case 'payment_account':
+                await db.paymentAccounts.delete(del.id);
+                break;
+              case 'order':
+                await db.orders.delete(del.id);
+                break;
+              case 'order_payment':
+                await db.orderPayments.delete(del.id);
+                break;
+              case 'budget':
+                await db.budgets.delete(del.id);
+                break;
+              case 'recurring_template':
+                await db.recurringTemplates.delete(del.id);
+                break;
+              case 'receipt_meta':
+                await db.receipts.delete(del.id);
+                break;
+            }
+          }
+
+          if (tombstonesToClear.length > 0) {
+            await db.syncTombstones.bulkDelete(tombstonesToClear);
+          }
+
+          if (shouldUpdateSettings) {
+            const nextSettings: AppSettings = {
+              ...(settingsRow ?? DEFAULT_SETTINGS),
+              lastCloudSyncAt: syncedAt,
+            };
+            await db.settings.put(nextSettings);
+          }
+        },
+      );
+    } finally {
+      onApplyingRemote?.(false);
+    }
   }
 
   return {

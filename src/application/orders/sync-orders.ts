@@ -55,7 +55,17 @@ export async function syncOrdersFromSheet({
     );
   }
 
-  const remoteOrders = await syncAdapter.fetchOrders({ webAppUrl, apiToken });
+  const [remoteOrders, existingOrders] = await Promise.all([
+    syncAdapter.fetchOrders({ webAppUrl, apiToken }),
+    repos.orders.listAll(),
+  ]);
+  const existingByExternalId = new Map<string, Order>();
+  for (const order of existingOrders) {
+    if (order.externalId) {
+      existingByExternalId.set(order.externalId, order);
+    }
+  }
+
   const defaultBusinessGroupId = await resolveDefaultBusinessGroupId(
     repos.groups,
     settings.defaultGroupId,
@@ -64,9 +74,10 @@ export async function syncOrdersFromSheet({
 
   let imported = 0;
   let updated = 0;
+  const ordersToSave: Order[] = [];
 
   for (const dto of remoteOrders) {
-    const existing = await repos.orders.getByExternalId(dto.externalId);
+    const existing = existingByExternalId.get(dto.externalId);
     const subtotalMinor =
       dto.items.length > 0
         ? dto.items.reduce((sum, item) => sum + item.totalPriceMinor, 0)
@@ -90,7 +101,7 @@ export async function syncOrdersFromSheet({
         baseFromSheet + preservedDeliveryFeeMinor - preservedDiscountMinor,
       );
 
-      await repos.orders.save({
+      ordersToSave.push({
         ...existing,
         customerName: dto.customerName,
         customerPhone: dto.customerPhone,
@@ -141,11 +152,12 @@ export async function syncOrdersFromSheet({
         createdAt: nowIso,
         updatedAt: nowIso,
       };
-      await repos.orders.save(newOrder);
+      ordersToSave.push(newOrder);
       imported += 1;
     }
   }
 
+  await Promise.all(ordersToSave.map((order) => repos.orders.save(order)));
   await repos.settings.update({ lastOrdersSyncAt: nowIso });
 
   return {

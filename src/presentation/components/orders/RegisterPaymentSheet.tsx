@@ -214,6 +214,7 @@ export function RegisterPaymentSheet({
         {
           receiptCompressed: compressedReceipt ?? undefined,
           syncAdapter: services.orderSync,
+          deferSheetsSync: true,
         },
       );
 

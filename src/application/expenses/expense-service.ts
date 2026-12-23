@@ -102,19 +102,29 @@ async function buildAndValidateAllocations(
           },
         ];
 
-  const allocations: ExpenseAllocation[] = [];
-  for (const line of sourceLines) {
-    await assertValidReferences(repos, line.groupId, line.categoryId);
-    allocations.push({
-      id: createId(),
-      expenseId,
-      groupId: line.groupId,
-      categoryId: line.categoryId,
-      orderId: line.orderId ?? data.orderId,
-      amountMinor: line.amountMinor,
-      memo: line.memo,
-    });
-  }
+  const uniquePairs = Array.from(
+    new Map(
+      sourceLines.map((line) => [
+        `${line.groupId}:${line.categoryId}`,
+        { groupId: line.groupId, categoryId: line.categoryId },
+      ]),
+    ).values(),
+  );
+  await Promise.all(
+    uniquePairs.map((pair) =>
+      assertValidReferences(repos, pair.groupId, pair.categoryId),
+    ),
+  );
+
+  const allocations: ExpenseAllocation[] = sourceLines.map((line) => ({
+    id: createId(),
+    expenseId,
+    groupId: line.groupId,
+    categoryId: line.categoryId,
+    orderId: line.orderId ?? data.orderId,
+    amountMinor: line.amountMinor,
+    memo: line.memo,
+  }));
 
   const validation = validateAllocations(data.amountMinor, allocations);
   if (!validation.ok) {

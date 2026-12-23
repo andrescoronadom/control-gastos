@@ -27,7 +27,12 @@ export class DexieExpenseRepository implements IExpenseRepository {
   }
 
   async listRecent(limit: number): Promise<Expense[]> {
-    const rows = await this.database.expenses.toArray();
+    const fetchCap = Math.max(limit * 3, 25);
+    const rows = await this.database.expenses
+      .orderBy('occurredOn')
+      .reverse()
+      .limit(fetchCap)
+      .toArray();
     return rows.sort(sortExpensesDesc).slice(0, limit);
   }
 

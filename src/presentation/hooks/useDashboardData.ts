@@ -36,29 +36,43 @@ export function useDashboardData(options: DashboardDataOptions) {
   const { db } = useDatabase();
 
   const raw = useLiveQuery(async () => {
-    const [
-      expenses,
-      allocations,
-      incomes,
-      incomePockets,
-      orders,
-      payments,
-      groups,
-      categories,
-      budgets,
-      settingsRow,
-    ] = await Promise.all([
-      db.expenses.toArray(),
-      db.allocations.toArray(),
-      db.incomes.toArray(),
-      db.incomePockets.toArray(),
-      db.orders.toArray(),
-      db.orderPayments.toArray(),
-      db.groups.toArray(),
-      db.categories.toArray(),
-      db.budgets.toArray(),
-      db.settings.get('singleton'),
-    ]);
+    const [groups, categories, incomePockets, budgets, settingsRow] =
+      await Promise.all([
+        db.groups.toArray(),
+        db.categories.toArray(),
+        db.incomePockets.toArray(),
+        db.budgets.toArray(),
+        db.settings.get('singleton'),
+      ]);
+
+    const activeBudgets = budgets.filter((b) => b.isActive);
+    const rangeStart =
+      options.analyticsStart <= options.pnlStart
+        ? options.analyticsStart
+        : options.pnlStart;
+    const rangeEnd =
+      options.analyticsEnd >= options.pnlEnd
+        ? options.analyticsEnd
+        : options.pnlEnd;
+
+    // Solo acotamos gastos/ingresos por rango si no hay presupuestos activos que puedan
+    // abarcar otros meses; allocations se sigue leyendo completo para preservar el cálculo de P&L y presupuestos.
+    const expensesPromise =
+      activeBudgets.length === 0
+        ? db.expenses
+            .where('occurredOn')
+            .between(rangeStart, rangeEnd, true, true)
+            .toArray()
+        : db.expenses.toArray();
+
+    const [expenses, allocations, incomes, orders, payments] =
+      await Promise.all([
+        expensesPromise,
+        db.allocations.toArray(),
+        db.incomes.toArray(),
+        db.orders.toArray(),
+        db.orderPayments.toArray(),
+      ]);
 
     groups.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     categories.sort((a, b) => a.sortOrder - b.sortOrder);
@@ -80,7 +94,13 @@ export function useDashboardData(options: DashboardDataOptions) {
       budgets,
       settings: settingsRow ?? DEFAULT_SETTINGS,
     };
-  }, [db]);
+  }, [
+    db,
+    options.analyticsStart,
+    options.analyticsEnd,
+    options.pnlStart,
+    options.pnlEnd,
+  ]);
 
   const analytics = useMemo<ExpenseAnalytics | null>(() => {
     if (!raw) return null;

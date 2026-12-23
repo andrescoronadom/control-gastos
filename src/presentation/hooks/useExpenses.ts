@@ -32,10 +32,23 @@ export function useRecentExpenses(limit = 5, groupId = 'all') {
   const { db } = useDatabase();
 
   const expenses = useLiveQuery(async () => {
-    const rows = await db.expenses.toArray();
-    return filterExpensesByGroup(rows, groupId)
-      .sort(sortExpensesDesc)
-      .slice(0, limit);
+    const fetchCap = Math.max(limit * 3, 25);
+    if (groupId === 'all') {
+      const rows = await db.expenses
+        .orderBy('occurredOn')
+        .reverse()
+        .limit(fetchCap)
+        .toArray();
+      return rows.sort(sortExpensesDesc).slice(0, limit);
+    }
+
+    const rows = await db.expenses
+      .orderBy('occurredOn')
+      .reverse()
+      .filter((row) => filterExpensesByGroup([row], groupId).length > 0)
+      .limit(fetchCap)
+      .toArray();
+    return rows.sort(sortExpensesDesc).slice(0, limit);
   }, [db, limit, groupId]);
 
   return {

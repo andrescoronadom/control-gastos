@@ -214,6 +214,7 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
     config: OrderSyncConfig,
     externalId: string,
     payment: OrderPayment,
+    sheetStatus?: string,
   ): Promise<void> {
     const noteParts = [
       payment.note ?? '',
@@ -239,6 +240,7 @@ export class AppsScriptOrderSyncAdapter implements IOrderSyncAdapter {
         status: payment.status,
         reference: payment.reference ?? '',
         note: noteParts.join(' '),
+        ...(sheetStatus ? { estado: sheetStatus } : {}),
       },
       mutationResponseSchema,
     );

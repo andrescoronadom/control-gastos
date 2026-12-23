@@ -295,6 +295,11 @@ export async function registerOrderPayment(
   options?: {
     receiptCompressed?: CompressedImage;
     syncAdapter?: IOrderSyncAdapter;
+    /**
+     * Si es true, no bloquea el guardado local esperando la respuesta HTTP de Google Sheets.
+     * El write-back (unificado en una sola llamada con el estado) se ejecuta en segundo plano.
+     */
+    deferSheetsSync?: boolean;
   },
 ): Promise<{ payment: OrderPayment; income: Income; syncWarning?: string }> {
   const order = await repos.orders.getById(orderId);
@@ -432,22 +437,18 @@ export async function registerOrderPayment(
       effectiveOrder.status,
       balance.paymentStatus,
     );
+    const syncConfig = {
+      webAppUrl: settings.sheetsWebAppUrl,
+      apiToken: settings.sheetsApiToken,
+    };
+    const syncAdapter = options.syncAdapter;
+    const externalId = effectiveOrder.externalId;
 
-    try {
-      await options.syncAdapter.recordOrderPayment(
-        {
-          webAppUrl: settings.sheetsWebAppUrl,
-          apiToken: settings.sheetsApiToken,
-        },
-        effectiveOrder.externalId,
+    const runSheetsWriteBack = async () => {
+      await syncAdapter.recordOrderPayment(
+        syncConfig,
+        externalId,
         payment,
-      );
-      await options.syncAdapter.updateOrderStatus(
-        {
-          webAppUrl: settings.sheetsWebAppUrl,
-          apiToken: settings.sheetsApiToken,
-        },
-        effectiveOrder.externalId,
         sheetStatus,
       );
       await repos.orders.save({
@@ -455,11 +456,21 @@ export async function registerOrderPayment(
         externalStatusRaw: sheetStatus,
         updatedAt: new Date().toISOString(),
       });
-    } catch (err) {
-      syncWarning =
-        err instanceof Error
-          ? err.message
-          : 'Pago guardado localmente, pero falló la sincronización con Google Sheets.';
+    };
+
+    if (options.deferSheetsSync) {
+      void runSheetsWriteBack().catch(() => {
+        // El pago y el estado ya quedaron guardados localmente en IndexedDB.
+      });
+    } else {
+      try {
+        await runSheetsWriteBack();
+      } catch (err) {
+        syncWarning =
+          err instanceof Error
+            ? err.message
+            : 'Pago guardado localmente, pero falló la sincronización con Google Sheets.';
+      }
     }
   }
 
