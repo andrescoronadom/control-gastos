@@ -157,7 +157,11 @@ export async function syncOrdersFromSheet({
     }
   }
 
-  await Promise.all(ordersToSave.map((order) => repos.orders.save(order)));
+  if (repos.orders.saveMany) {
+    await repos.orders.saveMany(ordersToSave);
+  } else {
+    await Promise.all(ordersToSave.map((order) => repos.orders.save(order)));
+  }
   await repos.settings.update({ lastOrdersSyncAt: nowIso });
 
   return {

@@ -20,10 +20,12 @@ import {
 } from '../infrastructure/supabase/client';
 import { backfillOrderPaymentIncomes } from '../infrastructure/persistence/order-payment-income-backfill';
 import {
+  pushDirtyEntities,
   runCloudSync,
   SupabaseSyncTransport,
   type CloudSyncResult,
 } from '../infrastructure/supabase/cloud-sync-engine';
+import type { SyncEntityType } from '../infrastructure/persistence/dexie-db';
 import { useSettings } from '../presentation/hooks/useSettings';
 import { useDatabase } from './database-context';
 
@@ -129,6 +131,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const syncingRef = useRef(false);
   const isApplyingRemoteRef = useRef(false);
   const debounceTimerRef = useRef<number | null>(null);
+  const dirtyKeysRef = useRef<Set<string>>(new Set());
   const lastAttemptMsRef = useRef(0);
 
   useEffect(() => {
@@ -228,6 +231,54 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     }
   }, [client, user, isAuthorized, db]);
 
+  const flushDirtyNow = useCallback(async (): Promise<CloudSyncResult | null> => {
+    if (!client || !user || !isAuthorized) {
+      return null;
+    }
+    if (dirtyKeysRef.current.size === 0) {
+      return null;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setStatus('offline');
+      return null;
+    }
+    if (syncingRef.current) {
+      return null;
+    }
+
+    const keys = Array.from(dirtyKeysRef.current);
+    dirtyKeysRef.current.clear();
+
+    syncingRef.current = true;
+    lastAttemptMsRef.current = Date.now();
+    setStatus('syncing');
+    setLastError(null);
+
+    try {
+      const transport = new SupabaseSyncTransport(client);
+      const result = await pushDirtyEntities({
+        db,
+        userId: user.id,
+        transport,
+        keys,
+      });
+      setLastResult(result);
+      setStatus('synced');
+      return result;
+    } catch (error) {
+      for (const k of keys) dirtyKeysRef.current.add(k);
+      const msg =
+        error instanceof Error
+          ? error.message
+          : 'Error al sincronizar con Supabase.';
+      setLastError(msg);
+      setStatus('error');
+      return null;
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [client, user, isAuthorized, db]);
+
   // Sincronización automática al iniciar sesión / cargar sesión guardada
   useEffect(() => {
     if (client && user && isAuthorized) {
@@ -263,66 +314,73 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [client, user, syncNow]);
+  }, [client, user, isAuthorized, syncNow]);
 
-  // Escucha mutaciones locales en IndexedDB para sincronizar en segundo plano
+  // Escucha mutaciones locales en IndexedDB para subir solo los registros modificados (O(1))
   useEffect(() => {
     if (!client || !user || !isAuthorized) return;
 
-    const scheduleSync = () => {
+    const scheduleDirtyPush = (entityType: SyncEntityType, primKey: unknown) => {
       if (isApplyingRemoteRef.current) return;
+      if (typeof primKey === 'string' && primKey) {
+        dirtyKeysRef.current.add(`${entityType}:${primKey}`);
+      }
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
       }
       debounceTimerRef.current = window.setTimeout(() => {
         debounceTimerRef.current = null;
-        void syncNow();
+        void flushDirtyNow();
       }, DEBOUNCE_MS);
     };
 
-    const creatingFn = () => {
-      scheduleSync();
-    };
-    const updatingFn = () => {
-      scheduleSync();
-    };
-    const deletingFn = () => {
-      scheduleSync();
-    };
-
-    const syncedTables = [
-      db.groups,
-      db.categories,
-      db.expenses,
-      db.incomes,
-      db.incomePockets,
-      db.savingsGoals,
-      db.paymentAccounts,
-      db.orders,
-      db.orderPayments,
-      db.budgets,
-      db.recurringTemplates,
-      db.receipts,
+    const syncedTableDefs: Array<{
+      entityType: SyncEntityType;
+      table: (typeof db)[keyof typeof db];
+    }> = [
+      { entityType: 'group', table: db.groups },
+      { entityType: 'category', table: db.categories },
+      { entityType: 'expense', table: db.expenses },
+      { entityType: 'income', table: db.incomes },
+      { entityType: 'income_pocket', table: db.incomePockets },
+      { entityType: 'savings_goal', table: db.savingsGoals },
+      { entityType: 'payment_account', table: db.paymentAccounts },
+      { entityType: 'order', table: db.orders },
+      { entityType: 'order_payment', table: db.orderPayments },
+      { entityType: 'budget', table: db.budgets },
+      { entityType: 'recurring_template', table: db.recurringTemplates },
+      { entityType: 'receipt_meta', table: db.receipts },
     ];
 
-    for (const table of syncedTables) {
-      table.hook('creating', creatingFn);
-      table.hook('updating', updatingFn);
-      table.hook('deleting', deletingFn);
-    }
+    const subscriptions = syncedTableDefs.map(({ entityType, table }) => {
+      const t = table as typeof db.expenses;
+      const onCreating = (primKey: string, obj: { id?: string }) => {
+        scheduleDirtyPush(entityType, primKey ?? obj?.id);
+      };
+      const onUpdating = (_mods: object, primKey: string) => {
+        scheduleDirtyPush(entityType, primKey);
+      };
+      const onDeleting = (primKey: string) => {
+        scheduleDirtyPush(entityType, primKey);
+      };
+      t.hook('creating', onCreating);
+      t.hook('updating', onUpdating);
+      t.hook('deleting', onDeleting);
+      return { t, onCreating, onUpdating, onDeleting };
+    });
 
     return () => {
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
       }
-      for (const table of syncedTables) {
-        table.hook('creating').unsubscribe(creatingFn);
-        table.hook('updating').unsubscribe(updatingFn);
-        table.hook('deleting').unsubscribe(deletingFn);
+      for (const { t, onCreating, onUpdating, onDeleting } of subscriptions) {
+        t.hook('creating').unsubscribe(onCreating);
+        t.hook('updating').unsubscribe(onUpdating);
+        t.hook('deleting').unsubscribe(onDeleting);
       }
     };
-  }, [client, user, db, syncNow]);
+  }, [client, user, isAuthorized, db, flushDirtyNow]);
 
   const signInWithGoogle = useCallback(async () => {
     if (!client) {

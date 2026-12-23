@@ -34,6 +34,11 @@ export class DexieOrderRepository implements IOrderRepository {
     await this.database.orders.put(order);
   }
 
+  async saveMany(orders: Order[]): Promise<void> {
+    if (orders.length === 0) return;
+    await this.database.orders.bulkPut(orders);
+  }
+
   async delete(id: string): Promise<void> {
     await this.database.transaction(
       'rw',

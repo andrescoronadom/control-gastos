@@ -32,6 +32,7 @@ export interface IOrderRepository {
   getById(id: string): Promise<Order | undefined>;
   getByExternalId(externalId: string): Promise<Order | undefined>;
   save(order: Order): Promise<void>;
+  saveMany?(orders: Order[]): Promise<void>;
   delete(id: string): Promise<void>;
   listPaymentsByOrder(orderId: string): Promise<OrderPayment[]>;
   listAllPayments(): Promise<OrderPayment[]>;

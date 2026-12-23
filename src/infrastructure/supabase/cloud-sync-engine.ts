@@ -202,6 +202,159 @@ interface LocalRecordEntry {
 }
 
 /**
+ * Fast-path de subida O(1): sincroniza hacia Supabase únicamente las entidades
+ * modificadas localmente (leídas por clave primaria sin escanear tablas completas).
+ */
+export async function pushDirtyEntities(params: {
+  db: AppDatabase;
+  userId: string;
+  transport: ICloudSyncTransport;
+  keys: ReadonlyArray<string>;
+}): Promise<CloudSyncResult> {
+  const { db, userId, transport, keys } = params;
+  const nowIso = new Date().toISOString();
+  const pushRows: RemoteSyncRow[] = [];
+  const receiptsToUpload: Array<{ rec: ReceiptAttachment; storagePath: string }> =
+    [];
+  const tombstonesToClear: string[] = [];
+
+  const uniqueKeys = Array.from(new Set(keys));
+  const readResults = await Promise.all(
+    uniqueKeys.map(async (key) => {
+      const sepIdx = key.indexOf(':');
+      if (sepIdx <= 0) return null;
+      const type = key.slice(0, sepIdx) as SyncEntityType;
+      const id = key.slice(sepIdx + 1);
+      if (!id) return null;
+
+      let record: Record<string, unknown> | undefined;
+      let receipt: ReceiptAttachment | undefined;
+
+      switch (type) {
+        case 'group':
+          record = (await db.groups.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'category':
+          record = (await db.categories.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'expense':
+          record = (await db.expenses.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'income':
+          record = (await db.incomes.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'income_pocket':
+          record = (await db.incomePockets.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'savings_goal':
+          record = (await db.savingsGoals.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'payment_account':
+          record = (await db.paymentAccounts.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'order':
+          record = (await db.orders.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'order_payment':
+          record = (await db.orderPayments.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'budget':
+          record = (await db.budgets.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'recurring_template':
+          record = (await db.recurringTemplates.get(id)) as unknown as Record<string, unknown> | undefined;
+          break;
+        case 'receipt_meta': {
+          receipt = await db.receipts.get(id);
+          if (receipt) {
+            const meta: ReceiptMetaPayload = {
+              id: receipt.id,
+              mimeType: receipt.mimeType,
+              sizeBytes: receipt.sizeBytes,
+              width: receipt.width,
+              height: receipt.height,
+              rawOcrText: receipt.rawOcrText,
+              ocrEngine: receipt.ocrEngine,
+              createdAt: receipt.createdAt,
+              storagePath: receiptStoragePath(userId, receipt.id, receipt.mimeType),
+            };
+            record = meta as unknown as Record<string, unknown>;
+          }
+          break;
+        }
+      }
+
+      if (record) {
+        return { kind: 'upsert' as const, type, id, record, receipt };
+      }
+
+      const tomb = await db.syncTombstones.get(key);
+      if (tomb) {
+        return { kind: 'delete' as const, type, id, tomb };
+      }
+      return null;
+    }),
+  );
+
+  for (const item of readResults) {
+    if (!item) continue;
+    if (item.kind === 'upsert') {
+      pushRows.push({
+        user_id: userId,
+        entity_type: item.type,
+        entity_id: item.id,
+        payload: item.record,
+        updated_at: getLocalUpdatedAt(item.type, item.record),
+        deleted_at: null,
+      });
+      if (item.type === 'receipt_meta' && item.receipt) {
+        receiptsToUpload.push({
+          rec: item.receipt,
+          storagePath: String(item.record.storagePath),
+        });
+      }
+    } else {
+      pushRows.push({
+        user_id: userId,
+        entity_type: item.type,
+        entity_id: item.id,
+        payload: {},
+        updated_at: item.tomb.deletedAt,
+        deleted_at: item.tomb.deletedAt,
+      });
+      tombstonesToClear.push(item.tomb.key);
+    }
+  }
+
+  let receiptsUploaded = 0;
+  await runWithConcurrency(receiptsToUpload, RECEIPT_CONCURRENCY, async (item) => {
+    await transport.uploadReceipt(
+      item.storagePath,
+      item.rec.imageBlob,
+      item.rec.mimeType,
+    );
+    receiptsUploaded += 1;
+  });
+
+  if (pushRows.length > 0) {
+    await transport.upsertEntities(pushRows);
+  }
+
+  if (tombstonesToClear.length > 0) {
+    await db.syncTombstones.bulkDelete(tombstonesToClear);
+  }
+
+  return {
+    pushed: pushRows.length,
+    pulled: 0,
+    deleted: tombstonesToClear.length,
+    receiptsUploaded,
+    receiptsDownloaded: 0,
+    syncedAt: nowIso,
+  };
+}
+
+/**
  * Sincroniza bidireccionalmente IndexedDB y Supabase (Last-Write-Wins + tombstones).
  * Preserva todos los datos locales previos del dispositivo antes de subir o combinar.
  */
